@@ -228,6 +228,13 @@
 </t:pane>
 </t:row>
 
+<t:row id="mt_z3e" rendered="#{d.MobileTaskUI.processInError}" >
+<t:pane id="mt_z3ep" background="#FDE2E2" border="#E57373" padding="12" width="100%" >
+<t:row id="mt_z3e1" >
+<t:textpane id="mt_z3et" font="weight:bold" foreground="#8E1B1B" text="#{d.MobileTaskUI.processErrorText}" width="100%" />
+</t:row>
+</t:pane>
+</t:row>
 <t:row id="mt_z3i" rendered="#{d.MobileTaskUI.interactive}" >
 <t:pane id="mt_z3ip" background="#FFF8E1" border="#FFE082" padding="12" rowdistance="8" width="100%" >
 <t:row id="mt_z3i1" >

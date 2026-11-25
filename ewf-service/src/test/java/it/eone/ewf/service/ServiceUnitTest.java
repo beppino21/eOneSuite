@@ -71,4 +71,30 @@ public class ServiceUnitTest {
         assertTrue(new PasswordHasher(2000).needsRehash(a), "piu' iterazioni: rifare l'hash al prossimo login");
         assertTrue(new PasswordHasher(2000).verify("Primavera2026".toCharArray(), a), "le vecchie restano valide");
     }
+
+    private static it.eone.ewf.engine.model.TaskDef td(long id, it.eone.ewf.engine.model.Interaction i) {
+        return new it.eone.ewf.engine.model.TaskDef(id, 0, "T" + id, "R", 100, it.eone.ewf.engine.model.AssigneeMode.RULES,
+                null, false, null, it.eone.ewf.engine.model.PreviewMode.NAME, i, null, java.util.List.of());
+    }
+
+    @Test
+    public void designerSegnalaLaConclusioneSenzaDecisioneInSap() {
+        it.eone.ewf.engine.model.Interaction WEB = it.eone.ewf.engine.model.Interaction.WEB, SAP = it.eone.ewf.engine.model.Interaction.INTERACTIVE;
+        it.eone.ewf.engine.model.JoinPolicy all = it.eone.ewf.engine.model.JoinPolicy.ALL;
+        // sbagliato: step 20 web conclude il processo; il KO dello step 10 conclude senza SAP
+        it.eone.ewf.engine.model.ProcessVersion wrong = new it.eone.ewf.engine.model.ProcessVersion(1, "X", 1, null, java.util.List.of(
+                new it.eone.ewf.engine.model.StepDef(10, true, all, 20, null, null, java.util.List.of(td(1, WEB)), null),
+                new it.eone.ewf.engine.model.StepDef(20, false, all, null, null, null, java.util.List.of(td(2, WEB)), null)));
+        java.util.List<DesignerService.Problem> p = DesignerService.sourceDecisionProblems(wrong);
+        assertEquals(2, p.size());
+        assertEquals(Integer.valueOf(10), p.get(0).stepNo());
+        assertTrue(p.get(0).text().contains("il rifiuto"));
+        assertTrue(p.get(1).text().contains("l'approvazione o il rifiuto"));
+        // giusto: 10 -> 20 (SAP OK) / 30 (SAP KO)
+        it.eone.ewf.engine.model.ProcessVersion right = new it.eone.ewf.engine.model.ProcessVersion(1, "X", 1, null, java.util.List.of(
+                new it.eone.ewf.engine.model.StepDef(10, true, all, 20, 30, null, java.util.List.of(td(1, WEB)), null),
+                new it.eone.ewf.engine.model.StepDef(20, false, all, null, null, null, java.util.List.of(td(2, SAP)), null),
+                new it.eone.ewf.engine.model.StepDef(30, false, all, null, null, null, java.util.List.of(td(3, SAP)), null)));
+        assertTrue(DesignerService.sourceDecisionProblems(right).isEmpty());
+    }
 }

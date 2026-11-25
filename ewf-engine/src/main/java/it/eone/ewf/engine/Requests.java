@@ -37,7 +37,14 @@ public final class Requests {
          */
         APPROVED_IN_SOURCE,
         /** Come APPROVED_IN_SOURCE, con esito negativo (es. OdA respinto in My Inbox, stato 08). */
-        REJECTED_IN_SOURCE
+        REJECTED_IN_SOURCE,
+        /**
+         * Riconciliazione: il documento e' in attesa di decisione nel sistema di origine (es. OdA in stato 03).
+         * Con un processo aperto e' tutto coerente. Se l'ultimo processo si e' concluso in eWF dopo l'ultima modifica
+         * del documento, il processo va in errore (si e' chiuso senza la decisione nel sistema di origine). Senza
+         * processi, o se il documento e' cambiato dopo l'ultimo processo, si avvia con le regole (avvio mancato).
+         */
+        AWAITING_IN_SOURCE
     }
 
     /**

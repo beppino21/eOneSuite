@@ -80,7 +80,7 @@
 <t:label id="w_x6l" text=".{col6}" />
 </t:gridcol>
 <t:gridcol id="w_c4" text="Attivita'" width="220" >
-<t:label id="w_c4l" text=".{taskText}" />
+<t:label id="w_c4l" background=".{taskBg}" foreground=".{taskColor}" text=".{taskText}" tooltip=".{taskTooltip}" />
 </t:gridcol>
 <t:gridcol id="w_c5" text="Per conto di" width="140" >
 <t:label id="w_c5l" background=".{forWhomBackground}" text=".{forWhom}" />

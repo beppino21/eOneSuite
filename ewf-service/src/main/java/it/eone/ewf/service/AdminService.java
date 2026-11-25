@@ -27,7 +27,7 @@ import java.util.List;
  */
 public final class AdminService {
 
-    public enum ErrorKind { END_FAILED, UNKNOWN, OTHER }
+    public enum ErrorKind { END_FAILED, UNKNOWN, SOURCE_DECISION, OTHER }
 
     /** Un processo in errore, con quello che serve per decidere. */
     public record ProcessError(long processId, String processType, String processText, String docType, String documentKey,
@@ -103,6 +103,7 @@ public final class AdminService {
                         String reason = rs.getString(7);
                         Long execId = rs.getObject(9) == null ? null : rs.getLong(9);
                         ErrorKind kind = reason != null && reason.startsWith(WorkflowEngine.REASON_END_FAILED) ? ErrorKind.END_FAILED
+                                : reason != null && reason.startsWith(WorkflowEngine.REASON_SOURCE_DECISION + ":") ? ErrorKind.SOURCE_DECISION
                                 : execId != null ? ErrorKind.UNKNOWN : ErrorKind.OTHER;
                         Timestamp since = rs.getTimestamp(8);
                         out.add(new ProcessError(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
@@ -113,6 +114,32 @@ public final class AdminService {
                 return out;
             }
         });
+    }
+
+    /**
+     * Esito del sistema di origine registrato con l'errore SOURCE_DECISION: "OK", "KO" (ha deciso) o "WAIT"
+     * (attende ancora); null per gli altri errori.
+     */
+    public static String sourceOutcome(String statusReason) {
+        String prefix = WorkflowEngine.REASON_SOURCE_DECISION + ":";
+        if (statusReason == null || !statusReason.startsWith(prefix)) return null;
+        String rest = statusReason.substring(prefix.length());
+        for (String c : new String[] { "OK", "KO", "WAIT" }) if (rest.startsWith(c + ":") || rest.equals(c)) return c;
+        return null;
+    }
+
+    /**
+     * Accetta la decisione presa nel sistema di origine (errore SOURCE_DECISION con esito OK/KO e passo
+     * "decisione in SAP" ancora aperto): il passo si chiude con l'esito di SAP e il processo prosegue.
+     * Restituisce il nuovo stato del processo.
+     */
+    public String acceptSourceDecision(long adminId, long processId, String note) {
+        requireAdmin(adminId);
+        try {
+            return engine.acceptSourceDecision(processId, adminId, note).status.name();
+        } catch (EngineException e) {
+            throw ServiceException.from(e);
+        }
     }
 
     /** Riprova l'azione di fine processo (caso END_FAILED). Restituisce il nuovo stato del processo. */

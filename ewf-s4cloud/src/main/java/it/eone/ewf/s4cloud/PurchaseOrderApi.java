@@ -34,6 +34,18 @@ public final class PurchaseOrderApi {
         }
     }
 
+    /** Lettura con campi a scelta (es. per la scheda); null se l'OdA non esiste. */
+    public Map<String, Object> readJson(String number, String select, String expand) {
+        String path = SERVICE + "PurchaseOrder('" + number.replace("'", "''") + "')"
+                + "?$select=" + enc(select) + (expand == null ? "" : "&$expand=" + enc(expand));
+        try {
+            return s4.getJson(path);
+        } catch (IllegalStateException e) {
+            if (e.getCause() instanceof S4Connection.NotFound) return null;
+            throw e;
+        }
+    }
+
     /**
      * OdA modificati dopo "after" (escluso), dal piu' vecchio, al massimo "top".
      * LastChangeDateTime e' in UTC con i microsecondi: nella V4 il letterale va senza apici.
@@ -44,6 +56,21 @@ public final class PurchaseOrderApi {
                 + "?$filter=" + enc("LastChangeDateTime gt " + after)
                 + "&$orderby=" + enc("LastChangeDateTime asc,PurchaseOrder asc")
                 + "&$top=" + top
+                + "&$select=" + enc(PurchaseOrder.SELECT) + "&$expand=" + enc(PurchaseOrder.EXPAND);
+        Map<String, Object> r = s4.getJson(path);
+        List<PurchaseOrder> out = new ArrayList<>();
+        if (r.get("value") instanceof List<?> l)
+            for (Object o : l) out.add(PurchaseOrder.fromJson((Map<String, Object>) o));
+        return out;
+    }
+
+    /** OdA in un certo stato di elaborazione (es. "03" = in approvazione), a pagine. */
+    @SuppressWarnings("unchecked")
+    public List<PurchaseOrder> inStatus(String status, int top, int skip) {
+        String path = SERVICE + "PurchaseOrder"
+                + "?$filter=" + enc("PurchasingProcessingStatus eq '" + status.replace("'", "''") + "'")
+                + "&$orderby=" + enc("PurchaseOrder asc")
+                + "&$top=" + top + "&$skip=" + skip
                 + "&$select=" + enc(PurchaseOrder.SELECT) + "&$expand=" + enc(PurchaseOrder.EXPAND);
         Map<String, Object> r = s4.getJson(path);
         List<PurchaseOrder> out = new ArrayList<>();

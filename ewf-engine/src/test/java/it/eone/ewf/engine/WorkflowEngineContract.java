@@ -1187,4 +1187,92 @@ abstract class WorkflowEngineContract {
         assertNull(WorkflowEngine.param("ZWF_TASK_PARAM", "EXPECT"));
         assertNull(WorkflowEngine.param(null, "EXPECT"));
     }
+
+    // --- riconciliazione: documento in attesa nel sistema di origine ----------------
+
+    private Requests.EventResult awaiting(String key, java.time.Instant changedAt) {
+        Map<String, String> ctx = changedAt == null ? Map.of() : Map.of(WorkflowEngine.CONTEXT_CHANGED_AT, changedAt.toString());
+        it.eone.ewf.engine.spi.DocumentAdapter.DocumentInfo snap = new it.eone.ewf.engine.spi.DocumentAdapter.DocumentInfo(
+                true, Money.of("60000", "EUR"), ctx, null, List.of());
+        return f.engine.onDocumentEvent(new Requests.DocumentEvent("A-" + key + "-" + System.nanoTime(), "F", key, null,
+                Requests.DocumentEventType.AWAITING_IN_SOURCE, null, false, snap));
+    }
+
+    @Test
+    void inAttesaConProcessoApertoECoerente() {
+        ProcessInstance p = f.startOdaS4("4500000911");
+        Requests.EventResult r = awaiting("4500000911", java.time.Instant.EPOCH);
+        assertEquals(Requests.EventResult.EventStatus.DONE, r.status(), r.message());
+        assertEquals(ProcessStatus.RUNNING, f.status(p.id));
+    }
+
+    @Test
+    void processoConclusoInEwfMaDocumentoAncoraInAttesaVaInErrore() {
+        ProcessInstance p = f.startOdaS4("4500000912");
+        f.ok(f.openTask(p.id).id, BIANCHI);
+        decided("4500000912", true);                                     // concluso
+        assertEquals(ProcessStatus.COMPLETED, f.status(p.id));
+        Requests.EventResult r = awaiting("4500000912", java.time.Instant.EPOCH);   // modificato prima della fine
+        assertEquals(Requests.EventResult.EventStatus.WARNING, r.status(), r.message());
+        assertEquals(ProcessStatus.ERROR, f.status(p.id));
+        assertEquals(Requests.EventResult.EventStatus.DONE, awaiting("4500000912", java.time.Instant.EPOCH).status(),
+                "gia' in errore: non si segnala due volte");
+    }
+
+    @Test
+    void inAttesaSenzaProcessoSiAvviaConLeRegole() {
+        f.b.addStartRule(new StartRule(0, "F", Map.of(), 0, ODA));
+        Requests.EventResult r = awaiting("4500000913", java.time.Instant.EPOCH);
+        assertNotNull(r.processId(), r.message());
+        assertTrue(r.message().startsWith("In attesa nel sistema di origine senza processo eWF"), r.message());
+    }
+
+    @Test
+    void inAttesaModificatoDopoLUltimoProcessoSiRiavvia() {
+        f.b.addStartRule(new StartRule(0, "F", Map.of(), 0, ODA));
+        ProcessInstance p = f.startOdaS4("4500000914");
+        f.ok(f.openTask(p.id).id, BIANCHI);
+        decided("4500000914", true);
+        Requests.EventResult r = awaiting("4500000914", java.time.Instant.now().plusSeconds(60));
+        assertEquals(ProcessStatus.COMPLETED, f.status(p.id), "il vecchio processo resta concluso");
+        assertNotNull(r.processId(), r.message());
+        assertTrue(p.id != r.processId(), "nuovo processo");
+    }
+
+    // --- l'amministratore accetta la decisione del sistema di origine ---------------
+
+    @Test
+    void accettareLaDecisioneDiSapChiudeIlTaskConLEsitoDiSap() {
+        ProcessInstance p = f.startOdaS4("4500000921");
+        f.ok(f.openTask(p.id).id, BIANCHI);
+        decided("4500000921", false);                         // atteso OK, SAP respinge
+        ProcessInstance err = f.store.process(p.id).orElseThrow();
+        assertEquals(ProcessStatus.ERROR, err.status);
+        assertEquals("KO", WorkflowEngine.sourceDecisionOutcome(err));
+        ProcessInstance after = f.engine.acceptSourceDecision(p.id, ROSSI, "respinto dal direttore in My Inbox");
+        assertEquals(ProcessStatus.REJECTED, after.status, "step 20: KO senza step successivo = respinto");
+        assertNull(WorkflowEngine.sourceDecisionOutcome(after));
+    }
+
+    @Test
+    void decisioneArrivataPrimaNonSiAccettaSiAnnulla() {
+        ProcessInstance p = f.startOdaS4("4500000922");
+        decided("4500000922", true);                          // SAP approva mentre eWF e' allo step 10
+        ProcessInstance err = f.store.process(p.id).orElseThrow();
+        assertEquals("OK", WorkflowEngine.sourceDecisionOutcome(err));
+        EngineException ex = assertThrows(EngineException.class, () -> f.engine.acceptSourceDecision(p.id, ROSSI, null));
+        assertEquals(EngineException.Code.INVALID_STATE, ex.code());
+        assertEquals(ProcessStatus.CANCELLED, f.engine.cancel(p.id, ROSSI, "deciso in SAP prima di eWF").status);
+    }
+
+    @Test
+    void processoChiusoInEwfConSapInAttesaHaEsitoWait() {
+        ProcessInstance p = f.startOdaS4("4500000923");
+        f.ok(f.openTask(p.id).id, BIANCHI);
+        decided("4500000923", true);
+        awaiting("4500000923", java.time.Instant.EPOCH);
+        ProcessInstance err = f.store.process(p.id).orElseThrow();
+        assertEquals("WAIT", WorkflowEngine.sourceDecisionOutcome(err));
+        assertThrows(EngineException.class, () -> f.engine.acceptSourceDecision(p.id, ROSSI, null));
+    }
 }

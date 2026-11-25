@@ -28,7 +28,25 @@ public final class Views {
     public record WorkItem(long taskId, long processId, String processType, String processTypeText,
                            String docType, String documentKey, String taskText, Reason reason, String forWhom,
                            String starter, Instant waitingSince, int daysWaiting, Light light, Money value,
-                           String summary, Map<String, String> attributes, boolean webActionable) {}
+                           String summary, Map<String, String> attributes, boolean webActionable,
+                           String processStatus, String statusReason) {
+        public WorkItem(long taskId, long processId, String processType, String processTypeText,
+                        String docType, String documentKey, String taskText, Reason reason, String forWhom,
+                        String starter, Instant waitingSince, int daysWaiting, Light light, Money value,
+                        String summary, Map<String, String> attributes, boolean webActionable) {
+            this(taskId, processId, processType, processTypeText, docType, documentKey, taskText, reason, forWhom,
+                    starter, waitingSince, daysWaiting, light, value, summary, attributes, webActionable, "RUNNING", null);
+        }
+        /** Il processo e' in errore (es. decisione in SAP diversa dall'attesa): il task resta, ma decide l'amministratore. */
+        public boolean inError() { return "ERROR".equals(processStatus); }
+        public String errorText() { return reasonText(statusReason); }
+    }
+
+    /** Motivo di stato leggibile: senza il codice tecnico davanti ("SOURCE_DECISION:testo" -> "testo"). */
+    public static String reasonText(String statusReason) {
+        if (statusReason == null || statusReason.isBlank()) return "";
+        return statusReason.replaceFirst("^([A-Z_]+:)+", "").trim();
+    }
 
     /** Colonna specifica di un tipo di processo: intestazione e chiave in WorkItem.attributes. */
     public record Column(String label, String key) {}

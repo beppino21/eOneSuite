@@ -108,7 +108,8 @@ public final class EwfApp {
         engine = JdbcEngineFactory.create(ds, sap.handlers(), adapters,
                 currency, clock, new EngineConfig(EngineConfig.defaults().fallbackTeamCode(), zone));
         long maxMb = AppConfig.getInt("EWF_MAX_ATTACHMENT_MB", 20);
-        service = new EwfService(engine, db, new JdbcUserDirectory(db), sap.handlers(), sap.backends(), clock, zone,
+        service = new EwfService(engine, db, new JdbcUserDirectory(db), sap.handlers(),
+                s4 == null ? sap.backends() : RoutedBackends.of(sap.backends(), s4), clock, zone,
                 new EwfService.Config(maxMb * 1024 * 1024, 4000, EngineConfig.defaults().fallbackTeamCode()));
         auth = new AuthService(db, new PasswordHasher(), clock);
         substitutions = new SubstitutionService(db, clock, zone);

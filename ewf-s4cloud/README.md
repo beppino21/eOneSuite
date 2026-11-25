@@ -24,6 +24,18 @@ Integrazione di eWF con **S/4HANA Cloud Public Edition** tramite API OData. Non 
    - SAP decide prima che il processo arrivi al task INTERACTIVE;
    - SAP decide in modo diverso da quanto atteso.
 
+## Riconciliazione (job `EWF_S4_PO_RECONCILE`, ogni 15 minuti)
+
+Il polling reagisce alle modifiche. La riconciliazione guarda invece la situazione attuale: legge **tutti** gli OdA in stato 03 e verifica che ognuno abbia un processo eWF aperto.
+
+| Cosa trova | Cosa fa |
+|---|---|
+| Processo aperto | Niente: la situazione è coerente |
+| Ultimo processo concluso in eWF **dopo** l'ultima modifica dell'OdA | Il processo va in "Processi in errore". Si è chiuso senza la decisione in My Inbox, per esempio perché nella configurazione manca il passo "decisione in SAP" |
+| Nessun processo, oppure OdA modificato dopo l'ultimo processo | Avvio con le regole (recupero di un avvio mancato) |
+
+Nel designer, i processi avviati da una regola `backend_kind = S4_PUBLIC` mostrano un avviso sugli step che possono concludere il processo senza un task "decisione in SAP".
+
 ## Configurazione (variabili d'ambiente, in `setenv.bat`)
 
 `NAME` è il nome del sistema, cioè `backend_system.connection_ref`.

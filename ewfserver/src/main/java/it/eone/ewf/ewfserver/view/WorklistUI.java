@@ -268,7 +268,12 @@ public class WorklistUI extends PageBean implements Serializable {
         public String getProcessType() { return w.processTypeText(); }
         public String getDocument() { return w.documentKey(); }
         public String getSummary() { return w.summary() == null ? "" : w.summary(); }
-        public String getTaskText() { return w.taskText() + (w.webActionable() ? "" : " (in SAP)"); }
+        public String getTaskText() {
+            return (w.inError() ? "\u26a0 In errore \u00b7 " : "") + w.taskText() + (w.webActionable() ? "" : " (in SAP)");
+        }
+        public String getTaskColor() { return w.inError() ? "#B71C1C" : null; }
+        public String getTaskBg() { return w.inError() ? "#FDE2E2" : null; }
+        public String getTaskTooltip() { return w.inError() ? "Processo in errore: " + w.errorText() : null; }
         public String getForWhom() {
             return w.reason() == Reason.SUBSTITUTE ? "per " + w.forWhom()
                     : w.reason() == Reason.TEAM ? "team " + w.forWhom() : "";

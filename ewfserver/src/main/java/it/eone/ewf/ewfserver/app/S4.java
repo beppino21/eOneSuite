@@ -4,6 +4,7 @@ import it.eone.ewf.ewfserver.config.AppConfig;
 import it.eone.ewf.s4cloud.PurchaseOrderApi;
 import it.eone.ewf.s4cloud.S4Connection;
 import it.eone.ewf.s4cloud.S4PurchaseOrderAdapter;
+import it.eone.ewf.s4cloud.S4PurchaseOrderSheets;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -20,7 +21,8 @@ import java.util.Optional;
  *
  * Se la configurazione manca o e' sbagliata l'applicazione parte lo stesso, senza S/4: il motivo e' nel log.
  */
-record S4(String backendCode, String name, PurchaseOrderApi api, S4PurchaseOrderAdapter adapter, String inboxUrl) {
+record S4(String backendCode, String name, PurchaseOrderApi api, S4PurchaseOrderAdapter adapter, S4PurchaseOrderSheets sheets,
+          String inboxUrl) {
 
     static Optional<S4> fromDatabase(DataSource ds) {
         String code, ref;
@@ -42,7 +44,7 @@ record S4(String backendCode, String name, PurchaseOrderApi api, S4PurchaseOrder
             String inbox = config("EWF_S4_" + ref.toUpperCase() + "_INBOX_URL");
             if (inbox == null || inbox.isBlank()) inbox = defaultInbox(config("EWF_S4_" + ref.toUpperCase() + "_URL"));
             System.out.println("[EwfApp] S/4 Public " + code + " (" + ref + "): OdA via API_PURCHASEORDER_2, My Inbox " + inbox);
-            return Optional.of(new S4(code, ref, api, new S4PurchaseOrderAdapter(api), inbox));
+            return Optional.of(new S4(code, ref, api, new S4PurchaseOrderAdapter(api), new S4PurchaseOrderSheets(api), inbox));
         } catch (RuntimeException e) {
             System.err.println("[EwfApp] S/4 Public " + code + " non collegato: " + e.getMessage());
             return Optional.empty();

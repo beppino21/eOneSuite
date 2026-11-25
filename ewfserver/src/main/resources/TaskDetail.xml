@@ -63,6 +63,13 @@
 </t:row>
 </t:foldablepane>
 </t:row>
+<t:row id="a_9e" rendered="#{d.TaskDetailUI.processInError}" >
+<t:pane id="a_9ep" background="#FDE2E2" border="#E57373" padding="10" width="100%" >
+<t:row id="a_9e1" >
+<t:textpane id="a_9et" font="weight:bold" foreground="#8E1B1B" text="#{d.TaskDetailUI.processErrorText}" width="100%" />
+</t:row>
+</t:pane>
+</t:row>
 <t:row id="a_9i" rendered="#{d.TaskDetailUI.interactive}" >
 <t:pane id="a_9ip" background="#FFF8E1" border="#FFE082" padding="10" rowdistance="6" width="100%" >
 <t:row id="a_9i1" >

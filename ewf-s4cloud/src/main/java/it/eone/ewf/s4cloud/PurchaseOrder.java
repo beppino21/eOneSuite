@@ -73,6 +73,7 @@ public record PurchaseOrder(String number, String type, String status, boolean r
         put(c, "sap.LIFNR", supplier);
         put(c, "sap.WERKS", plant);
         put(c, "sap.ERNAM", createdBy);
+        if (lastChange != null) c.put(it.eone.ewf.engine.WorkflowEngine.CONTEXT_CHANGED_AT, lastChange.toString());
         return c;
     }
 

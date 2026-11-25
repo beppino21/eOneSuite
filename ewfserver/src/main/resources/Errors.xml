@@ -69,6 +69,19 @@
 <t:button id="f_2b" actionListener="#{d.ErrorsUI.onRetry}" text="Riprova azione finale" width="180+" />
 </t:row>
 
+<!-- Decisione in SAP non coerente con eWF (S/4 Public, D23) -->
+<t:rowdistance id="s_d" height="6" rendered="#{d.ErrorsUI.sourceSelected}" />
+<t:row id="s_1" rendered="#{d.ErrorsUI.sourceSelected}" >
+<t:textpane id="s_1t" foreground="#1565C0" text="#{d.ErrorsUI.sourceHelp}" width="100%" />
+</t:row>
+<t:row id="s_2" rendered="#{d.ErrorsUI.sourceSelected}" >
+<t:textarea id="s_2a" height="60" labeltext="Nota (obbligatoria per l'annullamento)" text="#{d.ErrorsUI.note}" width="100%" />
+</t:row>
+<t:row id="s_3" coldistance="8" rendered="#{d.ErrorsUI.sourceSelected}" >
+<t:button id="s_3a" actionListener="#{d.ErrorsUI.onAcceptSource}" font="weight:bold" rendered="#{d.ErrorsUI.acceptSourceVisible}" text="#{d.ErrorsUI.acceptSourceText}" width="260+" />
+<t:button id="s_3c" actionListener="#{d.ErrorsUI.onCancelSource}" text="Annulla il processo" width="160+" />
+</t:row>
+
 <t:row id="x_1" rendered="#{d.ErrorsUI.otherSelected}" >
 <t:textpane id="x_1t" foreground="#777777" text="Per questo tipo di errore non c'e' ancora un'azione da qui: serve l'intervento tecnico." width="100%" />
 </t:row>

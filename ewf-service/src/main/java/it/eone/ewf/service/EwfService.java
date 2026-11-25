@@ -96,6 +96,7 @@ public final class EwfService {
                     SELECT t.id, t.process_id, t.created_at, t.team_code, td.text AS task_text, td.interaction,
                            p.process_type_code, pt.description AS pt_text, p.doc_type, p.document_key,
                            p.text AS p_text, p.net_value, p.currency, su.display_name AS starter,
+                           p.status AS p_status, p.status_reason AS p_reason,
                            au.display_name AS assignee, pt.list_summary, pt.sla_yellow_days, pt.sla_red_days,
                            ARRAY(SELECT e.key || chr(31) || e.value FROM jsonb_each_text(p.doc_context) e) AS ctx
                       FROM ewf_core.task_instance t
@@ -127,7 +128,8 @@ public final class EwfService {
                                 rs.getString("pt_text"), rs.getString("doc_type"), rs.getString("document_key"),
                                 rs.getString("task_text"), reason, forWhom, rs.getString("starter"), since, days,
                                 light(days, rs.getInt("sla_yellow_days"), rs.getInt("sla_red_days")), value,
-                                summary, attrs, "WEB".equals(rs.getString("interaction"))));
+                                summary, attrs, "WEB".equals(rs.getString("interaction")),
+                                rs.getString("p_status"), rs.getString("p_reason")));
                     }
                 }
                 return out;

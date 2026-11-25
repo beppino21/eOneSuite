@@ -4,6 +4,8 @@ import it.eone.ewf.engine.jdbc.JdbcDefinitionStore;
 import it.eone.ewf.engine.jdbc.JdbcDefinitionWriter;
 import it.eone.ewf.engine.jdbc.JdbcTransactions;
 import it.eone.ewf.engine.model.ProcessVersion;
+import it.eone.ewf.engine.model.Interaction;
+import it.eone.ewf.engine.model.StepDef;
 import it.eone.ewf.service.ServiceException.Code;
 
 import it.eone.ewf.engine.jdbc.JdbcException;
@@ -140,6 +142,7 @@ public final class DesignerService {
             if (problems.stream().noneMatch(Problem::isError))
                 problems.add(new Problem("ERROR", null, "Definizione non leggibile: " + e.getMessage()));
         }
+        if (def != null && startedFromS4Public(row.processType())) problems.addAll(sourceDecisionProblems(def));
         problems.sort((a, b) -> {
             int s = Boolean.compare(!a.isError(), !b.isError());
             if (s != 0) return s;
@@ -1178,5 +1181,41 @@ public final class DesignerService {
                 return rs.getLong(1);
             }
         }
+    }
+
+    /** Il processo e' avviato da una regola attiva valida solo per S/4 Public (backend_kind = S4_PUBLIC)? */
+    private boolean startedFromS4Public(String processType) {
+        return db.with(c -> {
+            try (PreparedStatement ps = c.prepareStatement("""
+                    SELECT 1 FROM ewf_core.start_rule
+                     WHERE process_type_code = ? AND active AND conditions ->> 'backend_kind' = 'S4_PUBLIC' LIMIT 1""")) {
+                ps.setString(1, processType);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next();
+                }
+            }
+        });
+    }
+
+    /**
+     * Strada D (D23): per un documento trattenuto in SAP ogni conclusione del processo deve passare da un task
+     * "decisione in SAP" (INTERACTIVE). Uno step che puo' concludere il processo (OK o KO senza step successivo)
+     * con task non INTERACTIVE lascerebbe il documento bloccato in SAP mentre eWF lo da' per concluso.
+     */
+    static List<Problem> sourceDecisionProblems(ProcessVersion def) {
+        List<Problem> out = new ArrayList<>();
+        for (StepDef st : def.steps()) {
+            List<String> ends = new ArrayList<>();
+            if (st.nextOk() == null) ends.add("l'approvazione");
+            if (st.nextKo() == null) ends.add("il rifiuto");
+            if (ends.isEmpty()) continue;
+            boolean allInSource = !st.tasks().isEmpty()
+                    && st.tasks().stream().allMatch(t -> t.interaction() == Interaction.INTERACTIVE);
+            if (!allInSource)
+                out.add(new Problem("WARNING", st.stepNo(), "Documento di S/4 Public: con " + String.join(" o ", ends)
+                        + " di questo step il processo si conclude senza la \"decisione in SAP (My Inbox)\": "
+                        + "il documento resterebbe bloccato in SAP mentre eWF lo da' per concluso"));
+        }
+        return out;
     }
 }

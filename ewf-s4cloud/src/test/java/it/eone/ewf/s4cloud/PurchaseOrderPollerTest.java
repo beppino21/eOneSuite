@@ -121,6 +121,31 @@ class PurchaseOrderPollerTest {
     }
 
     @Test
+    void schedaOdaDallApiImpaginataComeQuellaOnPremise() {
+        S4PurchaseOrderSheets sheets = new S4PurchaseOrderSheets(new PurchaseOrderApi(new S4Connection("DEV", "https://x",
+                url -> PurchaseOrderTest.resource("po_4500000190_03.json"))));
+        it.eone.ewf.service.spi.DocRef doc = new it.eone.ewf.service.spi.DocRef("S4DEV", "F", "4500000190");
+        assertEquals(1, sheets.views(doc).size());
+        it.eone.ewf.service.sheet.DocumentSheet s = sheets.build(doc, S4PurchaseOrderSheets.PO_VIEW, java.util.Map.of());
+        assertEquals("Ordine d'acquisto 4500000190", s.title());
+        byte[] pdf = new it.eone.ewf.service.sheet.SheetPdf(java.time.ZoneId.of("Europe/Rome")).render(s, Instant.now());
+        assertTrue(pdf.length > 1000 && new String(pdf, 0, 5).startsWith("%PDF"));
+        assertTrue(sheets.views(new it.eone.ewf.service.spi.DocRef("S4DEV", "B", "1")).isEmpty());
+    }
+
+    @Test
+    void riconciliazioneLeggeGliOdaIn03APagineEPortaLUltimaModifica() {
+        List<PurchaseOrder> pos = api.inStatus("03", 100, 200);
+        String url = urls.get(0);
+        assertTrue(url.contains("$filter=PurchasingProcessingStatus%20eq%20%2703%27"), url);
+        assertTrue(url.contains("$top=100&$skip=200"), url);
+        DocumentEvent e = PurchaseOrderReconcileJob.event(pos.get(0), "S4DEV");
+        assertEquals(DocumentEventType.AWAITING_IN_SOURCE, e.type());
+        assertEquals("2026-11-25T14:00:00.000001Z",
+                e.snapshot().context().get(it.eone.ewf.engine.WorkflowEngine.CONTEXT_CHANGED_AT));
+    }
+
+    @Test
     void erroreODataLeggibile() {
         assertEquals("/IWBEP/CM_V4_RUNTIME/021 No authorization to access service group",
                 S4Connection.odataError("{\"error\":{\"code\":\"/IWBEP/CM_V4_RUNTIME/021\",\"message\":\"No authorization to access service group\"}}"));

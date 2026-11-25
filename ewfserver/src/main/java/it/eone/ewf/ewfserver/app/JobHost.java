@@ -15,6 +15,7 @@ import it.eone.ewf.notify.DigestJob;
 import it.eone.ewf.notify.NotifyJob;
 import it.eone.ewf.sap.StartQueueJob;
 import it.eone.ewf.s4cloud.PurchaseOrderPollJob;
+import it.eone.ewf.s4cloud.PurchaseOrderReconcileJob;
 import it.eone.ewf.s4cloud.SyncWatermark;
 import it.eone.connect.sync.SyncState;
 
@@ -34,6 +35,7 @@ import java.util.Set;
  * All'avvio di Tomcat crea i servizi (EwfApp) e lo scheduler di eone-connect con i job:
  *   EWF_START_QUEUE  coda degli avvii /EWF/START_Q (solo se SAP e' collegato)   ogni 30 secondi
  *   EWF_S4_PO_POLL   OdA modificati in S/4 Public (solo se c'e' un S4_PUBLIC)  ogni minuto
+ *   EWF_S4_PO_RECONCILE  riconciliazione OdA in approvazione S/4 - eWF           ogni 15 minuti
  *   EWF_NOTIFY       avvisi immediati dei task                                  ogni minuto
  *   EWF_MAIL_DIGEST  riepilogo periodico                                        giorni feriali 07:15
  *   EONE_MAIL_SEND   spedizione delle mail in coda (solo se EONE_SMTP_HOST c'e') ogni minuto
@@ -80,6 +82,8 @@ public final class JobHost implements ServletContextListener {
                 SyncState sync = new SyncState(new Db(app.dataSource()));
                 registry.register(PurchaseOrderPollJob.KEY, () -> new PurchaseOrderPollJob(app.engine(), s4.api(),
                         () -> new SyncWatermark(sync, s4.backendCode()), s4.backendCode(), Clock.systemUTC()));
+                registry.register(PurchaseOrderReconcileJob.KEY,
+                        () -> new PurchaseOrderReconcileJob(app.engine(), s4.api(), s4.backendCode()));
             }
             boolean smtp = AppConfig.get("EONE_SMTP_HOST", null) != null;
             if (smtp) {
@@ -102,6 +106,10 @@ public final class JobHost implements ServletContextListener {
                 scheduler.store().ensure(PurchaseOrderPollJob.CODE, PurchaseOrderPollJob.KEY,
                         "OdA modificati in S/4 Public (" + s4.backendCode() + ")", "every 1m", "Europe/Rome", true,
                         Map.of("batch", "50"));
+            if (s4 != null)
+                scheduler.store().ensure(PurchaseOrderReconcileJob.CODE, PurchaseOrderReconcileJob.KEY,
+                        "Riconciliazione OdA in approvazione S/4 Public - eWF (" + s4.backendCode() + ")", "every 15m",
+                        "Europe/Rome", true, Map.of("pageSize", "100"));
             scheduler.store().ensure(NotifyJob.CODE, NotifyJob.KEY, "Avvisi immediati dei task",
                     "every 1m", "Europe/Rome", true, Map.of());
             scheduler.store().ensure(DigestJob.CODE, DigestJob.KEY, "Riepilogo periodico delle attivita'",

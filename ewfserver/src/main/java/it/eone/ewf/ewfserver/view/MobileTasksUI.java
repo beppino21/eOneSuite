@@ -181,17 +181,21 @@ public class MobileTasksUI extends PageBean implements Serializable {
             return n > 0 ? "Allegati: " + n : "";
         }
         public String getBadge() {
+            if (w.inError()) return " \u26a0 In errore ";
             int d = w.daysWaiting();
             if (w.light() == Light.RED) return " In ritardo · " + d + " gg ";
             return d == 0 ? " Oggi " : d == 1 ? " Da 1 giorno " : " Da " + d + " giorni ";
         }
         public String getBadgeBg() {
+            if (w.inError()) return "#B71C1C";
             return w.light() == Light.RED ? "#FDE2E2" : w.light() == Light.YELLOW ? "#FFF0C2" : "#DFF2E1";
         }
         public String getBadgeColor() {
+            if (w.inError()) return "#FFFFFF";
             return w.light() == Light.RED ? "#8E1B1B" : w.light() == Light.YELLOW ? "#7A4A00" : "#1B5E20";
         }
         public String getBadgeFont() {
+            if (w.inError()) return "size:12;weight:bold;color:#FFFFFF";
             String c = w.light() == Light.RED ? "#8E1B1B" : w.light() == Light.YELLOW ? "#7A4A00" : "#1B5E20";
             return "size:12;weight:bold;color:" + c;
         }

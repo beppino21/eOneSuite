@@ -152,7 +152,77 @@ public class ErrorsUI extends PageBean implements Serializable {
     public boolean isNothingSelected() { return m_selected == null && !m_grid.getItems().isEmpty(); }
     public boolean isUnknownSelected() { return m_selected != null && m_selected.kind() == ErrorKind.UNKNOWN && m_selected.executionId() != null; }
     public boolean isEndFailedSelected() { return m_selected != null && m_selected.kind() == ErrorKind.END_FAILED; }
-    public boolean isOtherSelected() { return m_selected != null && !isUnknownSelected() && !isEndFailedSelected(); }
+    public boolean isSourceSelected() { return m_selected != null && m_selected.kind() == ErrorKind.SOURCE_DECISION; }
+    public boolean isOtherSelected() {
+        return m_selected != null && !isUnknownSelected() && !isEndFailedSelected() && !isSourceSelected();
+    }
+    private String sourceOutcome() { return m_selected == null ? null : AdminService.sourceOutcome(m_selected.reason()); }
+    /** "Accetta la decisione di SAP" ha senso solo se SAP ha deciso e il passo "decisione in SAP" e' aperto. */
+    public boolean isAcceptSourceVisible() {
+        String o = sourceOutcome();
+        return isSourceSelected() && ("OK".equals(o) || "KO".equals(o)) && m_selected.reason().contains("si aspettava");
+    }
+    public String getAcceptSourceText() {
+        return "Accetta la decisione di SAP (" + ("OK".equals(sourceOutcome()) ? "approvato" : "respinto") + ")";
+    }
+    public String getSourceHelp() {
+        if (!isSourceSelected()) return "";
+        String why = it.eone.ewf.service.Views.reasonText(m_selected.reason());
+        String o = sourceOutcome();
+        String what = "WAIT".equals(o)
+                ? "In SAP il documento e' ancora in attesa di decisione, ma in eWF il processo si era gia' concluso "
+                  + "(di solito: manca il passo \"decisione in SAP\" nella configurazione). Far decidere in SAP (My Inbox) "
+                  + "e annullare qui il processo, poi correggere la configurazione."
+                : isAcceptSourceVisible()
+                ? "In SAP e' stata presa una decisione diversa da quella attesa da eWF. Se e' corretta, accettarla: il passo "
+                  + "si chiude con l'esito di SAP e il processo prosegue di conseguenza. Altrimenti annullare il processo "
+                  + "e far correggere il documento in SAP."
+                : "In SAP il documento e' stato deciso prima che l'approvazione eWF fosse completata. eWF non puo' "
+                  + "ricostruire i passi saltati: annullare il processo scrivendo nella nota cosa e' successo.";
+        return why + "\n\n" + what;
+    }
+
+    public void onAcceptSource(ActionEvent ae) {
+        ProcessError e = m_selected;
+        if (e == null) return;
+        YESNOPopup.createInstance("Decisione di SAP", "Confermi di accettare la decisione presa in SAP per il processo "
+                + e.processId() + "? Il passo \"decisione in SAP\" si chiude con l'esito di SAP.", new YESNOPopup.IYesNoListener() {
+            @Override public void reactOnYes() {
+                try {
+                    String st = svc().acceptSourceDecision(me(), e.processId(), m_note);
+                    Statusbar.outputSuccess("Processo " + e.processId() + ": decisione di SAP accettata (stato " + st + ")");
+                    m_note = null;
+                } catch (ServiceException ex) {
+                    Statusbar.outputError(ex.getMessage());
+                }
+                reload();
+            }
+            @Override public void reactOnNo() { }
+        });
+    }
+
+    public void onCancelSource(ActionEvent ae) {
+        ProcessError e = m_selected;
+        if (e == null) return;
+        if (m_note == null || m_note.isBlank()) {
+            Statusbar.outputError("Scrivere nella nota il motivo dell'annullamento (es. \"OdA respinto in My Inbox dal direttore\")");
+            return;
+        }
+        YESNOPopup.createInstance("Annulla processo", "Confermi l'annullamento del processo " + e.processId()
+                + "? In SAP il documento resta com'e'.", new YESNOPopup.IYesNoListener() {
+            @Override public void reactOnYes() {
+                try {
+                    svc().cancel(me(), e.processId(), m_note);
+                    Statusbar.outputSuccess("Processo " + e.processId() + " annullato");
+                    m_note = null;
+                } catch (ServiceException ex) {
+                    Statusbar.outputError(ex.getMessage());
+                }
+                reload();
+            }
+            @Override public void reactOnNo() { }
+        });
+    }
     public String getNote() { return m_note; }
     public void setNote(String v) { m_note = v; }
 
@@ -178,6 +248,7 @@ public class ErrorsUI extends PageBean implements Serializable {
         return switch (k) {
             case UNKNOWN -> "Esito incerto di una chiamata a SAP";
             case END_FAILED -> "Azione di fine processo non riuscita";
+            case SOURCE_DECISION -> "Decisione in SAP non coerente con eWF";
             default -> "Errore";
         };
     }

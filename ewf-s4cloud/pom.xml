@@ -23,6 +23,12 @@
       <artifactId>ewf-engine</artifactId>
       <version>0.1.0-SNAPSHOT</version>
     </dependency>
+    <!-- interfacce verso il sistema di origine per le pagine (schede, allegati) -->
+    <dependency>
+      <groupId>it.eone.ewf</groupId>
+      <artifactId>ewf-service</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+    </dependency>
     <!-- libreria comune e-One: scheduler (job) e punto di ripresa (sync_state) -->
     <dependency>
       <groupId>it.eone</groupId>

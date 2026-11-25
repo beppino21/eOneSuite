@@ -35,6 +35,8 @@ public final class WorkflowEngine {
     public static final String REASON_SOURCE_DECISION = "SOURCE_DECISION";
     /** Parametro del task INTERACTIVE: esito atteso nel sistema di origine (OK o KO); assente = qualsiasi. */
     public static final String PARAM_EXPECT = "EXPECT";
+    /** Attributo del contesto con l'ultima modifica del documento nel sistema di origine (ISO-8601, UTC). */
+    public static final String CONTEXT_CHANGED_AT = "source.changed_at";
 
     private final DefinitionStore defs;
     private final RuntimeStore store;
@@ -640,6 +642,7 @@ public final class WorkflowEngine {
                 case TOUCHED -> touched(e, open, starter, warning);
                 case APPROVED_IN_SOURCE -> decidedInSource(e, open, true);
                 case REJECTED_IN_SOURCE -> decidedInSource(e, open, false);
+                case AWAITING_IN_SOURCE -> awaitingInSource(e, open, starter, warning);
             };
         } catch (EngineException ex) {
             return new EventResult(e.queueId(), EventResult.EventStatus.ERROR,
@@ -737,7 +740,7 @@ public final class WorkflowEngine {
                     .toList();
             if (waiting.isEmpty()) {
                 String why = "Documento " + outcome + " nel sistema di origine prima della fine dell'approvazione eWF";
-                sourceDecisionError(p, why);
+                sourceDecisionError(p, approved ? "OK" : "KO", why);
                 anomalies.add(p.id + ": " + why);
                 continue;
             }
@@ -746,7 +749,7 @@ public final class WorkflowEngine {
                 if (expect != null && !expect.equalsIgnoreCase(approved ? "OK" : "KO")) {
                     String why = "Documento " + outcome + " nel sistema di origine, ma il processo si aspettava "
                             + ("OK".equalsIgnoreCase(expect) ? "l'approvazione" : "il rifiuto");
-                    sourceDecisionError(p, why);
+                    sourceDecisionError(p, approved ? "OK" : "KO", why);
                     anomalies.add(p.id + ": " + why);
                     break;
                 }
@@ -762,15 +765,87 @@ public final class WorkflowEngine {
         return done(e, String.join("; ", notes), last);
     }
 
-    private void sourceDecisionError(ProcessInstance proc, String why) {
+    private EventResult awaitingInSource(DocumentEvent e, List<ProcessInstance> open, Long starter, String warning) {
+        if (!open.isEmpty())
+            return done(e, "In attesa nel sistema di origine, processo " + open.get(0).id + " " + open.get(0).status
+                    + ": coerente", open.get(0).id);
+        List<ProcessInstance> all = store.processesOf(e.docType(), e.documentKey(), e.backend());
+        ProcessInstance latest = all.isEmpty() ? null : all.get(all.size() - 1);
+        java.time.Instant changedAt = null;
+        if (e.snapshot() != null && e.snapshot().context() != null) {
+            String v = e.snapshot().context().get(CONTEXT_CHANGED_AT);
+            try { changedAt = v == null ? null : java.time.Instant.parse(v); } catch (RuntimeException ignored) { }
+        }
+        if (latest != null && (latest.status == ProcessStatus.COMPLETED || latest.status == ProcessStatus.REJECTED)
+                && (changedAt == null || latest.endedAt == null || latest.endedAt.isAfter(changedAt))) {
+            String why = "Processo concluso in eWF (" + latest.status + ") ma il documento e' ancora in attesa di decisione "
+                    + "nel sistema di origine: manca il passo \"decisione in SAP\"?";
+            sourceDecisionError(latest, "WAIT", why);
+            return new EventResult(e.queueId(), EventResult.EventStatus.WARNING, latest.id + ": " + why, latest.id);
+        }
+        EventResult r = startByRules(e, starter, warning);
+        String prefix = latest == null ? "In attesa nel sistema di origine senza processo eWF"
+                : "In attesa nel sistema di origine, modificato dopo il processo " + latest.id + " (" + latest.status + ")";
+        return new EventResult(r.queueId(), r.status(), prefix + ": " + r.message(), r.processId());
+    }
+
+    /** sourceOutcome: OK / KO = decisione presa nel sistema di origine; WAIT = il sistema di origine attende ancora. */
+    private void sourceDecisionError(ProcessInstance proc, String sourceOutcome, String why) {
         tx.run(() -> {
             ProcessInstance p = requireProcess(proc.id);
             p.status = ProcessStatus.ERROR;
-            String reason = REASON_SOURCE_DECISION + ":" + why;
+            String reason = REASON_SOURCE_DECISION + ":" + sourceOutcome + ":" + why;
             p.statusReason = reason.length() > 255 ? reason.substring(0, 255) : reason;
             store.updateProcess(p);
-            audit("SOURCE_DECISION_MISMATCH", null, "SYSTEM", p.id, null, Map.of("message", why));
+            audit("SOURCE_DECISION_MISMATCH", null, "SYSTEM", p.id, null, Map.of("message", why, "source", sourceOutcome));
         });
+    }
+
+    /**
+     * Esito registrato con l'errore SOURCE_DECISION: "OK" / "KO" (decisione presa nel sistema di origine),
+     * "WAIT" (il sistema di origine attende ancora), null se il processo non e' in questo errore.
+     */
+    public static String sourceDecisionOutcome(ProcessInstance p) {
+        if (p == null || p.status != ProcessStatus.ERROR || p.statusReason == null
+                || !p.statusReason.startsWith(REASON_SOURCE_DECISION + ":")) return null;
+        String rest = p.statusReason.substring(REASON_SOURCE_DECISION.length() + 1);
+        int i = rest.indexOf(':');
+        String code = i < 0 ? rest : rest.substring(0, i);
+        return code.equals("OK") || code.equals("KO") || code.equals("WAIT") ? code : null;
+    }
+
+    /**
+     * L'amministratore accetta la decisione presa nel sistema di origine (errore SOURCE_DECISION con esito OK/KO e
+     * un task "decisione nel sistema di origine" ancora aperto): il processo torna in corso e il task si chiude con
+     * l'esito del sistema di origine, ignorando quello atteso. Il processo prosegue di conseguenza
+     * (es. KO sull'ultimo step: processo respinto).
+     */
+    public ProcessInstance acceptSourceDecision(long processId, long adminId, String note) {
+        ProcessInstance p0 = requireProcess(processId);
+        String outcome = sourceDecisionOutcome(p0);
+        if (!"OK".equals(outcome) && !"KO".equals(outcome))
+            throw EngineException.of(Code.INVALID_STATE,
+                    "Processo %d: nessuna decisione del sistema di origine da accettare", processId);
+        ProcessVersion v = defs.version(p0.versionId);
+        List<TaskInstance> waiting = store.tasksOf(processId).stream()
+                .filter(t -> t.status == TaskStatus.OPEN && v.task(t.taskDefId).interaction() == Interaction.INTERACTIVE)
+                .toList();
+        if (waiting.isEmpty())
+            throw EngineException.of(Code.INVALID_STATE, "Processo %d: nessun passo \"decisione in SAP\" aperto: "
+                    + "la decisione e' arrivata prima della fine dell'approvazione eWF, annullare il processo", processId);
+        tx.run(() -> {
+            ProcessInstance p = requireProcess(processId);
+            p.status = ProcessStatus.RUNNING;
+            p.statusReason = null;
+            store.updateProcess(p);
+            audit("SOURCE_DECISION_ACCEPTED", adminId, "USER", p.id, null,
+                    note == null || note.isBlank() ? Map.of("source", outcome) : Map.of("source", outcome, "note", note));
+        });
+        String text = "Allineato alla decisione nel sistema di origine (" + ("OK".equals(outcome) ? "approvato" : "respinto")
+                + ") dall'amministratore" + (note == null || note.isBlank() ? "" : ": " + note.trim());
+        for (TaskInstance t : waiting)
+            act(t.id, 0L, "OK".equals(outcome) ? Action.OK : Action.KO, null, text, null, true);
+        return requireProcess(processId);
     }
 
     /** Valore di una chiave in un parametro "K=V;K2=V2" (o solo "V" se la chiave e' l'unica attesa). */
