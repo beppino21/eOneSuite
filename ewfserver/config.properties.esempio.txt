@@ -52,3 +52,10 @@ EWF_MAX_ATTACHMENT_MB=20
 # EWF_S4_S4DEV_USER=EWF_COMM
 # EWF_S4_S4DEV_INBOX_URL=https://my434383.s4hana.cloud.sap/ui#WorkflowTask-displayInbox   (facoltativa)
 # La password NON va qui: solo variabile d'ambiente EWF_S4_S4DEV_PASSWD in setenv.bat.
+
+# --- Login tramite identity provider (OIDC, prova SSO) -------------------------
+# Si attiva impostando l'emittente; senza, resta il login utente/password.
+# EWF_OIDC_ISSUER=http://localhost:8080/realms/eone
+# EWF_OIDC_CLIENT_ID=ewf
+# EWF_OIDC_LOCAL_LOGIN=true      (login con password ancora possibile su Outest.risc?local=1)
+# Il segreto del client NON va qui: solo variabile d'ambiente EWF_OIDC_CLIENT_SECRET in setenv.bat.

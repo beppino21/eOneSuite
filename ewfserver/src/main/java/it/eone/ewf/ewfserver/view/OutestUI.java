@@ -1,6 +1,7 @@
 package it.eone.ewf.ewfserver.view;
 
 import it.eone.ewf.ewfserver.app.EwfApp;
+import it.eone.ewf.ewfserver.app.Sso;
 import it.eone.ewf.ewfserver.context.EwfSession;
 import it.eone.ewf.service.ServiceException;
 import it.eone.ewf.service.SubstitutionService;
@@ -37,6 +38,10 @@ public class OutestUI extends WorkpageDispatchedPageBean implements Serializable
     private WorklistUI m_worklistUI;
     private Long m_pendingTask;
     private boolean m_mobile;
+    private boolean m_local;     // ?local=1: login con password anche con l'SSO attivo
+    private boolean m_sso;       // entrato tramite identity provider: il logout passa dall'IdP
+    private String m_appUrl = "";     // indirizzo completo dell'applicazione (CaptainCasa aggiunge il contesto ai percorsi "/...")
+    private String m_ccParams = "";   // ccstyle / ccnowelcome della richiesta iniziale, da conservare nei giri verso l'IdP
 
     private boolean m_admin;
     private String m_substituting = "";   // "sostituisce oggi: ..." (aggiornato al logon e a ogni ritorno al menu)
@@ -44,7 +49,46 @@ public class OutestUI extends WorkpageDispatchedPageBean implements Serializable
     public OutestUI(IWorkpageDispatcher dispatcher) {
         super(dispatcher);
         readDeepLink();
+        if (!ssoLogon()) showLogon();
+    }
+
+    /**
+     * Login tramite identity provider (Sso): se il servlet /oidc ha lasciato in sessione un'identita' verificata
+     * l'utente entra; se l'SSO e' attivo e non c'e' ancora, il browser va all'IdP. true = gestito qui.
+     */
+    private boolean ssoLogon() {
+        if (!Sso.enabled() || (m_local && Sso.localLoginAllowed())) return false;
+        jakarta.servlet.http.HttpServletRequest req = HttpSessionAccess.getCurrentRequest();
+        jakarta.servlet.http.HttpSession hs = req == null ? null : req.getSession(false);
+        Object o = hs == null ? null : hs.getAttribute(Sso.ATTR_IDENTITY);
+        if (o instanceof it.eone.connect.oidc.OidcClient.Identity id) {
+            // l'identita' resta in sessione fino al logout: CaptainCasa puo' creare la pagina piu' volte
+            try {
+                AuthService.Session s = EwfApp.get().auth().loginWithIdentity(id.issuer(), id.subject(), id.username());
+                m_sso = true;
+                afterLogon(s);
+            } catch (ServiceException e) {
+                hs.removeAttribute(Sso.ATTR_IDENTITY);
+                showLogon();
+                Statusbar.outputError(e.getMessage() + " (utente " + id.username() + ")");
+            } catch (RuntimeException e) {                              // es. database: mai una pagina vuota
+                System.err.println("[Sso] Ingresso di " + id.username() + " non riuscito: " + e);
+                e.printStackTrace();
+                hs.removeAttribute(Sso.ATTR_IDENTITY);
+                showLogon();
+                Statusbar.outputError("Accesso non riuscito per un errore tecnico (dettagli nel log del server)");
+            }
+            return true;
+        }
+        System.out.println("[Sso] Nessuna identita' nella sessione " + Sso.shortId(hs) + ": rinvio all'identity provider");
+        StringBuilder q = new StringBuilder();
+        if (m_pendingTask != null) q.append("task=").append(m_pendingTask);
+        if (m_mobile) q.append(q.length() == 0 ? "" : "&").append("mobile=1");
+        if (!m_ccParams.isEmpty()) q.append(q.length() == 0 ? "" : "&").append(m_ccParams);
         showLogon();
+        org.eclnt.jsfserver.defaultscreens.Client.instance()
+                .redirectDialogToURL(m_appUrl + "/oidc/login" + (q.length() == 0 ? "" : "?" + q));
+        return true;
     }
 
     @Override public String getPageName() { return "/Outest.xml"; }
@@ -61,6 +105,14 @@ public class OutestUI extends WorkpageDispatchedPageBean implements Serializable
             String m = req == null ? null : req.getParameter("mobile");
             String ua = req == null ? null : req.getHeader("User-Agent");
             m_mobile = "1".equals(m) || (!"0".equals(m) && ua != null && ua.contains("Mobi"));
+            m_local = req != null && "1".equals(req.getParameter("local"));
+            m_appUrl = req == null ? "" : Sso.appUrl(req);
+            StringBuilder cc = new StringBuilder();
+            String style = req == null ? null : req.getParameter("ccstyle");
+            if (style != null && style.matches("[A-Za-z0-9_]{1,60}")) cc.append("ccstyle=").append(style);
+            String nw = req == null ? null : req.getParameter("ccnowelcome");
+            if ("true".equals(nw) || "false".equals(nw)) cc.append(cc.length() == 0 ? "" : "&").append("ccnowelcome=").append(nw);
+            m_ccParams = cc.toString();
         } catch (Exception e) {
             System.err.println("[OutestUI] Parametro task non leggibile: " + e.getMessage());
         }
@@ -106,6 +158,13 @@ public class OutestUI extends WorkpageDispatchedPageBean implements Serializable
     }
 
     private void logout() {
+        if (m_sso) {                                                    // chiude anche la sessione dell'IdP
+            EwfSession.instance().logout();
+            confirmExit(false);
+            org.eclnt.jsfserver.defaultscreens.Client.instance()
+                    .redirectDialogToURL(m_appUrl + "/oidc/logout" + (m_ccParams.isEmpty() ? "" : "?" + m_ccParams));
+            return;
+        }
         EwfSession.instance().logout();
         confirmExit(false);
         m_worklistUI = null;

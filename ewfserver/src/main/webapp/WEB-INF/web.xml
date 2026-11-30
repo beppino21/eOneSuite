@@ -60,6 +60,17 @@
     <url-pattern>/*</url-pattern>
   </filter-mapping>
 
+  <!-- ********** LOGIN TRAMITE IDENTITY PROVIDER (OIDC) ******************* -->
+  <!-- Attivo solo se e' impostato EWF_OIDC_ISSUER (vedi it.eone.ewf.ewfserver.app.Sso) -->
+  <servlet>
+    <servlet-name>OidcServlet</servlet-name>
+    <servlet-class>it.eone.ewf.ewfserver.web.OidcServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>OidcServlet</servlet-name>
+    <url-pattern>/oidc/*</url-pattern>
+  </servlet-mapping>
+
   <!-- ********** SESSION MANAGEMENT *************************************** -->
   <!--
   Changing from COOKIE to URL is possible - but must also be done in system.xml!

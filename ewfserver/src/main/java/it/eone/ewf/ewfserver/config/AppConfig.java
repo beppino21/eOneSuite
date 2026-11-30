@@ -23,7 +23,7 @@ public final class AppConfig {
 
     /** Chiavi che si leggono solo dall'ambiente. */
     private static final Set<String> SECRETS = Set.of("EWF_DB_PASSWORD", "EONE_SMTP_PASSWORD",
-            "EONE_SMTP_OAUTH_CLIENT_SECRET", "CONNECT_DB_PASSWORD");
+            "EONE_SMTP_OAUTH_CLIENT_SECRET", "CONNECT_DB_PASSWORD", "EWF_OIDC_CLIENT_SECRET");
 
     private static Properties props;
 

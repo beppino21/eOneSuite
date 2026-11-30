@@ -1,5 +1,6 @@
 package it.eone.ewf.s4cloud;
 
+import it.eone.connect.json.Json;
 import it.eone.ewf.engine.Requests.DocumentEvent;
 import it.eone.ewf.engine.Requests.DocumentEventType;
 import it.eone.ewf.engine.spi.DocumentAdapter.DocumentInfo;

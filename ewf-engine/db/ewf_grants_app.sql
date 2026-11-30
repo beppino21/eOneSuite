@@ -44,7 +44,8 @@ GRANT INSERT, UPDATE, DELETE ON ewf_core.start_rule TO ewf_app;
 GRANT INSERT ON ewf_org.app_user TO ewf_app;
 GRANT UPDATE (password_hash, password_must_change, last_login_at, failed_logins, locked_until,
               last_mail_on, updated_at,
-              display_name, email, sap_user, user_class_code, can_substitute, active) ON ewf_org.app_user TO ewf_app;
+              display_name, email, sap_user, user_class_code, can_substitute, active,
+              idp_issuer, idp_subject) ON ewf_org.app_user TO ewf_app;   -- 0.18: aggancio all'identity provider
 
 -- Team e appartenenze, gestiti dagli amministratori (il codice del team non cambia)
 GRANT INSERT ON ewf_org.team TO ewf_app;

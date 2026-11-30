@@ -751,6 +751,27 @@ public class EwfServicePostgresTest {
         assertEquals(Code.AUTH_FAILED, assertThrows(ServiceException.class, () -> auth.login("NERI", tmp.toCharArray())).code());
     }
 
+    @Test
+    public void loginTramiteIdentityProviderAgganciaAlPrimoAccesso() {
+        String iss = "http://localhost:8080/realms/eone";
+        AuthService.Session s = auth.loginWithIdentity(iss, "sub-rossi", "Rossi");
+        assertEquals(ROSSI, s.userId(), "primo accesso: agganciato per login");
+        assertFalse(s.mustChangePassword());
+        assertEquals(ROSSI, auth.loginWithIdentity(iss, "sub-rossi", "cambiato-nell-idp").userId(),
+                "poi conta solo (issuer, subject): il nome utente nell'IdP puo' cambiare");
+        assertEquals(Code.AUTH_FAILED, assertThrows(ServiceException.class,
+                () -> auth.loginWithIdentity(iss, "sub-altro", "rossi")).code(),
+                "un altro account dell'IdP non puo' prendersi un utente gia' agganciato");
+        assertEquals(Code.AUTH_FAILED, assertThrows(ServiceException.class,
+                () -> auth.loginWithIdentity(iss, "sub-x", "sconosciuto")).code(), "gli utenti non si creano al login");
+        assertEquals(Code.AUTH_FAILED, assertThrows(ServiceException.class,
+                () -> auth.loginWithIdentity("http://altro-idp/realms/x", "sub-rossi", "rossi")).code(),
+                "stesso subject ma altro emittente: non e' la stessa persona");
+        new JdbcOrgWriter(db).setActive(NERI, false);
+        assertEquals(Code.AUTH_FAILED, assertThrows(ServiceException.class,
+                () -> auth.loginWithIdentity(iss, "sub-neri", "neri")).code(), "disattivato: non entra");
+    }
+
     // ------------------------------------------------------------------ lista
 
     @Test

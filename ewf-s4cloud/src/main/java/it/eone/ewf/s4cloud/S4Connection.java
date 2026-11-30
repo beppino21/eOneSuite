@@ -1,5 +1,6 @@
 package it.eone.ewf.s4cloud;
 
+import it.eone.connect.json.Json;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;

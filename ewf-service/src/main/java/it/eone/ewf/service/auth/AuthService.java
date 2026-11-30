@@ -91,6 +91,71 @@ public final class AuthService {
         }
     }
 
+    /**
+     * Login tramite identity provider (OIDC, regole R01-R02 della suite): l'IdP ha gia' verificato chi e' l'utente.
+     * <ol>
+     *   <li>utente gia' agganciato a (issuer, subject): entra;</li>
+     *   <li>altrimenti, primo accesso: si cerca un utente eWF con lo stesso login (username dell'IdP) non ancora
+     *       agganciato a nessun IdP, e lo si aggancia;</li>
+     *   <li>altrimenti l'utente non e' abilitato a eWF: gli utenti si creano dall'amministrazione, non al login.</li>
+     * </ol>
+     * Utente disattivato: rifiutato come nel login con password. Non tocca password ne' contatori di blocco.
+     */
+    public Session loginWithIdentity(String issuer, String subject, String username) {
+        if (issuer == null || issuer.isBlank() || subject == null || subject.isBlank())
+            throw new ServiceException(Code.AUTH_FAILED, FAILED);
+        Session s = db.inTransaction(() -> db.with(c -> {
+            Instant now = clock.instant();
+            Long id = null;
+            boolean active = false;
+            try (PreparedStatement ps = c.prepareStatement(
+                    "SELECT id, active FROM ewf_org.app_user WHERE idp_issuer = ? AND idp_subject = ?")) {
+                ps.setString(1, issuer);
+                ps.setString(2, subject);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) { id = rs.getLong(1); active = rs.getBoolean(2); }
+                }
+            }
+            if (id == null && username != null && !username.isBlank()) {
+                try (PreparedStatement ps = c.prepareStatement("""
+                        SELECT id, active FROM ewf_org.app_user
+                         WHERE upper(login) = upper(?) AND idp_subject IS NULL FOR UPDATE""")) {
+                    ps.setString(1, username.trim());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) { id = rs.getLong(1); active = rs.getBoolean(2); }
+                    }
+                }
+                if (id != null && active) {
+                    try (PreparedStatement up = c.prepareStatement(
+                            "UPDATE ewf_org.app_user SET idp_issuer = ?, idp_subject = ?, updated_at = ? WHERE id = ?")) {
+                        up.setString(1, issuer);
+                        up.setString(2, subject);
+                        up.setTimestamp(3, Timestamp.from(now));
+                        up.setLong(4, id);
+                        up.executeUpdate();
+                    }
+                    System.out.println("[AuthService] Utente " + username + " agganciato all'identity provider " + issuer);
+                }
+            }
+            if (id == null || !active) return null;
+            try (PreparedStatement up = c.prepareStatement("UPDATE ewf_org.app_user SET last_login_at = ? WHERE id = ?")) {
+                up.setTimestamp(1, Timestamp.from(now));
+                up.setLong(2, id);
+                up.executeUpdate();
+            }
+            try (PreparedStatement ps = c.prepareStatement(
+                    "SELECT id, login, display_name, sap_user FROM ewf_org.app_user WHERE id = ?")) {
+                ps.setLong(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    rs.next();
+                    return new Session(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), false);
+                }
+            }
+        }));
+        if (s == null) throw new ServiceException(Code.AUTH_FAILED, "Utente non abilitato a eWF: chiedere all'amministratore");
+        return s;
+    }
+
     private void recordFailure(long userId, int failures, Instant now) {
         boolean lock = failures >= MAX_FAILURES;
         db.with(c -> {
