@@ -68,7 +68,28 @@ public final class JobStore {
         });
     }
 
-    /** Job attivi da eseguire adesso. */
+    /**
+     * Job attivi da eseguire adesso, limitati alle chiavi indicate (quelle registrate dall'applicazione
+     * che chiede). Con piu' applicazioni sullo stesso DB ciascuna vede solo i propri job.
+     */
+    public List<JobDefinition> due(Instant now, Collection<String> jobKeys) {
+        if (jobKeys == null || jobKeys.isEmpty()) return List.of();
+        return db.tx(c -> {
+            List<JobDefinition> out = new ArrayList<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT " + COLS
+                    + " FROM eone_connect.job WHERE enabled AND next_run_at <= ? AND job_key = ANY(?)"
+                    + " ORDER BY next_run_at")) {
+                ps.setTimestamp(1, Timestamp.from(now));
+                ps.setArray(2, c.createArrayOf("text", jobKeys.toArray()));
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) out.add(definition(rs));
+                }
+            }
+            return out;
+        });
+    }
+
+    /** Tutti i job attivi da eseguire adesso, di qualunque applicazione (consultazione e controlli). */
     public List<JobDefinition> due(Instant now) {
         return db.tx(c -> {
             List<JobDefinition> out = new ArrayList<>();

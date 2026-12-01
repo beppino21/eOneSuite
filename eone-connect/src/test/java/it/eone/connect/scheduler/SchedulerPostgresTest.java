@@ -11,6 +11,7 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -153,15 +154,63 @@ class SchedulerPostgresTest {
     }
 
     @Test
-    void chiaveNonRegistrataInQuestaApplicazione() {
+    void chiaveNonRegistrataInQuestaApplicazioneNonVieneToccata() {
         ConnectSchema.migrate(db, null);
         Scheduler a = scheduler("A", new JobRegistry());
-        a.store().ensure("ORFANO", "non.esiste", null, "every 1h", "Europe/Rome", true, Map.of());
-        a.store().runNow("ORFANO");
-        a.execute("ORFANO");
-        JobRun r = a.store().runs("ORFANO", 1).get(0);
-        assertEquals("ERROR", r.status());
-        assertTrue(r.message().contains("non.esiste"), r.message());
+        a.store().ensure("ALTRUI", "altra.app", null, "every 1h", "Europe/Rome", true, Map.of());
+        a.store().runNow("ALTRUI");
+        Instant prima = a.store().definition("ALTRUI").orElseThrow().nextRunAt();
+
+        a.execute("ALTRUI");
+        assertTrue(a.store().runs("ALTRUI", 10).isEmpty(), "niente storico scritto da chi non sa eseguirlo");
+        assertEquals(prima, a.store().definition("ALTRUI").orElseThrow().nextRunAt(),
+                "la prossima esecuzione resta a chi sa eseguirlo");
+        assertTrue(a.store().due(Instant.now(), Set.of(Scheduler.PURGE_JOB)).isEmpty(),
+                "il giro di A non lo vede nemmeno");
+        assertEquals(1, a.store().due(Instant.now(), Set.of("altra.app")).size());
+    }
+
+    @Test
+    void dueApplicazioniSulloStessoDbEseguonoCiascunaISuoiJob() throws Exception {
+        ConnectSchema.migrate(db, null);
+        AtomicInteger callsA = new AtomicInteger(), callsB = new AtomicInteger();
+        // come eWF e il modulo vendite: registri diversi, piu' un job comune (la spedizione mail)
+        AtomicInteger mail = new AtomicInteger(), mailConcurrent = new AtomicInteger(), mailMax = new AtomicInteger();
+        Job mailJob = ctx -> {
+            mail.incrementAndGet();
+            mailMax.accumulateAndGet(mailConcurrent.incrementAndGet(), Math::max);
+            Thread.sleep(100);
+            mailConcurrent.decrementAndGet();
+            return JobResult.ok(null);
+        };
+        Scheduler a = scheduler("EWF", new JobRegistry()
+                .register("ewf.job", ctx -> { callsA.incrementAndGet(); return JobResult.ok(null); })
+                .register("eone.mail-send", mailJob));
+        Scheduler b = scheduler("ORD", new JobRegistry()
+                .register("ord.job", ctx -> { callsB.incrementAndGet(); return JobResult.ok(null); })
+                .register("eone.mail-send", mailJob));
+        a.store().ensure("EWF_JOB", "ewf.job", null, "every 1s", "Europe/Rome", true, Map.of());
+        b.store().ensure("ORD_JOB", "ord.job", null, "every 1s", "Europe/Rome", true, Map.of());
+        a.store().ensure("EONE_MAIL_SEND", "eone.mail-send", null, "every 1s", "Europe/Rome", true, Map.of());
+        b.store().ensure("EONE_MAIL_SEND", "eone.mail-send", null, "every 1s", "Europe/Rome", true, Map.of());
+        for (String code : List.of("EWF_JOB", "ORD_JOB", "EONE_MAIL_SEND")) a.store().runNow(code);
+        a.start();
+        b.start();
+        try {
+            Thread.sleep(3600);
+        } finally {
+            a.stop();
+            b.stop();
+        }
+        List<JobRun> ewf = a.store().runs("EWF_JOB", 50), ord = a.store().runs("ORD_JOB", 50);
+        assertTrue(ewf.size() >= 3, "EWF_JOB eseguito regolarmente: " + ewf.size());
+        assertTrue(ord.size() >= 3, "ORD_JOB eseguito regolarmente: " + ord.size());
+        assertTrue(ewf.stream().allMatch(r -> r.status().equals("OK") && r.node().equals("EWF")), ewf.toString());
+        assertTrue(ord.stream().allMatch(r -> r.status().equals("OK") && r.node().equals("ORD")), ord.toString());
+        assertEquals(ewf.size(), callsA.get());
+        assertEquals(ord.size(), callsB.get());
+        assertTrue(mail.get() >= 3, "job comune eseguito: " + mail.get());
+        assertEquals(1, mailMax.get(), "job comune mai in due insieme");
     }
 
     @Test

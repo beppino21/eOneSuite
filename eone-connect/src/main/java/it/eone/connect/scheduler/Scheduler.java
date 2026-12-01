@@ -116,10 +116,14 @@ public final class Scheduler implements AutoCloseable {
         }
     }
 
-    /** Un giro: lancia i job scaduti che non stanno gia' girando qui. */
+    /**
+     * Un giro: lancia i job scaduti che non stanno gia' girando qui.
+     * Solo quelli con chiave registrata in questa applicazione: i job degli altri moduli che condividono
+     * il DB non vengono ne' bloccati ne' toccati (prossima esecuzione e storico restano a chi li sa eseguire).
+     */
     void tick() {
         if (stopping) return;
-        for (JobDefinition def : store.due(opt.clock().instant())) {
+        for (JobDefinition def : store.due(opt.clock().instant(), registry.keys())) {
             if (!runningHere.add(def.code())) continue;
             try {
                 workers.submit(() -> {
@@ -171,6 +175,13 @@ public final class Scheduler implements AutoCloseable {
                 }
             }
             if (!def.enabled() || def.nextRunAt() == null || def.nextRunAt().isAfter(now)) return null;
+            if (!registry.has(def.jobKey())) {
+                // job di un'altra applicazione sullo stesso DB (o di un modulo non installato qui):
+                // non si sposta la prossima esecuzione e non si scrive nello storico
+                LOG.log(System.Logger.Level.DEBUG, "Job {0}: chiave {1} non registrata su {2}, lasciato ad altri",
+                        code, def.jobKey(), opt.node());
+                return null;
+            }
 
             try (PreparedStatement ps = c.prepareStatement("""
                     UPDATE eone_connect.job_run SET status = 'ABORTED', ended_at = ?,

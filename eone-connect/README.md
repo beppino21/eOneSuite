@@ -13,6 +13,7 @@ Java 21, solo JDBC + PostgreSQL. Nessuna dipendenza da framework.
 | Job definiti nel codice, da ricompilare per cambiare orario | Job in tabella `eone_connect.job`: pianificazione, parametri e attivazione si cambiano senza riavvio |
 | Due Tomcat che fanno lo stesso lavoro insieme | Lock di PostgreSQL (`pg_try_advisory_lock`) tenuto per tutta l'esecuzione: nel cluster ne gira una sola |
 | "Ma il job di stanotte è andato?" | Storico in `eone_connect.job_run`: nodo, inizio, fine, esito, messaggio, conteggi |
+| Più applicazioni sullo stesso DB (eWF, modulo vendite, …) | Ogni scheduler esegue solo i job con chiave registrata nel proprio `JobRegistry`: quelli degli altri non li blocca, non li sposta e non li scrive nello storico. Un job comune (es. `eone.mail-send`) può essere registrato da tutte: il lock fa girare una sola esecuzione |
 | Istanza morta a metà job | Al giro successivo l'esecuzione rimasta `RUNNING` viene chiusa come `ABORTED` |
 | Cambio dell'ora legale | `daily 06:00` resta alle 06:00 locali, in qualsiasi giorno dell'anno |
 | Coda controllata ogni 30 secondi | I giri senza niente da fare (`JobResult.idle()`) non entrano nello storico; resta solo `last_idle_at` |
