@@ -1,10 +1,10 @@
 # Suite e-One – Regole della suite
 
-**Stato:** bozza 0.1 – 30 novembre 2026. Proposta da discutere con i colleghi: ogni regola diventa valida quando è approvata (capitolo 8).
+**Stato:** bozza 0.2 – 1 dicembre 2026. Proposta da discutere con i colleghi: ogni regola diventa valida quando è approvata (capitolo 8). Novità della 0.2: chiusa la decisione "un repository o tanti" (repository unico `eOneSuite`, regola R26, capitolo 7.1).
 
 **A chi serve:** a chi progetta o sviluppa un modulo della suite (eWF, WMS RFID, controllo disponibilità, portale OdV B2B, conto lavoro, produzione campioni, …) e a chi lo installa.
 
-**Documenti collegati:** eWF – Registro delle decisioni (D23, D24); eWF – Lezione: Job e schedulazione; eWF – Processi vostri, core pulito.
+**Documenti collegati:** eWF – Registro delle decisioni (D23, D24); eWF – Lezione: Job e schedulazione; eWF – Processi vostri, core pulito; Suite e-One – Coda eventi.
 
 # 1. Perché queste regole
 
@@ -27,9 +27,9 @@ Unire dopo moduli nati ognuno per conto suo è costoso, e non per il "logon unic
 
 | Strato | Cosa contiene | Da dove parte |
 | --- | --- | --- |
-| **Identità** | Identity provider OIDC (Keycloak di riferimento, oppure quello del cliente: Microsoft Entra ID, SAP IAS). Login, MFA, politiche password, gruppi | Da introdurre. Lo schema eWF è già predisposto (`app_user.idp_issuer`, `idp_subject`) |
+| **Identità** | Identity provider OIDC (Keycloak di riferimento, oppure quello del cliente: Microsoft Entra ID, SAP IAS). Login, MFA, politiche password, gruppi | In uso in eWF con Keycloak (vedi "eWF – Identity provider e SSO"); colonne `app_user.idp_issuer`, `idp_subject` |
 | **Organizzazione** | Utenti applicativi, team, aree, società, divisioni: chi è chi nell'azienda del cliente | `ewf_org` di eWF, da promuovere a schema comune `eone_org` |
-| **Servizi comuni** | Job e schedulazione, punti di ripresa, coda mail, accesso al DB, configurazione | **eone-connect**, già in uso |
+| **Servizi comuni** | Job e schedulazione, punti di ripresa, coda mail, coda eventi, accesso al DB, configurazione | **eone-connect**, già in uso (`platform/eone-connect` nel repository) |
 | **Connettori** | Un connettore per tipo di sistema: SAP on-premise (JCo), S/4 Public (OData), altri. Lettura documenti, allegati, schede, eventi | `ewf-sap` ed `ewf-s4cloud`, da generalizzare in `eone-connector-*` |
 | **Approvazioni** | eWF come servizio: chi ha bisogno di un'approvazione avvia un processo eWF | eWF, già in grado (evento documento con il proprio tipo) |
 | **Shell** | Pagina di accesso con i moduli concessi all'utente, stile comune, collegamenti diretti tra moduli | Da fare: piccola, una volta che c'è l'identità unica |
@@ -75,7 +75,7 @@ Unire dopo moduli nati ognuno per conto suo è costoso, e non per il "logon unic
 
 | N. | Regola | Perché / note |
 | --- | --- | --- |
-| R15 | I lavori in background si fanno **solo con lo scheduler di eone-connect**: job registrati per chiave, pianificazione e storico nel DB. | Esecuzione unica anche con più server, storico interrogabile. Vedi la lezione "Job e schedulazione". |
+| R15 | I lavori in background si fanno **solo con lo scheduler di eone-connect**: job registrati per chiave, pianificazione e storico nel DB. | Esecuzione unica anche con più server, storico interrogabile. Vedi la lezione "Job e schedulazione". Più applicazioni possono condividere lo stesso DB: ognuna esegue solo i job che ha registrato (verificato e corretto il 1/12/2026). |
 | R16 | Configurazione da file e variabili d'ambiente; **segreti solo in variabili d'ambiente** (o in un vault, quando ci sarà). Mai in file, WAR, Git o chat. | Regola già applicata in eWF per database, SAP, SMTP e S/4. |
 | R17 | Audit funzionale nel DB del modulo (chi, cosa, quando, su quale documento); log tecnici con il prefisso del modulo. | L'audit risponde al cliente e al revisore; il log risponde a chi fa assistenza. |
 | R18 | Ogni modulo ha un **kit di installazione**: script DB, configurazione di esempio, sequenza di attivazione, prova finale. Ogni tipo di sistema di origine ha il suo kit (oggetti ABAP per on-premise, configurazione del tenant per S/4 Public). | Un modulo si installa da solo; insieme agli altri non richiede passi in più. |
@@ -95,13 +95,15 @@ Unire dopo moduli nati ognuno per conto suo è costoso, e non per il "logon unic
 | --- | --- | --- |
 | R23 | Java 21, Jakarta, CaptainCasa, Maven, PostgreSQL; `groupId` `it.eone` per la piattaforma, `it.eone.<modulo>` per i moduli. | Stack già in uso; un solo modo di compilare e installare. |
 | R24 | La logica si prova **senza server**: finti sistemi di origine e database di test separato. | Come in eWF (contratto del motore su memoria e Postgres, finto S/4 con risposte reali salvate). |
-| R25 | Ogni modulo tiene la sua documentazione: analisi funzionale, architettura e dati, **registro delle decisioni**, lezioni per chi arriva. | Le decisioni scritte non si ridiscutono a ogni riunione. |
+| R25 | Ogni modulo tiene la sua documentazione: analisi funzionale, architettura e dati, **registro delle decisioni**, lezioni per chi arriva. I documenti hanno il nome **senza versione**: la versione sta solo nella riga "Stato". | Le decisioni scritte non si ridiscutono a ogni riunione. Il nome fisso evita copie `_v0.x` che si accumulano; lo storico lo tiene Git. |
+| R26 | **Un repository unico `eOneSuite`** con piattaforma e moduli, a tre condizioni: (1) **versioni indipendenti per area**: il `pom.xml` alla radice è solo un aggregatore che compila tutto insieme, non un parent da cui i progetti ereditano la versione; (2) **dipendenze solo verso il basso** (principio 6): i moduli dipendono da `platform/`, mai il contrario, mai da un altro modulo; (3) **consegna per cartelle**: il deposito del codice a un cliente (escrow) contiene `platform/` più le sole cartelle dei moduli acquistati. | Le modifiche trasversali (es. scheduler di eone-connect usato da eWF) si fanno e si provano in un solo passaggio; la vendita per moduli resta possibile grazie alle tre condizioni. Struttura: `docs/` (documenti della suite), `platform/` (eone-connect e, in futuro, `eone_org`, connettori), una cartella per modulo (`ewf/` con i suoi progetti `ewf-*` e la sua `docs/`). |
 
 # 5. Come si confeziona
 
 - **Installazione di riferimento:** un Tomcat, un WAR per modulo, un PostgreSQL con uno schema per modulo, un identity provider. Si aggiunge un modulo installando il suo WAR, eseguendo i suoi script ed abilitandolo nella shell.
 - **Alternative:** container o SAP BTP con le stesse regole: lo scheduler regge più istanze, la configurazione è già per variabili d'ambiente.
 - **Offerta:** ogni modulo si vende da solo; la piattaforma (identità, organizzazione, connettori, shell) viene installata con il primo modulo e non si paga due volte.
+- **Codice sorgente:** un solo repository (R26); al cliente si consegnano la piattaforma e le cartelle dei moduli acquistati.
 
 # 6. Cosa cambia per eWF
 
@@ -115,6 +117,7 @@ eWF è il primo modulo e ha fatto da banco di prova: buona parte della piattafor
 | Avvisi | Spostare `NotifyJob` e `DigestJob` fuori da `ewf-sap`. |
 | Vocabolario | Rinominare nelle interfacce comuni i termini legati a SAP (R14). |
 | Shell | Rendere il menu di eWF una delle voci della shell comune. |
+| Repository | **Fatto il 1/12/2026:** eWF ed eone-connect spostati nel repository `eOneSuite` (`ewf/`, `platform/eone-connect`), storico Git conservato, build dell'aggregatore riuscita su tutti i progetti. Da allineare: versione di `ewfserver` (0.0.1-SNAPSHOT) con gli altri progetti eWF (0.1.0-SNAPSHOT). |
 
 Nessuno di questi interventi è urgente per eWF da solo: diventano necessari quando parte il secondo modulo.
 
@@ -122,20 +125,26 @@ Nessuno di questi interventi è urgente per eWF da solo: diventano necessari qua
 
 | Domanda | Opzioni |
 | --- | --- |
-| Un repository o tanti? | Un unico repository (monorepo) con piattaforma e moduli, oppure un repository per modulo più uno per la piattaforma. Il secondo rispecchia meglio la vendita per moduli; il primo semplifica le modifiche trasversali. |
 | Identity provider di default | Keycloak installato da e-One in ogni installazione, oppure sempre quello del cliente quando c'è. |
 | Organizzazione: schema o servizio? | Schema comune letto direttamente (più semplice) oppure servizio con API (più isolato, utile se i moduli finiscono su server diversi). |
 | Moduli esistenti | Il bridge WMS in produzione (fcs) resta com'è: la convergenza verso la suite si valuta quando nasce il modulo WMS RFID. |
 | Licenze | Come si attivano i moduli per cliente (chiave di licenza, configurazione, contratto). |
 
+## 7.1 Decisioni chiuse
+
+| Data | Domanda | Decisione | Perché |
+| --- | --- | --- | --- |
+| 1/12/2026 | Un repository o tanti? | **Repository unico `eOneSuite`** (R26), con versioni per area, dipendenze verso il basso e consegna per cartelle. | Un repository per modulo rispecchiava meglio la vendita, ma rendeva lente le modifiche trasversali, che oggi sono la maggior parte (la piattaforma nasce da eWF e cambia insieme a lui). Le tre condizioni conservano i vantaggi della separazione: se un giorno servisse, una cartella si stacca in un repository suo con lo storico. |
+| 1/12/2026 | Coda eventi tra moduli | Coda eventi comune in `eone_connect` (vedi "Suite e-One – Coda eventi"). | Un solo meccanismo affidabile per tutti i moduli invece di chiamate dirette. |
+
 # 8. Come si approvano le regole
 
 1. Revisione di questa bozza con i colleghi: ogni regola si accetta, si modifica o si toglie.
 1. Le regole accettate passano a versione 1.0; da lì una modifica è una nuova versione con la data.
-1. Le decisioni aperte del capitolo 7 si chiudono nel registro delle decisioni della suite.
+1. Le decisioni aperte del capitolo 7 si chiudono nel registro delle decisioni della suite (per ora nel capitolo 7.1).
 
 ## Primi passi proposti
 
-- **Prova pratica di SSO:** Keycloak + eWF (login, ruoli, MFA), per confermare R01–R05 sul nostro stack prima di imporle.
+- ~~**Prova pratica di SSO:** Keycloak + eWF~~ fatta: vedi "eWF – Identity provider e SSO".
 - **Estrazione dello schema comune** `eone_org` da `ewf_org`, prima che il secondo modulo crei la sua tabella utenti.
 - **Scelta del secondo modulo** con cui mettere alla prova le regole: quello con più parti in comune con eWF rende di più come verifica.
