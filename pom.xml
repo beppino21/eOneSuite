@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Aggregatore della Suite e-One: serve SOLO a compilare tutto insieme con un comando
+  (mvn clean install dalla radice). Non e' un pom padre: ogni area ha la sua versione,
+  nessun modulo eredita da qui. L'ordine di compilazione lo calcola Maven dalle dipendenze.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>it.eone</groupId>
+    <artifactId>eonesuite</artifactId>
+    <version>0</version>
+    <packaging>pom</packaging>
+    <name>Suite e-One (aggregatore)</name>
+
+    <modules>
+        <!-- piattaforma -->
+        <module>platform/eone-connect</module>
+        <!-- eWF -->
+        <module>ewf/ewf-engine</module>
+        <module>ewf/ewf-service</module>
+        <module>ewf/ewf-sap</module>
+        <module>ewf/ewf-s4cloud</module>
+        <module>ewf/ewfserver</module>
+    </modules>
+</project>
