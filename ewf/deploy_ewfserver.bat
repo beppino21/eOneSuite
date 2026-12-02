@@ -1,6 +1,10 @@
 @echo off
-set SRC=C:\cc_eone\eWF\ewfserver\target\ewfserver
-set DST=C:\CC_20261019_eWF\server\tomcat\webapps\ewfserver
+rem Copia la build di ewfserver nel Tomcat di sviluppo.
+rem Il file sta in C:\cc_eone\eOneSuite\ewf\ : i percorsi sono relativi alla sua cartella,
+rem cosi' un futuro rename della cartella del repository non lo rompe.
+setlocal
+set SRC=%~dp0ewfserver\target\ewfserver
+set DST=C:\CC_20261019_eOneSuite\server\tomcat\webapps\ewfserver
 
 if not exist "%SRC%\WEB-INF\classes" (
   echo Build non trovata in %SRC%: fare prima Maven install di ewfserver.
