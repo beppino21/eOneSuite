@@ -27,7 +27,7 @@ Principio guida: si costruisce per Lamplast, ma ciò che è specifico del client
                  │
                  ▼
  ┌───────────────────────────────────────────────┐
- │  NUCLEO  (eone-carico-core)                   │
+ │  NUCLEO  (carico-core)                   │
  │  Viaggio → BPM → righe → partite / colli      │
  │  macchina a stati, stima, saturazione,        │
  │  servizi, persistenza PostgreSQL              │
@@ -59,10 +59,10 @@ Il prodotto vive nel monorepo eonesuite, accanto a eWF. Segue le stesse convenzi
 eonesuite/
    carico/
       docs/                     questo documento
-      eone-carico-core          it.eone.carico.core     (modello, porte, regole, servizi, persistenza)
-      eone-carico-sap-pe        it.eone.carico.sap.pe   (ODataClient, ConnettoreSapPe, FreightUnitLookup)
-      eone-carico-tm            it.eone.carico.tm       (TmTrasporti)
-      eone-carico-wms-rest      it.eone.carico.wms      (servlet REST per il magazzino)
+      carico-core          it.eone.carico.core     (modello, porte, regole, servizi, persistenza)
+      carico-connector-s4public        it.eone.carico.connector.s4public   (ODataClient, ConnettoreSapPe, FreightUnitLookup)
+      carico-tm            it.eone.carico.tm       (TmTrasporti)
+      carico-wms-rest      it.eone.carico.wms      (servlet REST per il magazzino)
    ewf/ ...
    platform/eone-connect
 
@@ -136,7 +136,7 @@ Per Lamplast basta una sola implementazione per interfaccia; il verticale cerami
 | Risolutore imballi (`RisolutoreImballi`) | Da riga d'ordine a imballo, pallet e peso stimato | Tabella custom: Cliente + Materiale, poi solo Materiale. Nessun ripiego su MARM: senza imballo la riga va in errore | m² → scatole → pallet, peso per formato e spessore |
 | Calcolo saturazione (`CalcoloSaturazione`) | Peso e pallet residui del Viaggio rispetto al mezzo | Peso lordo e numero pallet | Saturazione a peso, pallet misti |
 | Regole di compatibilità (`RegoleCompatibilita`) | Cosa può stare nello stesso BPM o Viaggio | Un destinatario per BPM | Tono e calibro coerenti, sequenza di scarico |
-| Magazzino (`eone-carico-wms-rest`) | Prelievo, carico, colli e pesi effettivi | FCS con RFID, endpoint REST JSON | Barcode o conferma manuale |
+| Magazzino (`carico-wms-rest`) | Prelievo, carico, colli e pesi effettivi | FCS con RFID, endpoint REST JSON | Barcode o conferma manuale |
 | Connettore SAP (`ConnettoreSap`) | Ordini, stock, consegne, uscita merci | API OData di S/4HANA Cloud Public Edition | Anche RFC/OData per sistemi on-premise |
 | Trasporti (`Trasporti`) | Percorso, costo stimato ed effettivo | TM via API Freight Order (opzionale) | Tariffe interne per chi non ha TM |
 | Stampe (`Stampe`) | Etichette pallet, BPM, documenti di carico | PDF dall'app, layout Lamplast | Layout del cliente |
@@ -190,6 +190,9 @@ la riga BPM; pallet e peso li calcola l'app.
 - [ ] Peso lordo del materiale di test corretto a 1,040 (oggi 1.040, fattore 1.000)
 - [ ] FUBR senza divisione per pallet: verificare chi altro usa le unità EPL in MARM
 - [ ] Ripartizione del costo del Freight Order sulle righe d'ordine, leggibile via API o CDS?
+- [x] Peso della posizione d'ordine modificabile da ABAP Cloud? **No** in 2608 (sola lettura via EML), vedi `peso-lordo-tm-stato-2608.md`
+- [ ] Behavior definition `I_SalesOrderTP`: `ItemGrossWeight` in sola lettura fissa o per stato del documento?
+- [ ] Anagrafica A62915: peso netto 2.000 per KG (errore di caricamento), verificare gli altri materiali
 - [ ] Parametri della BAdI `LE_SHP_MODIFY_ITEM_WEIGHT_VOL` (peso effettivo sulla consegna)
 - [ ] Tariffe dei vettori: a peso, a pallet o a camion completo?
 
@@ -197,6 +200,8 @@ la riga BPM; pallet e peso li calcola l'app.
 
 | Data | Decisione | Motivo |
 |---|---|---|
+| 3 dic 2026 | Il peso calcolato dall'imballo **non** si scrive sull'ordine di vendita | Verificato in 2608: peso della posizione in sola lettura anche via EML (`I_SalesOrderTP`), oltre che nelle BAdI key-user. Dettagli in `peso-lordo-tm-stato-2608.md` |
+| 3 dic 2026 | Tare nelle tabelle imballo (`tara_kg` in ZIMBAL_1 e ZIMBAL_2), calcolo comune `ZCL_PESO_IMBALLO` | La tara si mantiene una volta per collo e per bancale; stesso calcolo per webapp, consegna e app esterna |
 | 2 dic 2026 | Prodotto in `eonesuite/carico`, personalizzazione Lamplast in progetto separato `lamplast-carico` | Il codice del cliente non entra nel monorepo di prodotto; stesse convenzioni di eWF |
 | 2 dic 2026 | App custom esterna, futuro modulo eOneSuite | Imballi Cliente + Materiale non gestibili da TM; nessuna BAdI modifica i pesi dell'OdV (verificato in 2608) |
 | 2 dic 2026 | Nessun ripiego su MARM per gli imballi | Un dato mancante si vede e si corregge; uno sbagliato ma credibile no |

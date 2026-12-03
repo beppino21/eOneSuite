@@ -7,10 +7,10 @@ ceramico (carico camion, percorsi, costi).
 
 | Modulo | Contenuto | Dipende da |
 |---|---|---|
-| `eone-carico-core` | modello (Viaggio → BPM → righe → partite/colli), macchina a stati, stima imballi, pallet e lordo, saturazione, servizi, persistenza JDBC, schema SQL | solo JDK |
-| `eone-carico-sap-pe` | `ODataClient` (CSRF, cookie, ETag/If-Match, BigDecimal), `ConnettoreSapPe`, `FreightUnitLookup` | core |
-| `eone-carico-tm` | `TmTrasporti`: Freight Order, FU, pesi, costi (opzionale) | core, sap-pe |
-| `eone-carico-wms-rest` | servlet REST JSON per il magazzino (`/api/carico/*`) | core |
+| `carico-core` | modello (Viaggio → BPM → righe → partite/colli), macchina a stati, stima imballi, pallet e lordo, saturazione, servizi, persistenza JDBC, schema SQL | solo JDK |
+| `carico-connector-s4public` | `ODataClient` (CSRF, cookie, ETag/If-Match, BigDecimal), `ConnettoreSapPe`, `FreightUnitLookup` | core |
+| `carico-tm` | `TmTrasporti`: Freight Order, FU, pesi, costi (opzionale) | core, carico-connector-s4public |
+| `carico-wms-rest` | servlet REST JSON per il magazzino (`/api/carico/*`) | core |
 
 **Regole**
 
@@ -40,7 +40,7 @@ Le convenzioni sono quelle di eonesuite: ogni modulo è autonomo, senza pom padr
 
 ## Database
 
-Lo script `eone-carico-core/src/main/resources/db/postgres/V001__schema_carico.sql` crea lo schema `carico`.
+Lo script `carico-core/src/main/resources/db/postgres/V001__schema_carico.sql` crea lo schema `carico`.
 È separato da `eone_connect` e dagli schemi di eWF.
 
 ## API per il magazzino
