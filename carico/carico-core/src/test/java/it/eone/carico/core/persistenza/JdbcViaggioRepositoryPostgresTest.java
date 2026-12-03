@@ -1,0 +1,298 @@
+package it.eone.carico.core.persistenza;
+
+import it.eone.carico.core.modello.Bpm;
+import it.eone.carico.core.modello.Collo;
+import it.eone.carico.core.modello.DatiCamion;
+import it.eone.carico.core.modello.EsitoImballo;
+import it.eone.carico.core.modello.Imballo;
+import it.eone.carico.core.modello.Mezzo;
+import it.eone.carico.core.modello.PartitaBpm;
+import it.eone.carico.core.modello.RiferimentoSchedulazione;
+import it.eone.carico.core.modello.RigaBpm;
+import it.eone.carico.core.modello.StatoCarico;
+import it.eone.carico.core.modello.StatoComposizione;
+import it.eone.carico.core.modello.StatoPreparazione;
+import it.eone.carico.core.modello.StimaCarico;
+import it.eone.carico.core.modello.Viaggio;
+import org.junit.jupiter.api.Test;
+
+import javax.sql.DataSource;
+import java.io.PrintWriter;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.logging.Logger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/**
+ * Prova vera di {@link JdbcViaggioRepository} su PostgreSQL, con l'utente applicativo {@code carico_app}.
+ *
+ * <p>Gira solo se sono impostate le variabili d'ambiente del database di <b>test</b> (mai quello di lavoro):
+ * <pre>
+ *   EONE_CARICO_TEST_DB_URL     es. jdbc:postgresql://localhost:5432/eone_test
+ *   EONE_CARICO_TEST_DB_USER    carico_app
+ *   EONE_CARICO_TEST_DB_PASSWD
+ * </pre>
+ * Senza, viene saltata: la build normale non ha bisogno di un server (R24).
+ * Il database va preparato prima con carico_roles.sql, carico_schema_vX.Y.sql e carico_grants_app.sql.</p>
+ *
+ * <p>Ogni prova usa una societa' propria e casuale; i dati restano nel database di test
+ * ({@code carico_app} non puo' cancellare i viaggi, per scelta).</p>
+ */
+class JdbcViaggioRepositoryPostgresTest {
+
+    private static final String URL = System.getenv("EONE_CARICO_TEST_DB_URL");
+
+    private final String societa = "T" + UUID.randomUUID().toString().replace("-", "").substring(0, 9);
+
+    private JdbcViaggioRepository repository() {
+        assumeTrue(URL != null && !URL.isBlank(), "EONE_CARICO_TEST_DB_URL non impostata: prova saltata");
+        return new JdbcViaggioRepository(new DataSourceSemplice(URL,
+                System.getenv("EONE_CARICO_TEST_DB_USER"), System.getenv("EONE_CARICO_TEST_DB_PASSWD")));
+    }
+
+    // ---------------------------------------------------------------- dati di prova
+
+    private static final Imballo SACCO_25 = new Imballo("SAC25BAN", new BigDecimal("25"), 40, "EPAL",
+            new BigDecimal("0.150"), new BigDecimal("22.000"));
+
+    private Viaggio viaggioCompleto() {
+        Viaggio v = new Viaggio(societa, LocalDate.of(2026, 12, 4));
+        v.impostaVettori("200045", null);
+        v.impostaMezzo(new Mezzo("BILICO", new BigDecimal("28000.000"), 33));
+        v.impostaDatiCamion(new DatiCamion("AB123CD", "XY987ZW", null, List.of("S-001", "S-002"), null));
+        v.collegaFreightOrder("6f1c2a52-0d3e-1fe0-a8c1-7e2b5d0f9a11");
+
+        Bpm b1 = new Bpm(societa, "1000123", "1000456");
+        b1.impostaNote("Scarico con muletto", null);
+        RigaBpm r1 = new RigaBpm(1, new RiferimentoSchedulazione("625", "000010", "0001"), "A62915",
+                "Granulo PP nero", new BigDecimal("2000"), "KG");
+        r1.impostaImballo(new EsitoImballo.Risolto(SACCO_25, EsitoImballo.Origine.SPECIFICO),
+                new StimaCarico(80, 2, new BigDecimal("2000.000"), Optional.of(new BigDecimal("2056.000"))));
+        r1.collegaFreightUnit("6f1c2a52-0d3e-1fe0-a8c1-7e2b5d0f9b22");
+        r1.partite().add(new PartitaBpm("L2611A", new BigDecimal("1500"), true));
+        r1.partite().add(new PartitaBpm("L2611B", new BigDecimal("500"), false));
+        RigaBpm r2 = new RigaBpm(2, new RiferimentoSchedulazione("625", "000020", "0001"), "B10001",
+                null, new BigDecimal("300"), "KG");
+        r2.impostaImballo(new EsitoImballo.Mancante("Nessun imballo per cliente 1000123 e materiale B10001"), null);
+        b1.righe().add(r1);
+        b1.righe().add(r2);
+
+        Bpm b2 = new Bpm(societa, "1000123", "1000789");
+        RigaBpm r3 = new RigaBpm(1, new RiferimentoSchedulazione("630", "000010", "0002"), "A62915",
+                "Granulo PP nero", new BigDecimal("100"), "KG");
+        // tara del pallet non nota: il lordo stimato non c'e'
+        Imballo senzaTaraPallet = new Imballo("SAC25", new BigDecimal("25"), 40, "EPAL", new BigDecimal("0.150"), null);
+        r3.impostaImballo(new EsitoImballo.Risolto(senzaTaraPallet, EsitoImballo.Origine.GENERALE),
+                new StimaCarico(4, 1, new BigDecimal("100.000"), Optional.empty()));
+        b2.righe().add(r3);
+
+        v.bpm().add(b1);
+        v.bpm().add(b2);
+        return v;
+    }
+
+    // ---------------------------------------------------------------- prove
+
+    @Test
+    void salvaELeggeUnViaggioCompleto() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio v = viaggioCompleto();
+
+        repo.salva(v);
+
+        assertTrue(v.id().isPresent(), "dopo il commit il Viaggio ha l'id");
+        long id = v.id().get();
+        assertTrue(v.bpm().stream().allMatch(b -> b.id().isPresent() && b.idViaggio().equals(Optional.of(id))),
+                "dopo il commit i BPM hanno id e viaggio");
+
+        Viaggio l = repo.trova(societa, id).orElseThrow();
+        assertEquals(societa, l.societa());
+        assertEquals(Optional.of(LocalDate.of(2026, 12, 4)), l.dataCarico());
+        assertEquals(Optional.of("200045"), l.vettore());
+        assertEquals(Optional.empty(), l.vettore2());
+        assertEquals(v.mezzo(), l.mezzo());
+        assertEquals(List.of("S-001", "S-002"), l.datiCamion().sigilli());
+        assertEquals("AB123CD", l.datiCamion().targa());
+        assertNull(l.datiCamion().container());
+        assertEquals(StatoCarico.IN_COMPOSIZIONE, l.stato());
+        assertEquals(v.freightOrderUuid(), l.freightOrderUuid());
+
+        assertEquals(2, l.bpm().size());
+        Bpm b1 = l.bpm().get(0);
+        assertEquals("1000456", b1.destinatario());
+        assertEquals(Optional.of("Scarico con muletto"), b1.nota1());
+        assertEquals(2, b1.righe().size());
+
+        RigaBpm r1 = b1.righe().get(0);
+        assertEquals("625", r1.schedulazione().ordine());
+        assertEquals("10", r1.schedulazione().posizione()); // il modello toglie gli zeri iniziali
+        assertEquals(0, new BigDecimal("2000").compareTo(r1.quantita()));
+        EsitoImballo.Risolto ris = assertInstanceOf(EsitoImballo.Risolto.class, r1.imballo().orElseThrow());
+        assertEquals(EsitoImballo.Origine.SPECIFICO, ris.origine());
+        assertEquals("SAC25BAN", ris.imballo().codice());
+        assertEquals(40, ris.imballo().imballiPerPallet());
+        assertEquals(0, new BigDecimal("22").compareTo(ris.imballo().taraPalletKg()));
+        StimaCarico st = r1.stima().orElseThrow();
+        assertEquals(80, st.imballi());
+        assertEquals(2, st.pallet());
+        assertEquals(0, new BigDecimal("2056").compareTo(st.pesoLordoKg().orElseThrow()));
+        assertEquals(Optional.of("6f1c2a52-0d3e-1fe0-a8c1-7e2b5d0f9b22"), r1.freightUnitUuid());
+        assertEquals(2, r1.partite().size());
+        assertEquals("L2611A", r1.partite().get(0).partita());
+        assertTrue(r1.partite().get(0).disponibileInStockE());
+
+        RigaBpm r2 = b1.righe().get(1);
+        EsitoImballo.Mancante man = assertInstanceOf(EsitoImballo.Mancante.class, r2.imballo().orElseThrow());
+        assertTrue(man.motivo().contains("B10001"));
+        assertTrue(r2.stima().isEmpty(), "imballo mancante: nessuna stima");
+
+        RigaBpm r3 = l.bpm().get(1).righe().get(0);
+        EsitoImballo.Risolto ris3 = assertInstanceOf(EsitoImballo.Risolto.class, r3.imballo().orElseThrow());
+        assertEquals(EsitoImballo.Origine.GENERALE, ris3.origine());
+        assertNull(ris3.imballo().taraPalletKg());
+        assertTrue(r3.stima().orElseThrow().pesoLordoKg().isEmpty(), "tara pallet non nota: lordo assente");
+    }
+
+    @Test
+    void risalvataggioRiscriveBpmRigheEColli() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio v = viaggioCompleto();
+        repo.salva(v);
+        long id = v.id().orElseThrow();
+        long idBpm1 = v.bpm().get(0).id().orElseThrow();
+
+        // tolgo il secondo BPM, cambio una riga e una partita, avanzo gli stati, carico due colli
+        v.bpm().remove(1);
+        Bpm b1 = v.bpm().get(0);
+        b1.impostaStatoComposizione(StatoComposizione.B);
+        b1.ripristinaStatoPreparazione(StatoPreparazione.PRELIEVO_PREPARATO);
+        b1.righe().get(0).partite().remove(1);
+        b1.righe().get(0).aggiornaQuantita(new BigDecimal("1500"));
+        v.ripristinaStato(StatoCarico.IN_CARICO);
+        v.impostaDatiCamion(new DatiCamion("AB123CD", "XY987ZW", "MSCU1234567", List.of(), new BigDecimal("24350.500")));
+        Instant ora = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        v.colli().add(new Collo("E2801160600002", idBpm1, 1, "L2611A", new BigDecimal("1000"),
+                new BigDecimal("1028.400"), ora));
+        v.colli().add(new Collo("E2801160600003", idBpm1, 1, "L2611A", new BigDecimal("500"),
+                new BigDecimal("514.300"), ora.plusSeconds(60)));
+
+        repo.salva(v);
+
+        assertEquals(id, v.id().orElseThrow().longValue());
+        Viaggio l = repo.trova(societa, id).orElseThrow();
+        assertEquals(StatoCarico.IN_CARICO, l.stato());
+        assertEquals("MSCU1234567", l.datiCamion().container());
+        assertEquals(List.of(), l.datiCamion().sigilli());
+        assertEquals(0, new BigDecimal("24350.5").compareTo(l.datiCamion().pesoVgmKg()));
+        assertEquals(1, l.bpm().size());
+        assertEquals(idBpm1, l.bpm().get(0).id().orElseThrow().longValue());
+        assertEquals(StatoComposizione.B, l.bpm().get(0).statoComposizione());
+        assertEquals(StatoPreparazione.PRELIEVO_PREPARATO, l.bpm().get(0).statoPreparazione());
+        RigaBpm r1 = l.bpm().get(0).righe().get(0);
+        assertEquals(0, new BigDecimal("1500").compareTo(r1.quantita()));
+        assertEquals(1, r1.partite().size());
+        assertEquals(2, l.colli().size());
+        assertEquals("E2801160600002", l.colli().get(0).idCollo());
+        assertEquals(ora, l.colli().get(0).caricatoIl());
+        assertEquals(0, new BigDecimal("1542.700").compareTo(l.pesoEffettivoKg()));
+
+        assertEquals(1, contaBpmDelViaggio(id)); // il BPM tolto e' stato cancellato dal database
+    }
+
+    @Test
+    void perStatoTrovaSoloLaSocietaELoStatoRichiesti() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio a = viaggioCompleto();
+        repo.salva(a);
+        Viaggio b = viaggioCompleto();
+        b.ripristinaStato(StatoCarico.DISPONIBILE);
+        repo.salva(b);
+
+        List<Viaggio> disponibili = repo.perStato(societa, StatoCarico.DISPONIBILE);
+        assertEquals(1, disponibili.size());
+        assertEquals(b.id(), disponibili.get(0).id());
+        assertEquals(2, disponibili.get(0).bpm().size());
+        assertTrue(repo.perStato("NESSUNA", StatoCarico.DISPONIBILE).isEmpty());
+    }
+
+    @Test
+    void salvataggioFallitoNonLasciaIdESiPuoRipetere() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio v = viaggioCompleto();
+        // materiale troppo lungo per la colonna (40): l'insert della riga fallisce a meta' salvataggio
+        Bpm b2 = v.bpm().get(1);
+        RigaBpm cattiva = new RigaBpm(2, new RiferimentoSchedulazione("630", "000020", "0001"),
+                "X".repeat(41), null, BigDecimal.ONE, "KG");
+        b2.righe().add(cattiva);
+
+        assertThrows(PersistenzaException.class, () -> repo.salva(v));
+        assertTrue(v.id().isEmpty(), "rollback: il Viaggio resta senza id");
+        assertTrue(v.bpm().stream().allMatch(b -> b.id().isEmpty()), "rollback: i BPM restano senza id");
+        assertTrue(repo.perStato(societa, StatoCarico.IN_COMPOSIZIONE).isEmpty(), "rollback: niente nel database");
+
+        b2.righe().remove(cattiva);
+        repo.salva(v);
+        assertTrue(v.id().isPresent());
+        assertEquals(1, repo.perStato(societa, StatoCarico.IN_COMPOSIZIONE).size());
+    }
+
+    @Test
+    void aggiornareUnViaggioInesistenteEUnErrore() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio v = new Viaggio(societa, null);
+        v.assegnaId(Long.MAX_VALUE);
+        PersistenzaException e = assertThrows(PersistenzaException.class, () -> repo.salva(v));
+        assertTrue(e.getMessage().contains("non trovato"), e.getMessage());
+        assertFalse(repo.trova(societa, Long.MAX_VALUE).isPresent());
+    }
+
+    // ---------------------------------------------------------------- supporto
+
+    private int contaBpmDelViaggio(long idViaggio) {
+        try (Connection c = DriverManager.getConnection(URL, System.getenv("EONE_CARICO_TEST_DB_USER"),
+                System.getenv("EONE_CARICO_TEST_DB_PASSWD"));
+             PreparedStatement ps = c.prepareStatement("SELECT count(*) FROM carico_core.bpm WHERE id_viaggio = ?")) {
+            ps.setLong(1, idViaggio);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** DataSource minimo per i test, senza pool (in Tomcat il pool lo da' il container). */
+    private record DataSourceSemplice(String url, String utente, String password) implements DataSource {
+        @Override public Connection getConnection() throws SQLException {
+            return DriverManager.getConnection(url, utente, password);
+        }
+        @Override public Connection getConnection(String u, String p) throws SQLException {
+            return DriverManager.getConnection(url, u, p);
+        }
+        @Override public PrintWriter getLogWriter() { return null; }
+        @Override public void setLogWriter(PrintWriter out) { }
+        @Override public void setLoginTimeout(int seconds) { }
+        @Override public int getLoginTimeout() { return 0; }
+        @Override public Logger getParentLogger() { return Logger.getGlobal(); }
+        @Override public <T> T unwrap(Class<T> iface) throws SQLException { throw new SQLException("non supportato"); }
+        @Override public boolean isWrapperFor(Class<?> iface) { return false; }
+    }
+}

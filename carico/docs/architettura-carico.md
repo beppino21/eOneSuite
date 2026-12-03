@@ -83,7 +83,7 @@ La webapp Lamplast è un war CaptainCasa Jakarta, creato dal toolset come `ewfse
 
 Il collegamento a S/4 passa da `platform/eone-connector-s4public` (R11), comune a tutti i moduli; `ewf-s4cloud` lo adottera' in un passo pianificato. I job del carico useranno lo scheduler di `eone-connect`.
 
-## Modello dati (PostgreSQL, schema `carico`)
+## Modello dati (PostgreSQL, schema `carico_core`)
 
 Il modello ha quattro livelli:
 
@@ -92,15 +92,26 @@ Il modello ha quattro livelli:
 - la riga è la schedulazione d'ordine;
 - il collo è il bancale.
 
-Tutte le tabelle portano la colonna `societa` fin dal primo rilascio, anche con un solo cliente.
+Le tabelle di testata (viaggio, BPM, registro) portano la colonna `societa` fin dal primo rilascio, anche con un solo cliente; righe, partite e colli la ereditano dal padre.
+
+Schema, utenti e script seguono R08 e R10, come in eWF:
+
+| Script (in `carico-core/src/main/resources/db/postgres`) | Chi lo esegue | Quando |
+|---|---|---|
+| `carico_roles.sql` | superutente, con le password passate come variabili psql | una volta per database: crea `carico_owner`, `carico_app` e lo schema vuoto |
+| `carico_schema_vX.Y.sql` | `carico_owner` | database nuovo |
+| `carico_migrate_A_to_B.sql` | `carico_owner` | database esistente, una versione alla volta |
+| `carico_grants_app.sql` | `carico_owner` | dopo lo schema e dopo ogni migrazione (rieseguibile) |
+
+`carico_grants_app.sql` segue la forma di `ewf_grants_app.sql`: transazione unica, `REVOKE ALL` iniziale, poi lettura di tutto e scrittura solo di ciò che l'applicazione scrive davvero. `carico_app` non cancella viaggi, non modifica il registro, non cambia società del Viaggio né Viaggio del BPM (UPDATE solo su colonne elencate); righe e colli li cancella e reinserisce, le partite cadono in cascata. Gli script vanno eseguiti con `psql` (usano `\gexec` e variabili).
 
 | Entità | Ex R/3 | Chiave | Dati principali |
 |---|---|---|---|
-| Viaggio | (nuovo: groupage) | societa, id_viaggio | Data carico, vettore, vettore 2, automezzo, targa, targa rimorchio, container, sigilli, VGM, stato carico 4–7, UUID Freight Order (opzionale) |
-| BPM | ZFCS_BPMK | societa, id_bpm | Viaggio, committente, destinatario, stato A/B/C, stato preparazione 0–3, note, errori |
-| Riga BPM | ZFCS_BPMP | societa, id_bpm, riga | OdV, posizione, schedulazione, materiale, quantità, imballo risolto, pallet stimati, peso lordo stimato, UUID Freight Unit |
-| Partita | ZFCS_BPMN | societa, id_bpm, riga, partita | Quantità per partita, disponibilità stock E |
-| Collo | (da FCS) | societa, id_collo | Riga, partita, tag RFID, peso effettivo, posizione di magazzino |
+| Viaggio | (nuovo: groupage) | id_viaggio | Data carico, vettore, vettore 2, automezzo, targa, targa rimorchio, container, sigilli, VGM, stato carico 4–7, UUID Freight Order (opzionale) |
+| BPM | ZFCS_BPMK | id_bpm | Viaggio, committente, destinatario, stato A/B/C, stato preparazione 0–3, note, errori |
+| Riga BPM | ZFCS_BPMP | id_bpm, riga | OdV, posizione, schedulazione, materiale, quantità, imballo risolto, pallet stimati, peso lordo stimato, UUID Freight Unit |
+| Partita | ZFCS_BPMN | id_bpm, riga, partita | Quantità per partita, disponibilità stock E |
+| Collo | (da FCS) | id_viaggio, id_collo | Riga, partita, tag RFID, peso effettivo, posizione di magazzino |
 | Imballo | Tabella custom cliente | societa, materiale, cliente (opzionale) | Tipo imballo, quantità per imballo, imballi per pallet, tara |
 
 Peso stimato e peso effettivo restano due dati distinti:
@@ -201,6 +212,8 @@ la riga BPM; pallet e peso li calcola l'app.
 
 | Data | Decisione | Motivo |
 |---|---|---|
+| 4 dic 2026 | Schema `carico_core` con `carico_owner` / `carico_app`, script completo `carico_schema_v0.1.sql` più migrazioni, permessi solo in `carico_grants_app.sql` (forma di `ewf_grants_app.sql`, UPDATE per colonna) | R08 e R10, stessa convenzione di eWF. I permessi in un solo file rieseguibile, non anche nei blocchi `DO` delle versioni |
+| 4 dic 2026 | Il repository assegna gli id a Viaggio e BPM solo dopo il commit; un aggiornamento che non trova la riga è un errore | Prima un salvataggio fallito lasciava in memoria un id inesistente e il salvataggio successivo aggiornava zero righe senza errori |
 | 3 dic 2026 | Il carico usa il connettore comune `platform/eone-connector-s4public`; `ewf-s4cloud` migrera' in un passo pianificato | Regola R11 senza deroghe; il secondo modulo mette alla prova la piattaforma senza toccare eWF |
 | 3 dic 2026 | Il carico e' **il modulo dei carichi**: Vendite gli parla con la coda eventi | Un modulo non dipende da un altro; evita due implementazioni di consegne e carico |
 | 3 dic 2026 | Progetti con la forma fissa della suite (`carico-core`, `carico-connector-s4public`, `carico-tm`, `carico-wms-rest`); personalizzazione cliente in `<cliente>-carico` fuori dal repository | Consegna per cartelle (R26); il prodotto non contiene codice del cliente |

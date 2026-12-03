@@ -33,10 +33,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Persistenza JDBC (PostgreSQL, schema "carico") dell'aggregato Viaggio.
+ * Persistenza JDBC (PostgreSQL, schema "carico_core") dell'aggregato Viaggio.
  *
  * <p>Strategia semplice e sicura per lo scheletro: il Viaggio si salva per intero in una transazione;
  * righe, partite e colli vengono riscritti. Da ottimizzare solo se i volumi lo richiederanno.</p>
+ *
+ * <p>Gli id generati dal database si assegnano agli oggetti solo <b>dopo il commit</b>: se il salvataggio
+ * fallisce, Viaggio e BPM restano senza id e si possono salvare di nuovo. Un aggiornamento che non trova
+ * la riga (Viaggio o BPM cancellato nel frattempo, societa' diversa, BPM di un altro Viaggio) fa fallire
+ * il salvataggio. Societa' del Viaggio e Viaggio del BPM non cambiano dopo l'inserimento.</p>
  */
 public class JdbcViaggioRepository implements ViaggioRepository {
 
@@ -54,17 +59,16 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             boolean auto = c.getAutoCommit();
             c.setAutoCommit(false);
             try {
-                salvaTestata(c, v);
-                long idViaggio = v.id().orElseThrow();
+                List<Runnable> dopoCommit = new ArrayList<>();
+                long idViaggio = salvaTestata(c, v, dopoCommit);
                 List<Long> idBpmPresenti = new ArrayList<>();
                 for (Bpm b : v.bpm()) {
-                    b.assegnaViaggio(idViaggio);
-                    salvaBpm(c, b);
-                    idBpmPresenti.add(b.id().orElseThrow());
+                    idBpmPresenti.add(salvaBpm(c, b, idViaggio, dopoCommit));
                 }
                 eliminaBpmRimossi(c, idViaggio, idBpmPresenti);
-                salvaColli(c, v);
+                salvaColli(c, v, idViaggio);
                 c.commit();
+                dopoCommit.forEach(Runnable::run);
             } catch (SQLException | RuntimeException e) {
                 c.rollback();
                 throw e;
@@ -76,41 +80,49 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         }
     }
 
-    private void salvaTestata(Connection c, Viaggio v) throws SQLException {
+    /** Inserisce o aggiorna la testata; restituisce l'id del Viaggio (assegnato all'oggetto dopo il commit). */
+    private long salvaTestata(Connection c, Viaggio v, List<Runnable> dopoCommit) throws SQLException {
         Mezzo m = v.mezzo().orElse(null);
         DatiCamion d = v.datiCamion();
         if (v.id().isEmpty()) {
             String sql = """
-                    INSERT INTO carico.viaggio (societa, data_carico, vettore, vettore2, mezzo, mezzo_portata_kg,
+                    INSERT INTO carico_core.viaggio (societa, data_carico, vettore, vettore2, mezzo, mezzo_portata_kg,
                         mezzo_posti_pallet, targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato,
                         freight_order_uuid)
                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id_viaggio""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
-                parametriTestata(c, ps, v, m, d);
+                ps.setString(1, v.societa());
+                parametriTestata(c, ps, 2, v, m, d);
                 try (ResultSet rs = ps.executeQuery()) {
                     rs.next();
-                    v.assegnaId(rs.getLong(1));
+                    long id = rs.getLong(1);
+                    dopoCommit.add(() -> v.assegnaId(id));
+                    return id;
                 }
             }
         } else {
             String sql = """
-                    UPDATE carico.viaggio SET societa = ?, data_carico = ?, vettore = ?, vettore2 = ?, mezzo = ?,
+                    UPDATE carico_core.viaggio SET data_carico = ?, vettore = ?, vettore2 = ?, mezzo = ?,
                         mezzo_portata_kg = ?, mezzo_posti_pallet = ?, targa = ?, targa_rimorchio = ?, container = ?,
                         sigilli = ?, peso_vgm_kg = ?, stato = ?, freight_order_uuid = ?, modificato_il = now()
-                    WHERE id_viaggio = ?""";
+                    WHERE id_viaggio = ? AND societa = ?""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
-                int i = parametriTestata(c, ps, v, m, d);
-                ps.setLong(i, v.id().get());
-                ps.executeUpdate();
+                int i = parametriTestata(c, ps, 1, v, m, d);
+                ps.setLong(i++, v.id().get());
+                ps.setString(i, v.societa());
+                if (ps.executeUpdate() != 1) {
+                    throw new PersistenzaException("Viaggio " + v.id().get() + " non trovato: non aggiornato", null);
+                }
+                return v.id().get();
             }
         }
     }
 
-    /** Imposta i parametri 1..14 comuni a INSERT e UPDATE; restituisce l'indice successivo. */
-    private int parametriTestata(Connection c, PreparedStatement ps, Viaggio v, Mezzo m, DatiCamion d)
+    /** Imposta i 13 parametri modificabili della testata da {@code primo}; restituisce l'indice successivo.
+     *  La societa' non si modifica: si scrive solo nell'INSERT. */
+    private int parametriTestata(Connection c, PreparedStatement ps, int primo, Viaggio v, Mezzo m, DatiCamion d)
             throws SQLException {
-        int i = 1;
-        ps.setString(i++, v.societa());
+        int i = primo;
         ps.setObject(i++, v.dataCarico().map(Date::valueOf).orElse(null), Types.DATE);
         ps.setString(i++, v.vettore().orElse(null));
         ps.setString(i++, v.vettore2().orElse(null));
@@ -128,32 +140,46 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         return i;
     }
 
-    private void salvaBpm(Connection c, Bpm b) throws SQLException {
+    /** Inserisce o aggiorna il BPM con righe e partite; restituisce l'id (assegnato all'oggetto dopo il commit). */
+    private long salvaBpm(Connection c, Bpm b, long idViaggio, List<Runnable> dopoCommit) throws SQLException {
+        long idBpm;
         if (b.id().isEmpty()) {
             String sql = """
-                    INSERT INTO carico.bpm (societa, id_viaggio, committente, destinatario, stato_composizione,
+                    INSERT INTO carico_core.bpm (societa, id_viaggio, committente, destinatario, stato_composizione,
                         stato_preparazione, nota1, nota2)
                     VALUES (?,?,?,?,?,?,?,?) RETURNING id_bpm""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
-                parametriBpm(ps, b);
+                parametriBpm(ps, b, idViaggio);
                 try (ResultSet rs = ps.executeQuery()) {
                     rs.next();
-                    b.assegnaId(rs.getLong(1));
+                    idBpm = rs.getLong(1);
                 }
+                long id = idBpm;
+                dopoCommit.add(() -> b.assegnaId(id));
             }
         } else {
             String sql = """
-                    UPDATE carico.bpm SET societa = ?, id_viaggio = ?, committente = ?, destinatario = ?,
+                    UPDATE carico_core.bpm SET committente = ?, destinatario = ?,
                         stato_composizione = ?, stato_preparazione = ?, nota1 = ?, nota2 = ?
-                    WHERE id_bpm = ?""";
+                    WHERE id_bpm = ? AND id_viaggio = ?""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
-                parametriBpm(ps, b);
-                ps.setLong(9, b.id().get());
-                ps.executeUpdate();
+                ps.setString(1, b.committente());
+                ps.setString(2, b.destinatario());
+                ps.setString(3, b.statoComposizione().name());
+                ps.setInt(4, b.statoPreparazione().codice());
+                ps.setString(5, b.nota1().orElse(null));
+                ps.setString(6, b.nota2().orElse(null));
+                ps.setLong(7, b.id().get());
+                ps.setLong(8, idViaggio);
+                if (ps.executeUpdate() != 1) {
+                    throw new PersistenzaException("BPM " + b.id().get() + " non trovato nel Viaggio " + idViaggio
+                            + ": non aggiornato", null);
+                }
+                idBpm = b.id().get();
             }
         }
-        long idBpm = b.id().orElseThrow();
-        try (PreparedStatement ps = c.prepareStatement("DELETE FROM carico.bpm_riga WHERE id_bpm = ?")) {
+        dopoCommit.add(() -> b.assegnaViaggio(idViaggio));
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM carico_core.bpm_riga WHERE id_bpm = ?")) {
             ps.setLong(1, idBpm);
             ps.executeUpdate(); // le partite cadono in cascata
         }
@@ -163,11 +189,12 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 inserisciPartita(c, idBpm, r.riga(), p);
             }
         }
+        return idBpm;
     }
 
-    private void parametriBpm(PreparedStatement ps, Bpm b) throws SQLException {
+    private void parametriBpm(PreparedStatement ps, Bpm b, long idViaggio) throws SQLException {
         ps.setString(1, b.societa());
-        ps.setLong(2, b.idViaggio().orElseThrow());
+        ps.setLong(2, idViaggio);
         ps.setString(3, b.committente());
         ps.setString(4, b.destinatario());
         ps.setString(5, b.statoComposizione().name());
@@ -178,7 +205,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
 
     private void inserisciRiga(Connection c, long idBpm, RigaBpm r) throws SQLException {
         String sql = """
-                INSERT INTO carico.bpm_riga (id_bpm, riga, ordine, posizione, schedulazione, materiale, descrizione,
+                INSERT INTO carico_core.bpm_riga (id_bpm, riga, ordine, posizione, schedulazione, materiale, descrizione,
                     quantita, unita_misura, imballo_esito, imballo_origine, imballo_codice, imballo_qta,
                     imballo_per_pallet, imballo_tipo_pallet, imballo_tara_kg, pallet_tara_kg, imballo_motivo,
                     stima_imballi, stima_pallet, stima_netto_kg, stima_lordo_kg, freight_unit_uuid)
@@ -220,7 +247,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
 
     private void inserisciPartita(Connection c, long idBpm, int riga, PartitaBpm p) throws SQLException {
         String sql = """
-                INSERT INTO carico.bpm_partita (id_bpm, riga, partita, quantita, disponibile_stock_e)
+                INSERT INTO carico_core.bpm_partita (id_bpm, riga, partita, quantita, disponibile_stock_e)
                 VALUES (?,?,?,?,?)""";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setLong(1, idBpm);
@@ -233,7 +260,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
     }
 
     private void eliminaBpmRimossi(Connection c, long idViaggio, List<Long> presenti) throws SQLException {
-        String sql = "DELETE FROM carico.bpm WHERE id_viaggio = ? AND NOT (id_bpm = ANY (?))";
+        String sql = "DELETE FROM carico_core.bpm WHERE id_viaggio = ? AND NOT (id_bpm = ANY (?))";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setLong(1, idViaggio);
             ps.setArray(2, c.createArrayOf("bigint", presenti.toArray()));
@@ -241,14 +268,13 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         }
     }
 
-    private void salvaColli(Connection c, Viaggio v) throws SQLException {
-        long idViaggio = v.id().orElseThrow();
-        try (PreparedStatement ps = c.prepareStatement("DELETE FROM carico.collo WHERE id_viaggio = ?")) {
+    private void salvaColli(Connection c, Viaggio v, long idViaggio) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM carico_core.collo WHERE id_viaggio = ?")) {
             ps.setLong(1, idViaggio);
             ps.executeUpdate();
         }
         String sql = """
-                INSERT INTO carico.collo (id_viaggio, id_collo, id_bpm, riga, partita, quantita, peso_lordo_kg,
+                INSERT INTO carico_core.collo (id_viaggio, id_collo, id_bpm, riga, partita, quantita, peso_lordo_kg,
                     caricato_il)
                 VALUES (?,?,?,?,?,?,?,?)""";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -280,7 +306,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
 
     @Override
     public List<Viaggio> perStato(String societa, StatoCarico stato) {
-        String sql = "SELECT id_viaggio FROM carico.viaggio WHERE societa = ? AND stato = ? ORDER BY data_carico, id_viaggio";
+        String sql = "SELECT id_viaggio FROM carico_core.viaggio WHERE societa = ? AND stato = ? ORDER BY data_carico, id_viaggio";
         try (Connection c = dataSource.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, societa);
             ps.setInt(2, stato.codice());
@@ -303,7 +329,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
     private Optional<Viaggio> leggiViaggio(Connection c, String societa, long idViaggio) throws SQLException {
         Viaggio v;
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT * FROM carico.viaggio WHERE societa = ? AND id_viaggio = ?")) {
+                "SELECT * FROM carico_core.viaggio WHERE societa = ? AND id_viaggio = ?")) {
             ps.setString(1, societa);
             ps.setLong(2, idViaggio);
             try (ResultSet rs = ps.executeQuery()) {
@@ -331,7 +357,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             }
         }
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT * FROM carico.bpm WHERE id_viaggio = ? ORDER BY id_bpm")) {
+                "SELECT * FROM carico_core.bpm WHERE id_viaggio = ? ORDER BY id_bpm")) {
             ps.setLong(1, idViaggio);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -355,7 +381,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
     private void leggiRighe(Connection c, Bpm b) throws SQLException {
         long idBpm = b.id().orElseThrow();
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT * FROM carico.bpm_riga WHERE id_bpm = ? ORDER BY riga")) {
+                "SELECT * FROM carico_core.bpm_riga WHERE id_bpm = ? ORDER BY riga")) {
             ps.setLong(1, idBpm);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -393,7 +419,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             }
         }
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT * FROM carico.bpm_partita WHERE id_bpm = ? ORDER BY riga, partita")) {
+                "SELECT * FROM carico_core.bpm_partita WHERE id_bpm = ? ORDER BY riga, partita")) {
             ps.setLong(1, idBpm);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -409,7 +435,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
 
     private void leggiColli(Connection c, Viaggio v) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT * FROM carico.collo WHERE id_viaggio = ? ORDER BY caricato_il, id_collo")) {
+                "SELECT * FROM carico_core.collo WHERE id_viaggio = ? ORDER BY caricato_il, id_collo")) {
             ps.setLong(1, v.id().orElseThrow());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

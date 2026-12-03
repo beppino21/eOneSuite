@@ -40,8 +40,21 @@ Le convenzioni sono quelle di eonesuite: ogni modulo è autonomo, senza pom padr
 
 ## Database
 
-Lo script `carico-core/src/main/resources/db/postgres/V001__schema_carico.sql` crea lo schema `carico`.
-È separato da `eone_connect` e dagli schemi di eWF.
+Schema `carico_core`, utenti `carico_owner` (proprietario) e `carico_app` (applicazione), come eWF (R08, R10).
+Gli script sono in `carico-core/src/main/resources/db/postgres` e si eseguono con `psql`:
+
+```
+# 1. una volta, da superutente (le password dalle variabili d'ambiente, mai nel file)
+psql -d eone -U postgres -v owner_pwd="$CARICO_OWNER_PASSWD" -v app_pwd="$CARICO_APP_PASSWD" -f carico_roles.sql
+# 2. schema completo, come proprietario
+psql -d eone -U carico_owner -f carico_schema_v0.1.sql
+# 3. permessi dell'applicazione (anche dopo ogni migrazione)
+psql -d eone -U carico_owner -f carico_grants_app.sql
+```
+
+La prova su PostgreSQL (`JdbcViaggioRepositoryPostgresTest`) gira solo con le variabili
+`EONE_CARICO_TEST_DB_URL`, `EONE_CARICO_TEST_DB_USER` (= `carico_app`) e `EONE_CARICO_TEST_DB_PASSWD`,
+su un database di **test**; senza, Maven la salta.
 
 ## API per il magazzino
 
