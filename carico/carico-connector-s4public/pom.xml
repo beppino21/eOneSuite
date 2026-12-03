@@ -9,14 +9,13 @@
   <version>0.1.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>Preparazione carico - S/4HANA Cloud Public connector</name>
-  <description>Connettore verso S/4HANA Cloud Public via API OData (ordini, stock E, consegne, Freight Unit):
-    nessuna dipendenza da JCo</description>
+  <description>Operazioni del carico verso S/4HANA Cloud Public (ordini, stock E, consegne, Freight Unit),
+    sopra il connettore comune eone-connector-s4public</description>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <junit.version>5.11.4</junit.version>
-    <jackson.version>2.18.2</jackson.version>
   </properties>
 
   <dependencies>
@@ -26,10 +25,11 @@
       <artifactId>carico-core</artifactId>
       <version>0.1.0-SNAPSHOT</version>
     </dependency>
+    <!-- connettore comune della piattaforma: collegamento, CSRF, ETag, esiti (R11) -->
     <dependency>
-      <groupId>com.fasterxml.jackson.core</groupId>
-      <artifactId>jackson-databind</artifactId>
-      <version>${jackson.version}</version>
+      <groupId>it.eone</groupId>
+      <artifactId>eone-connector-s4public</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

@@ -57,17 +57,19 @@ Il prodotto vive nel monorepo eonesuite, accanto a eWF. Segue le stesse convenzi
 
 ```
 eonesuite/
+   platform/
+      eone-connect                it.eone.connect                    (scheduler, Json, JsonWriter, ...)
+      eone-connector-s4public     it.eone.connector.s4public         (S4System: collegamento, CSRF, ETag, esiti)
    carico/
-      docs/                     questo documento
-      carico-core          it.eone.carico.core     (modello, porte, regole, servizi, persistenza)
-      carico-connector-s4public        it.eone.carico.connector.s4public   (ODataClient, ConnettoreSapPe, FreightUnitLookup)
-      carico-tm            it.eone.carico.tm       (TmTrasporti)
-      carico-wms-rest      it.eone.carico.wms      (servlet REST per il magazzino)
+      docs/                       questo documento
+      carico-core                 it.eone.carico.core                (modello, porte, regole, servizi, persistenza)
+      carico-connector-s4public   it.eone.carico.connector.s4public  (ConnettoreSapPe, FreightUnitLookup)
+      carico-tm                   it.eone.carico.tm                  (TmTrasporti)
+      carico-wms-rest             it.eone.carico.wms                 (servlet REST per il magazzino)
    ewf/ ...
-   platform/eone-connect
 
-C:\cc_eone\lamplast-carico      it.eone.lamplast.carico (progetto CLIENTE, fuori da eonesuite)
-   RisolutoreImballiLamplast, RegoleLamplast, ConfigurazioneLamplast, ModuloCaricoLamplast, AvvioLamplast
+C:\cc_eone\lamplast-carico        it.eone.lamplast.carico            (progetto CLIENTE, fuori da eonesuite)
+   RisolutoreImballiLamplast (ZIMBAL_1/2/3), RegoleLamplast, ConfigurazioneLamplast, ModuloCaricoLamplast, AvvioLamplast
    docs/riferimenti             manuale BPM R/3, tracciati ZFCS, verbali
 ```
 
@@ -79,8 +81,7 @@ La webapp Lamplast è un war CaptainCasa Jakarta, creato dal toolset come `ewfse
 | `it.eone.carico` | prodotto, riusabile |
 | `it.eone.lamplast` | personalizzazione del cliente |
 
-Possibili convergenze con `platform/`: l'`ODataClient` (utile anche a `ewf-s4cloud`) e lo scheduler di
-`eone-connect` per i job del carico.
+Il collegamento a S/4 passa da `platform/eone-connector-s4public` (R11), comune a tutti i moduli; `ewf-s4cloud` lo adottera' in un passo pianificato. I job del carico useranno lo scheduler di `eone-connect`.
 
 ## Modello dati (PostgreSQL, schema `carico`)
 
@@ -157,7 +158,7 @@ Lamplast; le altre vanno provate prima dello sviluppo.
 | Freight Unit da ordine | `api_freightunit` (SAP_COM_0908, servizio `API_FREIGHTUNIT_G4BA`) | Verificata |
 | Freight Order | `api_freightorder` | Metadata analizzato, PATCH da provare |
 
-Regole tecniche già emerse, oggi implementate in `ODataClient`:
+Regole tecniche già emerse, oggi implementate nel connettore comune `eone-connector-s4public`:
 
 - **ETag:** ogni PATCH e ogni azione richiede `If-Match` con l'ETag dell'ultima lettura. Su 412 si rilegge
   e si riprova una volta.
@@ -200,6 +201,9 @@ la riga BPM; pallet e peso li calcola l'app.
 
 | Data | Decisione | Motivo |
 |---|---|---|
+| 3 dic 2026 | Il carico usa il connettore comune `platform/eone-connector-s4public`; `ewf-s4cloud` migrera' in un passo pianificato | Regola R11 senza deroghe; il secondo modulo mette alla prova la piattaforma senza toccare eWF |
+| 3 dic 2026 | Il carico e' **il modulo dei carichi**: Vendite gli parla con la coda eventi | Un modulo non dipende da un altro; evita due implementazioni di consegne e carico |
+| 3 dic 2026 | Progetti con la forma fissa della suite (`carico-core`, `carico-connector-s4public`, `carico-tm`, `carico-wms-rest`); personalizzazione cliente in `<cliente>-carico` fuori dal repository | Consegna per cartelle (R26); il prodotto non contiene codice del cliente |
 | 3 dic 2026 | Il peso calcolato dall'imballo **non** si scrive sull'ordine di vendita | Verificato in 2608: peso della posizione in sola lettura anche via EML (`I_SalesOrderTP`), oltre che nelle BAdI key-user. Dettagli in `peso-lordo-tm-stato-2608.md` |
 | 3 dic 2026 | Tare nelle tabelle imballo (`tara_kg` in ZIMBAL_1 e ZIMBAL_2), calcolo comune `ZCL_PESO_IMBALLO` | La tara si mantiene una volta per collo e per bancale; stesso calcolo per webapp, consegna e app esterna |
 | 2 dic 2026 | Prodotto in `eonesuite/carico`, personalizzazione Lamplast in progetto separato `lamplast-carico` | Il codice del cliente non entra nel monorepo di prodotto; stesse convenzioni di eWF |

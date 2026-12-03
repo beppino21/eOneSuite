@@ -1,4 +1,9 @@
-Da aggiungere nel <modules> del pom.xml della radice eonesuite (poi questo file si puo' cancellare):
+Da aggiungere nel <modules> del pom.xml della radice eonesuite (poi questo file si puo' cancellare).
+Il connettore comune va con la piattaforma, dopo eone-connect:
+
+        <!-- piattaforma -->
+        <module>platform/eone-connect</module>
+        <module>platform/eone-connector-s4public</module>
 
         <!-- Preparazione carico -->
         <module>carico/carico-core</module>

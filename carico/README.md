@@ -8,7 +8,7 @@ ceramico (carico camion, percorsi, costi).
 | Modulo | Contenuto | Dipende da |
 |---|---|---|
 | `carico-core` | modello (Viaggio → BPM → righe → partite/colli), macchina a stati, stima imballi, pallet e lordo, saturazione, servizi, persistenza JDBC, schema SQL | solo JDK |
-| `carico-connector-s4public` | `ODataClient` (CSRF, cookie, ETag/If-Match, BigDecimal), `ConnettoreSapPe`, `FreightUnitLookup` | core |
+| `carico-connector-s4public` | `ConnettoreSapPe` (schedulazioni, stock E, consegne, uscita merci), `FreightUnitLookup` | core, `platform/eone-connector-s4public` |
 | `carico-tm` | `TmTrasporti`: Freight Order, FU, pesi, costi (opzionale) | core, carico-connector-s4public |
 | `carico-wms-rest` | servlet REST JSON per il magazzino (`/api/carico/*`) | core |
 
@@ -62,7 +62,11 @@ Codici di errore:
 - 400: JSON non valido;
 - 401: chiave errata.
 
-## Possibili convergenze con platform
+## Piattaforma
 
-- `ODataClient` potrebbe salire in `platform/`. Ne beneficerebbero `ewf-s4cloud` e i futuri moduli su S/4 Cloud.
-- I job schedulati del carico (aggiornamento dello stock E, ricalcolo costi) userebbero lo scheduler di `eone-connect`.
+- Il collegamento a S/4 passa dal connettore comune `platform/eone-connector-s4public` (R11): il carico non ha un
+  suo client HTTP. Configurazione e segreti da variabili d'ambiente `EONE_S4_<NOME>_*` (R16).
+- Le scritture verso SAP restituiscono un esito FATTO / RESPINTO / INCERTO: un INCERTO non si ripete senza prima
+  verificare in SAP.
+- I job schedulati del carico (aggiornamento dello stock E, ricalcolo costi) useranno lo scheduler di `eone-connect` (R15).
+- Il carico è **il modulo dei carichi**: il futuro modulo Vendite non li reimplementa, gli parla con la coda eventi.

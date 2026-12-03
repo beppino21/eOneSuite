@@ -18,16 +18,20 @@
     <modules>
         <!-- piattaforma -->
         <module>platform/eone-connect</module>
+        <module>platform/eone-connector-s4public</module>
+        
         <!-- eWF -->
         <module>ewf/ewf-engine</module>
         <module>ewf/ewf-service</module>
         <module>ewf/ewf-sap</module>
         <module>ewf/ewf-s4cloud</module>
         <module>ewf/ewfserver</module>
+
         <!-- Preparazione carico -->
         <module>carico/carico-core</module>
         <module>carico/carico-connector-s4public</module>
         <module>carico/carico-tm</module>
-        <module>carico/carico-wms-rest</module>
+        <module>carico/carico-wms-rest</module>        
+        
     </modules>
 </project>

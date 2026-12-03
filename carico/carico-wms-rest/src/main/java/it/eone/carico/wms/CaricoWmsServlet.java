@@ -34,12 +34,14 @@ import java.util.regex.Pattern;
  * POST /viaggi/{id}/chiusura      stato 5 -> 6
  * </pre>
  *
- * <p>Autenticazione: header {@code X-Api-Key} confrontato con l'init-param {@code apiKey}.
+ * <p>Autenticazione: header {@code X-Api-Key} confrontato con la variabile d'ambiente indicata dall'init-param
+ * {@code apiKeyEnv} (default {@value #ENV_API_KEY}): la chiave non sta mai in web.xml, WAR o Git (R16).
  * Il servizio si prende dall'attributo di contesto {@link #ATTR_SERVIZIO}, impostato all'avvio dell'applicazione.</p>
  */
 public class CaricoWmsServlet extends HttpServlet {
 
     public static final String ATTR_SERVIZIO = "eone.carico.operazioni";
+    public static final String ENV_API_KEY = "EONE_CARICO_WMS_APIKEY";
 
     private static final Pattern VIAGGIO = Pattern.compile("^/viaggi/(\\d+)(/(inizio|colli|camion|chiusura))?/?$");
 
@@ -55,7 +57,15 @@ public class CaricoWmsServlet extends HttpServlet {
             throw new ServletException("Attributo " + ATTR_SERVIZIO + " mancante: avvio applicazione non eseguito");
         }
         societa = obbligatorio("societa");
-        apiKey = obbligatorio("apiKey").getBytes(StandardCharsets.UTF_8);
+        String nomeVariabile = getInitParameter("apiKeyEnv");
+        if (nomeVariabile == null || nomeVariabile.isBlank()) {
+            nomeVariabile = ENV_API_KEY;
+        }
+        String chiave = System.getenv(nomeVariabile);
+        if (chiave == null || chiave.isBlank()) {
+            throw new ServletException("Variabile d'ambiente " + nomeVariabile + " non impostata: API magazzino disattivate");
+        }
+        apiKey = chiave.getBytes(StandardCharsets.UTF_8);
         json = new ObjectMapper()
                 .registerModule(new JavaTimeModule())
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)

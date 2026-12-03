@@ -1,13 +1,13 @@
 package it.eone.carico.tm;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import it.eone.carico.connector.s4public.FreightUnitLookup;
 import it.eone.carico.core.modello.Bpm;
 import it.eone.carico.core.modello.Collo;
 import it.eone.carico.core.modello.RigaBpm;
 import it.eone.carico.core.modello.Viaggio;
 import it.eone.carico.core.porte.Trasporti;
-import it.eone.carico.connector.s4public.FreightUnitLookup;
-import it.eone.carico.connector.s4public.ODataClient;
+import it.eone.connector.s4public.S4System;
+import it.eone.connector.s4public.WriteResult;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -17,29 +17,30 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import static it.eone.connector.s4public.S4System.text;
+
 /**
- * Integrazione opzionale con SAP TM (S/4HANA Cloud PE) tramite {@code api_freightorder}.
+ * Integrazione opzionale con SAP TM (S/4HANA Cloud PE) tramite {@code api_freightorder}, sopra il connettore comune.
  *
- * <p>Sequenza prevista allo stato 4: CreateFreightOrder, AssignFreightUnit (le FU delle righe),
- * PATCH dei pesi stimati sugli item, CalculateTransportationCharges.
- * Allo stato 6: PATCH dei pesi effettivi dei colli e ricalcolo del costo.</p>
+ * <p>Stato 4: CreateFreightOrder, AssignFreightUnit per le FU delle righe, PATCH dei pesi stimati,
+ * CalculateTransportationCharges. Stato 6: PATCH dei pesi effettivi dei colli e ricalcolo del costo.</p>
  *
- * <p><b>Stato:</b> scheletro. Nomi delle azioni dal $metadata (verificati); payload e nomi dei parametri
- * <u>da provare</u>. La PATCH di {@code TranspOrdItemGrossWeight} e' il test aperto n. 1 del documento di
- * architettura: se TM non la accetta o la sovrascrive, questo adattatore va ripensato.</p>
+ * <p><b>Stato:</b> scheletro. Nomi delle azioni dal $metadata (verificati); payload e parametri <u>da provare</u>.
+ * La PATCH del peso sugli item e' l'unica strada rimasta per il peso corretto in TM (vedi
+ * "peso-lordo-tm-stato-2608"): test aperto n. 1.</p>
  */
 public class TmTrasporti implements Trasporti {
 
-    static final String FO = "/sap/opu/odata4/sap/api_freightorder/srvd_a2x/sap/freightorder/0001";
+    static final String FO = "/sap/opu/odata4/sap/api_freightorder/srvd_a2x/sap/freightorder/0001/";
     static final String NS = "com.sap.gateway.srvd_a2x.api_freightorder.v0001";
 
-    private final ODataClient odata;
+    private final S4System s4;
     private final FreightUnitLookup fu;
     private final String tipoFreightOrder;
 
-    public TmTrasporti(ODataClient odata, String tipoFreightOrder) {
-        this.odata = Objects.requireNonNull(odata);
-        this.fu = new FreightUnitLookup(odata);
+    public TmTrasporti(S4System s4, String tipoFreightOrder) {
+        this.s4 = Objects.requireNonNull(s4);
+        this.fu = new FreightUnitLookup(s4);
         this.tipoFreightOrder = Objects.requireNonNull(tipoFreightOrder);
     }
 
@@ -55,18 +56,20 @@ public class TmTrasporti implements Trasporti {
             }
         }
         if (uuidFu.isEmpty()) {
-            return Optional.empty(); // nessuna FU (quantita' non confermate): niente Freight Order
+            return Optional.empty();   // nessuna FU (quantita' non confermate): niente Freight Order
         }
         Map<String, Object> crea = new LinkedHashMap<>();
-        crea.put("TransportationOrderType", tipoFreightOrder);   // TODO: nomi parametri da $metadata
+        crea.put("TransportationOrderType", tipoFreightOrder);   // TODO: nomi dei parametri dal $metadata
         v.vettore().ifPresent(c -> crea.put("Carrier", c));
-        JsonNode fo = odata.post(FO + "/FreightOrder/" + NS + ".CreateFreightOrder", crea).corpo();
-        String uuidFo = fo.path("TransportationOrderUUID").asText();
+        WriteResult creato = s4.action(FO + "FreightOrder/" + NS + ".CreateFreightOrder", null, crea);
+        richiedi(creato, "creazione Freight Order per il Viaggio " + v.id().orElse(null));
+        String uuidFo = text(creato.data(), "TransportationOrderUUID");
 
         for (String u : uuidFu) {
-            ODataClient.Risposta testata = odata.get(FO + "/FreightOrder(" + uuidFo + ")");
-            odata.azione(FO + "/FreightOrder(" + uuidFo + ")/" + NS + ".AssignFreightUnit", testata.etag(),
-                    Map.of("FreightUnitUUID", u));            // TODO: nome parametro da verificare
+            String percorso = FO + "FreightOrder(" + uuidFo + ")";
+            S4System.Entity testata = s4.read(percorso);
+            richiedi(s4.action(percorso + "/" + NS + ".AssignFreightUnit", testata.etag(),
+                    Map.of("FreightUnitUUID", u)), "assegnazione FU " + u);   // TODO: nome parametro da verificare
         }
         // TODO: PATCH pesi stimati sugli item (vedi aggiornaPesoItem) - test aperto n. 1
         return Optional.of(uuidFo);
@@ -90,19 +93,21 @@ public class TmTrasporti implements Trasporti {
         }
     }
 
-    /** PATCH del peso lordo sull'item del Freight Order che deriva dalla FU. Con If-Match. */
+    /** PATCH del peso lordo sull'item del Freight Order derivato dalla FU; un 412 si ritenta una volta. */
     void aggiornaPesoItem(String uuidFo, String uuidFu, BigDecimal pesoKg) {
-        // TODO: individuare l'item del FO collegato alla FU (campo di collegamento da $metadata)
+        // TODO: individuare l'item del FO collegato alla FU (campo di collegamento dal $metadata)
         String filtro = "TransportationOrderUUID eq " + uuidFo;
-        for (JsonNode item : odata.getCollezione(FO + "/FreightOrderItem?$filter=" + ODataClient.enc(filtro))) {
-            if (!"PRD".equals(item.path("TranspOrdItemCategory").asText())) {
+        for (Map<String, Object> item : s4.getCollection(FO + "FreightOrderItem?$filter=" + S4System.enc(filtro))) {
+            if (!"PRD".equals(text(item, "TranspOrdItemCategory"))) {
                 continue;
             }
-            String percorso = FO + "/FreightOrderItem(" + item.path("TransportationOrderItemUUID").asText() + ")";
-            ODataClient.Risposta letto = odata.get(percorso);
-            odata.patch(percorso, letto.etag(), Map.of(
-                    "TranspOrdItemGrossWeight", pesoKg,
-                    "TranspOrdItemGrossWeightUnit", "KG"));
+            String percorso = FO + "FreightOrderItem(" + text(item, "TransportationOrderItemUUID") + ")";
+            Map<String, Object> peso = Map.of("TranspOrdItemGrossWeight", pesoKg, "TranspOrdItemGrossWeightUnit", "KG");
+            WriteResult r = s4.patch(percorso, s4.read(percorso).etag(), peso);
+            if (r.conflict()) {
+                r = s4.patch(percorso, s4.read(percorso).etag(), peso);
+            }
+            richiedi(r, "peso dell'item " + percorso);
         }
     }
 
@@ -112,13 +117,21 @@ public class TmTrasporti implements Trasporti {
         if (uuidFo == null) {
             return Optional.empty();
         }
-        String percorso = FO + "/FreightOrder(" + uuidFo + ")";
-        ODataClient.Risposta testata = odata.get(percorso);
-        odata.azione(percorso + "/" + NS + ".CalculateTransportationCharges", testata.etag(), null);
-        // TODO: leggere il totale dagli oneri (entita' charge: nome e campi da $metadata)
-        JsonNode dopo = odata.get(percorso).corpo();
-        BigDecimal importo = ODataClient.decimale(dopo.get("TranspChargeTotalAmount"));
+        String percorso = FO + "FreightOrder(" + uuidFo + ")";
+        richiedi(s4.action(percorso + "/" + NS + ".CalculateTransportationCharges", s4.read(percorso).etag(), null),
+                "calcolo costi Freight Order " + uuidFo);
+        // TODO: leggere il totale dagli oneri (entita' charge: nome e campi dal $metadata)
+        Map<String, Object> dopo = s4.getJson(percorso);
+        BigDecimal importo = S4System.decimal(dopo.get("TranspChargeTotalAmount"));
         return importo == null ? Optional.empty()
-                : Optional.of(new Costo(importo, dopo.path("TranspChargeCurrency").asText("EUR")));
+                : Optional.of(new Costo(importo, text(dopo, "TranspChargeCurrency").isEmpty()
+                        ? "EUR" : text(dopo, "TranspChargeCurrency")));
+    }
+
+    /** Un esito non FATTO interrompe: per INCERTO il messaggio dice di verificare in SAP prima di ripetere. */
+    private static void richiedi(WriteResult r, String cosa) {
+        if (!r.done()) {
+            throw new IllegalStateException("TM, " + cosa + ": " + r.outcome() + " - " + r.message());
+        }
     }
 }

@@ -1,50 +1,49 @@
 package it.eone.carico.connector.s4public;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import it.eone.carico.core.modello.RiferimentoSchedulazione;
 import it.eone.carico.core.porte.ConnettoreSap;
+import it.eone.connector.s4public.S4System;
+import it.eone.connector.s4public.WriteResult;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
-import static it.eone.carico.connector.s4public.ODataClient.enc;
-import static it.eone.carico.connector.s4public.ODataClient.lit;
+import static it.eone.connector.s4public.S4System.enc;
+import static it.eone.connector.s4public.S4System.lit;
+import static it.eone.connector.s4public.S4System.text;
 
 /**
- * Connettore verso S/4HANA Cloud Public Edition via API OData pubblicate.
+ * Operazioni del carico su S/4HANA Cloud Public, sopra il connettore comune {@link S4System}.
  *
- * <p><b>Stato:</b> scheletro. Servizi e filtri indicati sotto sono quelli previsti ma
- * <u>non ancora provati su Lamplast</u> (a differenza delle API Freight Unit, gia' verificate):
- * vanno validati con Postman prima di considerarli definitivi.</p>
- *
+ * <p><b>Stato:</b> scheletro. Servizi e filtri sono quelli previsti ma <u>non ancora provati su Lamplast</u>
+ * (a differenza delle API Freight Unit, gia' verificate): vanno validati con Postman.</p>
  * <ul>
- *   <li>Schedulazioni: {@code API_SALES_ORDER_SRV} / {@code A_SalesOrderScheduleLine} (scenario SAP_COM_0109)</li>
- *   <li>Stock E: {@code API_MATERIAL_STOCK_SRV} / {@code A_MatlStkInAcctMod}, InventorySpecialStockType 'E'
- *       (scenario SAP_COM_0164)</li>
- *   <li>Consegne: {@code API_OUTBOUND_DELIVERY_SRV;v=0002} (scenario SAP_COM_0106)</li>
+ *   <li>Schedulazioni: {@code API_SALES_ORDER_SRV} / {@code A_SalesOrderScheduleLine} (SAP_COM_0109)</li>
+ *   <li>Stock E: {@code API_MATERIAL_STOCK_SRV} / {@code A_MatlStkInAcctMod}, InventorySpecialStockType 'E' (SAP_COM_0164)</li>
+ *   <li>Consegne e uscita merci: {@code API_OUTBOUND_DELIVERY_SRV;v=0002} (SAP_COM_0106)</li>
  * </ul>
  */
 public class ConnettoreSapPe implements ConnettoreSap {
 
-    static final String SO = "/sap/opu/odata/sap/API_SALES_ORDER_SRV";
-    static final String STOCK = "/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV";
-    static final String DLV = "/sap/opu/odata/sap/API_OUTBOUND_DELIVERY_SRV;v=0002";
+    static final String SO = "/sap/opu/odata/sap/API_SALES_ORDER_SRV/";
+    static final String STOCK = "/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/";
+    static final String DLV = "/sap/opu/odata/sap/API_OUTBOUND_DELIVERY_SRV;v=0002/";
 
-    private final ODataClient odata;
+    private final S4System s4;
     private final String stabilimento;
 
-    public ConnettoreSapPe(ODataClient odata, String stabilimento) {
-        this.odata = Objects.requireNonNull(odata);
+    public ConnettoreSapPe(S4System s4, String stabilimento) {
+        this.s4 = Objects.requireNonNull(s4);
         this.stabilimento = stabilimento;
     }
 
     @Override
     public List<SchedulazioneAperta> schedulazioniAperte(FiltroSchedulazioni f) {
-        // TODO verificare: il filtro sul destinatario richiede il join con A_SalesOrderHeaderPartner (WE);
-        //      per lo scheletro si legge la posizione via $expand e si filtra lato Java.
+        // TODO verificare: il destinatario sta nei partner (WE) della testata; per lo scheletro si filtra dopo.
         StringBuilder filtro = new StringBuilder("OpenConfdDelivQtyInOrdQtyUnit gt 0");
         if (f.dataDa() != null) {
             filtro.append(" and RequestedDeliveryDate ge datetime'").append(f.dataDa()).append("T00:00:00'");
@@ -52,16 +51,16 @@ public class ConnettoreSapPe implements ConnettoreSap {
         if (f.dataA() != null) {
             filtro.append(" and RequestedDeliveryDate le datetime'").append(f.dataA()).append("T00:00:00'");
         }
-        String percorso = SO + "/A_SalesOrderScheduleLine?$format=json&$top=500&$filter=" + enc(filtro.toString());
         List<SchedulazioneAperta> out = new ArrayList<>();
-        for (JsonNode n : odata.getCollezione(percorso)) {
-            RiferimentoSchedulazione rif = new RiferimentoSchedulazione(n.path("SalesOrder").asText(),
-                    n.path("SalesOrderItem").asText(), n.path("ScheduleLine").asText());
-            // TODO: leggere materiale, descrizione, committente/destinatario e tipo ordine dalla posizione/testata
+        for (Map<String, Object> n : s4.getCollection(SO + "A_SalesOrderScheduleLine?$format=json&$top=500&$filter="
+                + enc(filtro.toString()))) {
+            RiferimentoSchedulazione rif = new RiferimentoSchedulazione(text(n, "SalesOrder"),
+                    text(n, "SalesOrderItem"), text(n, "ScheduleLine"));
+            // TODO: materiale, descrizione, committente/destinatario e tipo ordine da posizione e testata
             out.add(new SchedulazioneAperta(rif, null, null, null, null,
-                    ODataClient.decimale(n.get("ScheduleLineOrderQuantity")),
-                    ODataClient.decimale(n.get("OpenConfdDelivQtyInOrdQtyUnit")),
-                    n.path("OrderQuantityUnit").asText(), null, null));
+                    S4System.decimal(n.get("ScheduleLineOrderQuantity")),
+                    S4System.decimal(n.get("OpenConfdDelivQtyInOrdQtyUnit")),
+                    text(n, "OrderQuantityUnit"), null, null));
         }
         return out;
     }
@@ -71,14 +70,13 @@ public class ConnettoreSapPe implements ConnettoreSap {
         String filtro = "InventorySpecialStockType eq 'E' and SDDocument eq " + lit(ordine)
                 + " and SDDocumentItem eq " + lit(posizione)
                 + (stabilimento == null ? "" : " and Plant eq " + lit(stabilimento));
-        String percorso = STOCK + "/A_MatlStkInAcctMod?$format=json&$filter=" + enc(filtro);
         RiferimentoSchedulazione rif = new RiferimentoSchedulazione(ordine, posizione, "0");
         List<StockPartita> out = new ArrayList<>();
-        for (JsonNode n : odata.getCollezione(percorso)) {
-            BigDecimal qta = ODataClient.decimale(n.get("MatlWrhsStkQtyInMatlBaseUnit"));
-            if (qta != null && qta.signum() > 0 && "01".equals(n.path("InventoryStockType").asText("01"))) {
-                out.add(new StockPartita(rif, n.path("Material").asText(), n.path("Batch").asText(),
-                        qta, n.path("MaterialBaseUnit").asText()));
+        for (Map<String, Object> n : s4.getCollection(STOCK + "A_MatlStkInAcctMod?$format=json&$filter=" + enc(filtro))) {
+            BigDecimal qta = S4System.decimal(n.get("MatlWrhsStkQtyInMatlBaseUnit"));
+            String tipoStock = text(n, "InventoryStockType");
+            if (qta != null && qta.signum() > 0 && (tipoStock.isEmpty() || "01".equals(tipoStock))) {
+                out.add(new StockPartita(rif, text(n, "Material"), text(n, "Batch"), qta, text(n, "MaterialBaseUnit")));
             }
         }
         return out;
@@ -86,23 +84,22 @@ public class ConnettoreSapPe implements ConnettoreSap {
 
     @Override
     public void spostaDataSchedulazione(RiferimentoSchedulazione rif, LocalDate nuovaData) {
-        // TODO: PATCH su A_SalesOrderScheduleLine non e' ammessa per le date confermate;
-        //      valutare PATCH di RequestedDeliveryDate sulla posizione (A_SalesOrderItem) e riconferma ATP.
+        // TODO: PATCH della data richiesta sulla posizione (V2) e riconferma ATP: da provare su PE
         throw new UnsupportedOperationException("spostaDataSchedulazione: da definire dopo il test su PE");
     }
 
     @Override
     public String creaConsegna(List<RigaConsegna> righe) {
-        // TODO: POST A_OutbDeliveryHeader con to_DeliveryDocumentItem (ReferenceSDDocument/Item),
-        //      poi split partite (A_OutbDeliveryItem con HigherLvlItmOfBatSpltItm) e pesi effettivi.
-        //      I pesi effettivi della consegna sono il punto in cui serve la BAdI LE_SHP_MODIFY_ITEM_WEIGHT_VOL
-        //      oppure una PATCH dei pesi sulla posizione: da provare.
+        // TODO: POST A_OutbDeliveryHeader con to_DeliveryDocumentItem (ReferenceSDDocument/Item), split partite.
+        //  Esito INCERTO: prima di ritentare cercare la consegna per riferimento all'ordine (idempotenza).
         throw new UnsupportedOperationException("creaConsegna: da implementare dopo i test Postman");
     }
 
     @Override
     public void registraUscitaMerci(String consegna) {
-        // Function import V2: POST .../PostGoodsIssue?DeliveryDocument='...'
-        odata.post(DLV + "/PostGoodsIssue?DeliveryDocument=" + enc(lit(consegna)), null);
+        WriteResult r = s4.action(DLV + "PostGoodsIssue?DeliveryDocument=" + enc(lit(consegna)), null, null);
+        if (!r.done()) {
+            throw new IllegalStateException("Uscita merci consegna " + consegna + " " + r.outcome() + ": " + r.message());
+        }
     }
 }
