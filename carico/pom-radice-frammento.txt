@@ -1,0 +1,7 @@
+Da aggiungere nel <modules> del pom.xml della radice eonesuite (poi questo file si puo' cancellare):
+
+        <!-- Preparazione carico -->
+        <module>carico/eone-carico-core</module>
+        <module>carico/eone-carico-sap-pe</module>
+        <module>carico/eone-carico-tm</module>
+        <module>carico/eone-carico-wms-rest</module>
