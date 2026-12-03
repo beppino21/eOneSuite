@@ -24,5 +24,10 @@
         <module>ewf/ewf-sap</module>
         <module>ewf/ewf-s4cloud</module>
         <module>ewf/ewfserver</module>
+        <!-- Preparazione carico -->
+        <module>carico/eone-carico-core</module>
+        <module>carico/eone-carico-sap-pe</module>
+        <module>carico/eone-carico-tm</module>
+        <module>carico/eone-carico-wms-rest</module>
     </modules>
 </project>
