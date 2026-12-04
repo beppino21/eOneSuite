@@ -19,8 +19,6 @@ public class RigaBpm {
     private final String unitaMisura;
     private EsitoImballo imballo;
     private StimaCarico stima;
-    /** UUID della Freight Unit TM collegata, se TM e' attivo. */
-    private String freightUnitUuid;
     private final List<PartitaBpm> partite = new ArrayList<>();
 
     public RigaBpm(int riga, RiferimentoSchedulazione schedulazione, String materiale, String descrizione,
@@ -41,7 +39,6 @@ public class RigaBpm {
     public String unitaMisura() { return unitaMisura; }
     public Optional<EsitoImballo> imballo() { return Optional.ofNullable(imballo); }
     public Optional<StimaCarico> stima() { return Optional.ofNullable(stima); }
-    public Optional<String> freightUnitUuid() { return Optional.ofNullable(freightUnitUuid); }
     public List<PartitaBpm> partite() { return partite; }
 
     public void aggiornaQuantita(BigDecimal nuovaQuantita) {
@@ -52,10 +49,6 @@ public class RigaBpm {
     public void impostaImballo(EsitoImballo esito, StimaCarico stima) {
         this.imballo = Objects.requireNonNull(esito, "esito");
         this.stima = stima;
-    }
-
-    public void collegaFreightUnit(String uuid) {
-        this.freightUnitUuid = uuid;
     }
 
     /** Vero se l'imballo non e' stato risolto: la riga blocca il Viaggio. */

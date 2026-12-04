@@ -30,7 +30,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Persistenza JDBC (PostgreSQL, schema "carico_core") dell'aggregato Viaggio.
@@ -87,9 +86,8 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         if (v.id().isEmpty()) {
             String sql = """
                     INSERT INTO carico_core.viaggio (societa, data_carico, vettore, vettore2, mezzo, mezzo_portata_kg,
-                        mezzo_posti_pallet, targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato,
-                        freight_order_uuid)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id_viaggio""";
+                        mezzo_posti_pallet, targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id_viaggio""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setString(1, v.societa());
                 parametriTestata(c, ps, 2, v, m, d);
@@ -104,7 +102,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             String sql = """
                     UPDATE carico_core.viaggio SET data_carico = ?, vettore = ?, vettore2 = ?, mezzo = ?,
                         mezzo_portata_kg = ?, mezzo_posti_pallet = ?, targa = ?, targa_rimorchio = ?, container = ?,
-                        sigilli = ?, peso_vgm_kg = ?, stato = ?, freight_order_uuid = ?, modificato_il = now()
+                        sigilli = ?, peso_vgm_kg = ?, stato = ?, modificato_il = now()
                     WHERE id_viaggio = ? AND societa = ?""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 int i = parametriTestata(c, ps, 1, v, m, d);
@@ -118,7 +116,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         }
     }
 
-    /** Imposta i 13 parametri modificabili della testata da {@code primo}; restituisce l'indice successivo.
+    /** Imposta i 12 parametri modificabili della testata da {@code primo}; restituisce l'indice successivo.
      *  La societa' non si modifica: si scrive solo nell'INSERT. */
     private int parametriTestata(Connection c, PreparedStatement ps, int primo, Viaggio v, Mezzo m, DatiCamion d)
             throws SQLException {
@@ -136,7 +134,6 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         ps.setArray(i++, sigilli);
         ps.setBigDecimal(i++, d.pesoVgmKg());
         ps.setInt(i++, v.stato().codice());
-        ps.setObject(i++, v.freightOrderUuid().map(UUID::fromString).orElse(null), Types.OTHER);
         return i;
     }
 
@@ -208,8 +205,8 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 INSERT INTO carico_core.bpm_riga (id_bpm, riga, ordine, posizione, schedulazione, materiale, descrizione,
                     quantita, unita_misura, imballo_esito, imballo_origine, imballo_codice, imballo_qta,
                     imballo_per_pallet, imballo_tipo_pallet, imballo_tara_kg, pallet_tara_kg, imballo_motivo,
-                    stima_imballi, stima_pallet, stima_netto_kg, stima_lordo_kg, freight_unit_uuid)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""";
+                    stima_imballi, stima_pallet, stima_netto_kg, stima_lordo_kg)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             RiferimentoSchedulazione s = r.schedulazione();
             ps.setLong(1, idBpm);
@@ -240,7 +237,6 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             ps.setObject(20, st == null ? null : st.pallet(), Types.INTEGER);
             ps.setBigDecimal(21, st == null ? null : st.pesoNettoKg());
             ps.setBigDecimal(22, st == null ? null : st.pesoLordoKg().orElse(null));
-            ps.setObject(23, r.freightUnitUuid().map(UUID::fromString).orElse(null), Types.OTHER);
             ps.executeUpdate();
         }
     }
@@ -350,10 +346,6 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 v.impostaDatiCamion(new DatiCamion(rs.getString("targa"), rs.getString("targa_rimorchio"),
                         rs.getString("container"), sigilli, rs.getBigDecimal("peso_vgm_kg")));
                 v.ripristinaStato(StatoCarico.daCodice(rs.getInt("stato")));
-                Object fo = rs.getObject("freight_order_uuid");
-                if (fo != null) {
-                    v.collegaFreightOrder(fo.toString());
-                }
             }
         }
         try (PreparedStatement ps = c.prepareStatement(
@@ -409,10 +401,6 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                                     Optional.ofNullable(rs.getBigDecimal("stima_lordo_kg")));
                         }
                         r.impostaImballo(e, st);
-                    }
-                    Object fu = rs.getObject("freight_unit_uuid");
-                    if (fu != null) {
-                        r.collegaFreightUnit(fu.toString());
                     }
                     b.righe().add(r);
                 }

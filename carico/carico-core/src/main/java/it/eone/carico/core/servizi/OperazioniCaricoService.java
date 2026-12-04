@@ -12,7 +12,6 @@ import it.eone.carico.core.persistenza.ViaggioRepository;
 import it.eone.carico.core.porte.ConnettoreSap;
 import it.eone.carico.core.porte.ConnettoreSap.QuantitaPartita;
 import it.eone.carico.core.porte.ConnettoreSap.RigaConsegna;
-import it.eone.carico.core.porte.Trasporti;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -29,12 +28,10 @@ public class OperazioniCaricoService {
 
     private final ViaggioRepository viaggi;
     private final ConnettoreSap sap;
-    private final Trasporti trasporti;
 
-    public OperazioniCaricoService(ViaggioRepository viaggi, ConnettoreSap sap, Trasporti trasporti) {
+    public OperazioniCaricoService(ViaggioRepository viaggi, ConnettoreSap sap) {
         this.viaggi = Objects.requireNonNull(viaggi);
         this.sap = Objects.requireNonNull(sap);
-        this.trasporti = Objects.requireNonNull(trasporti);
     }
 
     /** Viaggi pronti (4) e gia' in carico (5): il terminale puo' riprendere un carico interrotto. */
@@ -82,11 +79,10 @@ public class OperazioniCaricoService {
         return v;
     }
 
-    /** Stato 6: chiusura camion; i pesi effettivi passano all'integrazione trasporti. */
+    /** Stato 6: chiusura camion. I pesi effettivi dei colli andranno sulla consegna (stato 7). */
     public Viaggio chiudiCamion(String societa, long idViaggio) {
         Viaggio v = carica(societa, idViaggio);
         MacchinaStati.chiudiCamion(v);
-        trasporti.aggiornaPesiEffettivi(v);
         viaggi.salva(v);
         return v;
     }

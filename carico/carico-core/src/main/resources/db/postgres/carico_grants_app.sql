@@ -22,8 +22,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA carico_core TO carico_app;
 -- Societa' e data di creazione non cambiano dopo l'inserimento.
 GRANT INSERT ON carico_core.viaggio TO carico_app;
 GRANT UPDATE (data_carico, vettore, vettore2, mezzo, mezzo_portata_kg, mezzo_posti_pallet,
-              targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato, freight_order_uuid,
-              modificato_il) ON carico_core.viaggio TO carico_app;
+              targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato, modificato_il) ON carico_core.viaggio TO carico_app;
 
 -- BPM: il salvataggio del Viaggio toglie quelli rimossi. Societa' e Viaggio di appartenenza non cambiano.
 GRANT INSERT, DELETE ON carico_core.bpm TO carico_app;

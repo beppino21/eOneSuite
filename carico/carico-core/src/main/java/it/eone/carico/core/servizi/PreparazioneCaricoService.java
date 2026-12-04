@@ -15,7 +15,6 @@ import it.eone.carico.core.porte.ConnettoreSap.SchedulazioneAperta;
 import it.eone.carico.core.porte.ConnettoreSap.StockPartita;
 import it.eone.carico.core.porte.RegoleCompatibilita;
 import it.eone.carico.core.porte.RisolutoreImballi;
-import it.eone.carico.core.porte.Trasporti;
 import it.eone.carico.core.regole.CalcoloStima;
 
 import java.time.LocalDate;
@@ -32,16 +31,14 @@ public class PreparazioneCaricoService {
     private final ConnettoreSap sap;
     private final RisolutoreImballi imballi;
     private final RegoleCompatibilita regole;
-    private final Trasporti trasporti;
     private final CalcoloStima calcoloStima;
 
     public PreparazioneCaricoService(ViaggioRepository viaggi, ConnettoreSap sap, RisolutoreImballi imballi,
-                                     RegoleCompatibilita regole, Trasporti trasporti, CalcoloStima calcoloStima) {
+                                     RegoleCompatibilita regole, CalcoloStima calcoloStima) {
         this.viaggi = Objects.requireNonNull(viaggi);
         this.sap = Objects.requireNonNull(sap);
         this.imballi = Objects.requireNonNull(imballi);
         this.regole = Objects.requireNonNull(regole);
-        this.trasporti = Objects.requireNonNull(trasporti);
         this.calcoloStima = Objects.requireNonNull(calcoloStima);
     }
 
@@ -126,13 +123,9 @@ public class PreparazioneCaricoService {
         viaggi.salva(v);
     }
 
-    /**
-     * Stato 4: il Viaggio e' pronto per il carico. Se l'integrazione trasporti e' attiva,
-     * crea l'ordine di trasporto con i pesi stimati (le FU esistono solo per quantita' confermate).
-     */
+    /** Stato 4: il Viaggio e' pronto per il carico. */
     public void rendiDisponibile(Viaggio v) {
         MacchinaStati.rendiDisponibile(v);
-        trasporti.creaOrdineTrasporto(v).ifPresent(v::collegaFreightOrder);
         viaggi.salva(v);
     }
 

@@ -77,7 +77,6 @@ class JdbcViaggioRepositoryPostgresTest {
         v.impostaVettori("200045", null);
         v.impostaMezzo(new Mezzo("BILICO", new BigDecimal("28000.000"), 33));
         v.impostaDatiCamion(new DatiCamion("AB123CD", "XY987ZW", null, List.of("S-001", "S-002"), null));
-        v.collegaFreightOrder("6f1c2a52-0d3e-1fe0-a8c1-7e2b5d0f9a11");
 
         Bpm b1 = new Bpm(societa, "1000123", "1000456");
         b1.impostaNote("Scarico con muletto", null);
@@ -85,7 +84,6 @@ class JdbcViaggioRepositoryPostgresTest {
                 "Granulo PP nero", new BigDecimal("2000"), "KG");
         r1.impostaImballo(new EsitoImballo.Risolto(SACCO_25, EsitoImballo.Origine.SPECIFICO),
                 new StimaCarico(80, 2, new BigDecimal("2000.000"), Optional.of(new BigDecimal("2056.000"))));
-        r1.collegaFreightUnit("6f1c2a52-0d3e-1fe0-a8c1-7e2b5d0f9b22");
         r1.partite().add(new PartitaBpm("L2611A", new BigDecimal("1500"), true));
         r1.partite().add(new PartitaBpm("L2611B", new BigDecimal("500"), false));
         RigaBpm r2 = new RigaBpm(2, new RiferimentoSchedulazione("625", "000020", "0001"), "B10001",
@@ -132,7 +130,6 @@ class JdbcViaggioRepositoryPostgresTest {
         assertEquals("AB123CD", l.datiCamion().targa());
         assertNull(l.datiCamion().container());
         assertEquals(StatoCarico.IN_COMPOSIZIONE, l.stato());
-        assertEquals(v.freightOrderUuid(), l.freightOrderUuid());
 
         assertEquals(2, l.bpm().size());
         Bpm b1 = l.bpm().get(0);
@@ -153,7 +150,6 @@ class JdbcViaggioRepositoryPostgresTest {
         assertEquals(80, st.imballi());
         assertEquals(2, st.pallet());
         assertEquals(0, new BigDecimal("2056").compareTo(st.pesoLordoKg().orElseThrow()));
-        assertEquals(Optional.of("6f1c2a52-0d3e-1fe0-a8c1-7e2b5d0f9b22"), r1.freightUnitUuid());
         assertEquals(2, r1.partite().size());
         assertEquals("L2611A", r1.partite().get(0).partita());
         assertTrue(r1.partite().get(0).disponibileInStockE());

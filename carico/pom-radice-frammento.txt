@@ -8,5 +8,4 @@ Il connettore comune va con la piattaforma, dopo eone-connect:
         <!-- Preparazione carico -->
         <module>carico/carico-core</module>
         <module>carico/carico-connector-s4public</module>
-        <module>carico/carico-tm</module>
         <module>carico/carico-wms-rest</module>

@@ -20,8 +20,6 @@ public class Viaggio {
     private Mezzo mezzo;
     private DatiCamion datiCamion = DatiCamion.VUOTI;
     private StatoCarico stato = StatoCarico.IN_COMPOSIZIONE;
-    /** UUID del Freight Order TM, se TM e' attivo. */
-    private String freightOrderUuid;
     private final List<Bpm> bpm = new ArrayList<>();
     private final List<Collo> colli = new ArrayList<>();
 
@@ -45,7 +43,6 @@ public class Viaggio {
     public Optional<Mezzo> mezzo() { return Optional.ofNullable(mezzo); }
     public DatiCamion datiCamion() { return datiCamion; }
     public StatoCarico stato() { return stato; }
-    public Optional<String> freightOrderUuid() { return Optional.ofNullable(freightOrderUuid); }
     public List<Bpm> bpm() { return bpm; }
     public List<Collo> colli() { return colli; }
 
@@ -53,7 +50,6 @@ public class Viaggio {
     public void impostaVettori(String vettore, String vettore2) { this.vettore = vettore; this.vettore2 = vettore2; }
     public void impostaMezzo(Mezzo mezzo) { this.mezzo = mezzo; }
     public void impostaDatiCamion(DatiCamion dati) { this.datiCamion = Objects.requireNonNull(dati); }
-    public void collegaFreightOrder(String uuid) { this.freightOrderUuid = uuid; }
 
     /** Solo la macchina a stati deve chiamare questo metodo. */
     void impostaStato(StatoCarico stato) { this.stato = Objects.requireNonNull(stato); }

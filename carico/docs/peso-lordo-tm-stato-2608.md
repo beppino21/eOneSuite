@@ -1,6 +1,6 @@
 # Peso lordo e pallet da imballo cliente in SAP TM – stato verificato
 
-**Stato:** 0.1 – 3 dicembre 2026. Release S/4HANA Cloud Public Edition **2608**, tenant di sviluppo F46.
+**Stato:** 0.2 – 4 dicembre 2026. Release S/4HANA Cloud Public Edition **2608**, tenant di sviluppo F46.
 Da ricontrollare a ogni nuova release (vedi "Come ripetere la verifica").
 
 ## La domanda
@@ -13,8 +13,12 @@ restando dentro SAP?
 ## Esito in breve
 
 **No, alla release 2608.** Il peso della posizione d'ordine non si può modificare né con la key-user
-extensibility né con ABAP Cloud, e la costruzione delle FU non ha punti di estensione. Il calcolo
-dall'imballo è pronto e verificato, ma il risultato non si può scrivere sull'ordine.
+extensibility né con ABAP Cloud, la costruzione delle FU non ha punti di estensione, e sul Freight Order le
+righe prodotto non si possono modificare. Il calcolo dall'imballo è pronto e verificato, ma il risultato non si
+può scrivere né sull'ordine né sul Freight Order.
+
+**Decisione (4 dicembre 2026):** FU e Freight Order si generano **dalla consegna**, creata a carico concluso
+dall'app di preparazione carico con i pesi corretti. Vedi "Strada scelta".
 
 ## Verifiche eseguite
 
@@ -23,8 +27,9 @@ dall'imballo è pronto e verificato, ma il risultato non si può scrivere sull'o
 | 1 | BAdI key-user dell'ordine di vendita | Parametri Changing di `SD_SLS_MODIFY_ITEM`, `SD_SLS_MODIFY_ITEM_BUSINESS`, `SD_SLS_FINALIZE` | Nessun campo peso o volume. `SD_SLS_MODIFY_ITEM` gestisce solo campi custom |
 | 2 | ABAP Cloud (developer extensibility) | EML su `I_SalesOrderTP`, `GET PERMISSIONS` su `ItemGrossWeight` / `ItemNetWeight`, ordine 625 pos. 10, mandante 100 (classe `ZCL_TEST_EPL_WEIGHT`) | **Entrambi in sola lettura** |
 | 3 | Costruzione delle FU | Prove con Postman su `api_freightunit` (ordine 625, 2.000 kg) | La FUBR divide per pallet EPL secondo le unità di misura del materiale (FU da 750 + 750 + 500). Nessuna BAdI per la costruzione delle FU |
+| 4 | PATCH del peso sulla riga prodotto (PRD) del Freight Order | Postman su `api_freightorder` (scenario SAP_COM_0905), 4 dicembre 2026 | **Rifiutata:** `RAP_TM_TOR/008 – CRUD operations allowed only for local items`. Sul FO si modificano solo le righe locali; il dato delle righe prodotto appartiene alla FU |
 
-**Da completare per la verifica 2:** controllare nella behavior definition di `I_SalesOrderTP` se `ItemGrossWeight`
+**Facoltativo per la verifica 2** (non più bloccante dopo la decisione del 4 dicembre): controllare nella behavior definition di `I_SalesOrderTP` se `ItemGrossWeight`
 è `field ( readonly )` (blocco fisso, strada chiusa) oppure con controllo per istanza. In quel caso va ripetuta la
 prova su un ordine senza documenti successivi.
 
@@ -43,13 +48,25 @@ prova su un ordine senza documenti successivi.
   - lordo = netto + colli × tara collo + bancali × tara bancale;
   - nessun ripiego su MARM: senza imballo o con una tara mancante il risultato è un errore, non un numero.
 
-## Strade ancora aperte
+## Strade valutate
 
-| Strada | Cosa corregge | Stato |
+| Strada | Cosa corregge | Esito |
 |---|---|---|
-| App esterna: PATCH del peso sugli item del Freight Order (`api_freightorder`) | Peso e costo in TM | Da provare (test aperto n. 1 del documento di architettura) |
-| BAdI della consegna `LE_SHP_MODIFY_ITEM_WEIGHT_VOL`, implementata in ADT con `ZCL_PESO_IMBALLO` | Peso di consegna e DDT; **non** le FU nate dall'ordine | Da valutare |
-| Richiesta a SAP (Customer Influence): peso della posizione d'ordine modificabile via BAdI o EML, oppure un punto di estensione nella costruzione delle FU | Tutto alla fonte | Da aprire |
+| PATCH del peso sulle righe prodotto del Freight Order (`api_freightorder`) | Peso e costo in TM | **Chiusa** (verifica 4) |
+| Righe locali nel Freight Order con la tara degli imballi | Peso totale del FO | Non perseguita: superata dalla strada scelta |
+| Richiesta a SAP (Customer Influence): peso della posizione d'ordine modificabile, o estensione della costruzione delle FU | Tutto alla fonte | Facoltativa, non più bloccante |
+
+## Strada scelta: FU e Freight Order dalla consegna
+
+L'app di preparazione carico crea la consegna a carico concluso, con quantità, partite e pesi effettivi dei
+colli. La rilevanza al trasporto passa dall'ordine alla consegna; FU e FO nascono dalla consegna e TM calcola
+costi e tragitto sui pesi giusti. Da verificare prima dello sviluppo:
+
+- [ ] FU da consegna senza FU doppie dall'ordine (configurazione)
+- [ ] La FU da consegna prende il peso della consegna; FUBR senza divisione per pallet EPL
+- [ ] Come si scrive il peso sulla consegna: PATCH della posizione via API, imballaggio in HU, oppure BAdI
+  `LE_SHP_MODIFY_ITEM_WEIGHT_VOL` con `ZCL_PESO_IMBALLO`
+- [ ] Creazione della consegna via API con partite e quantità effettive
 
 ## Problema di dati emerso
 

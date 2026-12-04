@@ -41,7 +41,6 @@ CREATE TABLE carico_core.viaggio (
     peso_vgm_kg         numeric(12,3),
     stato               smallint     NOT NULL DEFAULT -1   -- -1 in composizione, 4..7 come R/3
                         CONSTRAINT viaggio_stato_ck CHECK (stato IN (-1, 4, 5, 6, 7)),
-    freight_order_uuid  uuid,                               -- solo se TM attivo
     creato_il           timestamptz  NOT NULL DEFAULT now(),
     modificato_il       timestamptz  NOT NULL DEFAULT now()
 );
@@ -89,7 +88,6 @@ CREATE TABLE carico_core.bpm_riga (
     stima_pallet         integer,
     stima_netto_kg       numeric(15,3),
     stima_lordo_kg       numeric(15,3),                -- NULL se le tare non sono note
-    freight_unit_uuid    uuid,                         -- solo se TM attivo
     PRIMARY KEY (id_bpm, riga),
     CONSTRAINT bpm_riga_mancante_ck CHECK (imballo_esito IS DISTINCT FROM 'M' OR imballo_motivo IS NOT NULL)
 );

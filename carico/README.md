@@ -8,8 +8,7 @@ ceramico (carico camion, percorsi, costi).
 | Modulo | Contenuto | Dipende da |
 |---|---|---|
 | `carico-core` | modello (Viaggio → BPM → righe → partite/colli), macchina a stati, stima imballi, pallet e lordo, saturazione, servizi, persistenza JDBC, schema SQL | solo JDK |
-| `carico-connector-s4public` | `ConnettoreSapPe` (schedulazioni, stock E, consegne, uscita merci), `FreightUnitLookup` | core, `platform/eone-connector-s4public` |
-| `carico-tm` | `TmTrasporti`: Freight Order, FU, pesi, costi (opzionale) | core, carico-connector-s4public |
+| `carico-connector-s4public` | `ConnettoreSapPe` (schedulazioni, stock E, consegne, uscita merci) | core, `platform/eone-connector-s4public` |
 | `carico-wms-rest` | servlet REST JSON per il magazzino (`/api/carico/*`) | core |
 
 **Regole**
@@ -34,8 +33,6 @@ Le convenzioni sono quelle di eonesuite: ogni modulo è autonomo, senza pom padr
 - **Scheletri con `TODO`:**
   - `ConnettoreSapPe`: schedulazioni, consegne e spostamento data. Servizi e campi sono quelli previsti,
     da provare con Postman.
-  - `TmTrasporti`: i payload delle azioni; la PATCH del peso corrisponde al test aperto n. 1.
-  - `FreightUnitLookup`: il filtro è verificato; nomi dell'entità e dei campi da allineare al `$metadata`.
 - **Ipotesi:** `TranspBaseDocumentItem = 100001` significa posizione 10 + schedulazione 0001.
 
 ## Database

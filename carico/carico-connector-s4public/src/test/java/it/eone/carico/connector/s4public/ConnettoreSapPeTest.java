@@ -1,6 +1,5 @@
 package it.eone.carico.connector.s4public;
 
-import it.eone.carico.core.modello.RiferimentoSchedulazione;
 import it.eone.carico.core.porte.ConnettoreSap.StockPartita;
 import it.eone.connector.s4public.RecordedTransport;
 import it.eone.connector.s4public.S4System;
@@ -44,26 +43,5 @@ class ConnettoreSapPeTest {
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> c.registraUscitaMerci("80000001"));
         assertTrue(e.getMessage().contains("REJECTED"));
         assertTrue(e.getMessage().contains("Prelievo incompleto"));
-    }
-
-    @Test
-    void freightUnitSoloRigheProdotto() {
-        RecordedTransport t = new RecordedTransport().on("GET", "FreightUnitItem", 200, """
-                {"value":[
-                  {"TransportationOrderUUID":"u1","TransportationOrder":"4100000001","TranspOrdItemCategory":"FUR","TranspBaseDocumentItem":""},
-                  {"TransportationOrderUUID":"u1","TransportationOrder":"4100000001","TranspOrdItemCategory":"PRD",
-                   "TranspBaseDocumentItem":"100001","TranspOrdItemGrossWeight":780000.0000000195,"TranspOrdItemGrossWeightUnit":"KG"}
-                ]}""");
-        FreightUnitLookup fu = new FreightUnitLookup(new S4System("TEST", "https://x", t));
-
-        var trovata = fu.perSchedulazione(new RiferimentoSchedulazione("625", "10", "1")).orElseThrow();
-        assertEquals("u1", trovata.uuid());
-        assertEquals(new BigDecimal("780000.000"), trovata.pesoLordo());
-    }
-
-    @Test
-    void chiaveItemFreightUnit() {
-        assertEquals("100001", FreightUnitLookup.chiaveItem(new RiferimentoSchedulazione("623", "10", "1")));
-        assertEquals("200002", FreightUnitLookup.chiaveItem(new RiferimentoSchedulazione("623", "20", "2")));
     }
 }

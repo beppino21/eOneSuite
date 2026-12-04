@@ -13,7 +13,6 @@ import it.eone.carico.core.persistenza.ViaggioRepository;
 import it.eone.carico.core.porte.ConnettoreSap;
 import it.eone.carico.core.porte.RegoleCompatibilita;
 import it.eone.carico.core.porte.RisolutoreImballi;
-import it.eone.carico.core.porte.Trasporti;
 import it.eone.carico.core.regole.CalcoloStima;
 import org.junit.jupiter.api.Test;
 
@@ -123,8 +122,7 @@ class PreparazioneCaricoServiceTest {
     void flussoCompletoFinoADisponibile() {
         RepositoryInMemoria repo = new RepositoryInMemoria();
         SapFinto sap = new SapFinto();
-        PreparazioneCaricoService svc = new PreparazioneCaricoService(repo, sap, IMBALLI, UN_DESTINATARIO,
-                Trasporti.NESSUNO, new CalcoloStima());
+        PreparazioneCaricoService svc = new PreparazioneCaricoService(repo, sap, IMBALLI, UN_DESTINATARIO, new CalcoloStima());
 
         Viaggio v = svc.nuovoViaggio("LAMP", LocalDate.now(), "1000076", "1000076");
         Bpm b = v.bpm().get(0);
@@ -147,7 +145,7 @@ class PreparazioneCaricoServiceTest {
     void imballoMancanteLasciaLaRigaInErrore() {
         RepositoryInMemoria repo = new RepositoryInMemoria();
         PreparazioneCaricoService svc = new PreparazioneCaricoService(repo, new SapFinto(), IMBALLI,
-                UN_DESTINATARIO, Trasporti.NESSUNO, new CalcoloStima());
+                UN_DESTINATARIO, new CalcoloStima());
 
         Viaggio v = svc.nuovoViaggio("LAMP", LocalDate.now(), "1000076", "1000076");
         RigaBpm r = svc.aggiungiSchedulazione(v, v.bpm().get(0), schedulazione("X99999", "1000076"));
@@ -160,7 +158,7 @@ class PreparazioneCaricoServiceTest {
     void destinatarioDiversoRifiutato() {
         RepositoryInMemoria repo = new RepositoryInMemoria();
         PreparazioneCaricoService svc = new PreparazioneCaricoService(repo, new SapFinto(), IMBALLI,
-                UN_DESTINATARIO, Trasporti.NESSUNO, new CalcoloStima());
+                UN_DESTINATARIO, new CalcoloStima());
 
         Viaggio v = svc.nuovoViaggio("LAMP", LocalDate.now(), "1000076", "1000076");
         assertThrows(TransizioneNonAmmessa.class,
