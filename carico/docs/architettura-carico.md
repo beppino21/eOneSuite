@@ -27,9 +27,11 @@ Principio guida: si costruisce per Lamplast, ma ciò che è specifico del client
 2. **Viaggio e BPM:** al Viaggio si associano il tipo di mezzo da chiamare e lo spedizioniere previsto. Il BPM
    guida l'approntamento fino al carico del camion, sempre con imballi e pesi corretti; le eccezioni di imballo
    della singola riga si gestiscono qui.
-3. **A carico concluso:** si crea la **consegna** in SAP con quantità, partite e pesi effettivi. FU e Freight
-   Order nascono **dalla consegna**, non più dall'ordine di vendita: SAP torna al giro standard (consegna,
-   DDT, uscita merci, costi del vettore).
+3. **A carico concluso:** si crea la **consegna** in SAP con quantità, partite e pesi effettivi (peso lordo
+   scritto sulle posizioni). La FU nasce **dalla consegna**, non più dall'ordine di vendita, e ne riprende il
+   peso. Poi l'app crea **il Freight Order del camion**, con vettore e riferimento del Viaggio, e gli assegna
+   le FU delle consegne del Viaggio (S10). SAP torna al giro standard (consegna, DDT, uscita merci, costi del
+   vettore).
 
 TM non pianifica: mezzo e vettore li sceglie l'operatore nel BPM. TM serve per il **calcolo dei costi e del
 tragitto** e per la liquidazione al vettore. Il trasporto varrà anche per le consegne di
@@ -59,12 +61,13 @@ organizzative ancora da concordare (tempi previsti: mesi). Per ora il modulo cop
  imballi    cliente               consegna con pesi effettivi
  cliente                              │  (dentro SAP)
                                       ▼
-                                  FU e Freight Order da consegna → costi e tragitto in TM
+                                  FU da consegna ──► Freight Order del Viaggio (creato dall'app) → costi in TM
 ```
 
 Il nucleo gestisce Viaggi, BPM, stati e cruscotto e parla solo con gli adattatori. Per un nuovo cliente o un
-altro sistema SAP si sostituisce un adattatore, non il nucleo. L'app non chiama TM: FU e Freight Order li
-genera SAP dalla consegna.
+altro sistema SAP si sostituisce un adattatore, non il nucleo. Verso TM l'app fa solo tre cose: crea il
+Freight Order del Viaggio, gli assegna le FU nate dalle consegne, imposta vettore e mezzo. I pesi non li scrive
+mai in TM: arrivano dalle consegne.
 
 ## Struttura del codice
 
@@ -179,14 +182,16 @@ Lamplast; le altre vanno provate prima dello sviluppo.
 |---|---|---|
 | Schedulazioni aperte | `API_SALES_ORDER_SRV` (v2), oppure CDS custom esposta | Da provare |
 | Imballi | CDS custom sulla tabella imballi | Esistente |
-| Stock E per partita | `API_MATERIAL_STOCK_SRV`, entità `A_MatlStkInAcctMod` | Da provare |
+| Stock E per partita | `API_MATERIAL_STOCK_SRV`, entità `A_MatlStkInAcctMod` (SAP_COM_0164), filtro su `SDDocument`/`SDDocumentItem`/`InventorySpecialStockType eq 'E'` | Verificato 6/12 |
 | Data schedulazione a oggi | `API_SALES_ORDER_SRV`, PATCH (un solo ordine per change set) | Da provare |
-| Consegna da OdV, batch split, uscita merci | `API_OUTBOUND_DELIVERY_SRV_0002` (SAP_COM_0106) | Da provare (V4) |
-| Peso effettivo sulla consegna | PATCH della posizione di consegna, imballaggio in HU, oppure BAdI `LE_SHP_MODIFY_ITEM_WEIGHT_VOL` | Da provare (V3) |
+| Consegna da OdV, batch split, uscita merci | `API_OUTBOUND_DELIVERY_SRV_0002` (SAP_COM_0106) | Verificato 6/12 (V4, consegna 80000305) |
+| Peso effettivo sulla consegna | PATCH di `ItemGrossWeight` su `A_OutbDeliveryItem` (posizione o sottoposizione della partita), con ETag | **Verificata** (4/12/2026) |
+| Pallet sulla consegna | Imballaggio in HU con materiale d'imballo del bancale | Da provare |
 | Consegne di trasferimento e di conto lavoro | Da individuare | Da provare |
 | Movimenti non da OdV | `API_MATERIAL_DOCUMENT_SRV` (SAP_COM_0108) | In uso in fcs-wms-bridge |
-| Freight Unit (sola lettura, verifica) | `api_freightunit` (SAP_COM_0908, servizio `API_FREIGHTUNIT_G4BA`) | Verificata |
-| Freight Order (sola lettura, verifica) | `api_freightorder` (SAP_COM_0905) | Verificata. La PATCH della riga prodotto è rifiutata: `RAP_TM_TOR/008`, solo righe locali |
+| Freight Unit della consegna (lettura) | `api_freightunit` (SAP_COM_0908), filtro `TranspBaseDocument eq '<consegna>'`, tipo documento base `73` | **Verificata**: una FU per consegna, peso della consegna |
+| Freight Order del Viaggio | `api_freightorder` (SAP_COM_0905): `CreateFreightOrder`, PATCH di `CarrierUUID` e `TranspOrdPartnerReference`, `AssignFreightUnit`, `CalculateTransportationCharges` | **Verificata** (FO 6600000305). La PATCH delle righe prodotto resta rifiutata (`RAP_TM_TOR/008`) |
+| Targa e tipo di mezzo | PATCH della riga veicolo (TRUC, riga locale) del FO | Da provare |
 
 Regole tecniche già emerse, oggi implementate nel connettore comune `eone-connector-s4public`:
 
@@ -207,23 +212,47 @@ Regole tecniche già emerse, oggi implementate nel connettore comune `eone-conne
 Il Freight Order non può fare da BPM e non può ricevere il peso giusto (verificato il 4 dicembre 2026):
 sulle righe prodotto il dato appartiene alla Freight Unit, e il FO accetta modifiche solo sulle righe locali
 (`RAP_TM_TOR/008 – CRUD operations allowed only for local items`). Il peso giusto deve quindi arrivare in SAP
-sulla **consegna**, da cui nascono FU e FO.
+sulla **consegna**, da cui nasce la FU; il FO del camion lo crea l'app (S10).
 
-Verifiche prima dello sviluppo:
+Verifiche (4 dicembre 2026, tenant di test, consegne 80000299 e 80000304, FO 6600000305):
 
-- [ ] **V1 – FU da consegna:** rilevanza al trasporto spostata dall'ordine alla consegna (configurazione,
-  collega funzionale), senza FU doppie da ordine e da consegna
-- [ ] **V2 – Peso della FU:** la FU nata dalla consegna prende il peso della consegna; FUBR senza divisione
-  per pallet EPL da MARM
-- [ ] **V3 – Peso sulla consegna:** quale strada funziona tra PATCH della posizione via API, imballaggio in HU
-  con materiali d'imballo, BAdI `LE_SHP_MODIFY_ITEM_WEIGHT_VOL`
-- [ ] **V4 – Creazione della consegna via API:** dalle posizioni d'ordine, con quantità e partite effettive;
-  uscita merci nello stesso giro o subito dopo
+- [~] **V1 – FU da consegna:** configurazione fatta, la consegna genera la FU (tipo documento base `73`). Da
+  confermare che i nuovi ordini non generino più FU proprie
+- [x] **V2 – Peso della FU:** con la FUBR delle consegne senza divisione, una FU per consegna con il peso
+  intero della consegna (con la FUBR iniziale il peso veniva ripartito su 2 FU)
+- [x] **V3 – Peso sulla consegna:** PATCH di `ItemGrossWeight` sulla posizione (sottoposizione della partita
+  `900001`) accettata e mantenuta; FU e FO la riprendono. Serve l'ETag aggiornato (altrimenti 412)
+- [x] **V6 – FO creato dall'app:** `CreateFreightOrder` con numero vuoto, vettore con `CarrierUUID`, riferimento
+  del Viaggio in `TranspOrdPartnerReference`, `AssignFreightUnit`: la riga prodotto porta il peso della
+  consegna. Ogni passo vuole l'ETag aggiornato del FO
+- [ ] Targa e tipo di mezzo sulla riga veicolo del FO (riga locale): PATCH da provare
+- [ ] Pallet in TM: imballaggio della consegna in HU (un bancale per HU, tara dal materiale d'imballo)
+- [ ] Quantità a 0 e unità vuota nelle righe delle FU da consegna: causa e impatto sulle tariffe a pallet
+- [x] **V4 – Creazione della consegna via API** (6/12, ordine 645/10, consegna 80000305): verificata fino
+  all'uscita merci. Sequenza e regole:
+  1. POST `A_OutbDeliveryHeader` con la posizione d'ordine e la quantità (la schedulazione con data scaduta viene
+     presa senza il passo "data a oggi": da confermare con la seconda schedulazione);
+  2. `CreateBatchSplitItem` per ogni partita caricata: la quantità si toglie dalla posizione principale;
+     `ActualDeliveryQuantity` della sottoposizione è modificabile con PATCH;
+  3. PATCH sulle **sottoposizioni** di `ItemGrossWeight` e `StorageLocation` (il magazzino non è determinato
+     da SAP; sulla posizione principale è in sola lettura). Mai pesi sulla principale: **la testata somma i
+     lordi di tutte le posizioni, principale compresa**; un peso vuoto dà 400;
+  4. controllo: posizione principale a quantità e lordo 0, lordo di testata = somma dei colli del BPM;
+  5. `PickAllItems`, poi `PostGoodsIssue` (con If-Match della testata).
+  - Targa in testata: con `MeansOfTransport` SAP vuole `MeansOfTransportType` (VL/145); sul tenant non ci sono
+    tipi di mezzo configurati (domanda al funzionale).
+  - **FU e rilevanza per TM:** la consegna 80000305 (condizione di spedizione 10, itinerario ZE3) non ha
+    `TransportationPlanningStatus` e non ha generato FU; la 80000306, creata via API dallo stesso ordine dopo aver
+    messo la condizione 06, sì (FU da consegna, tipo 73). Il canale API va bene: decide la configurazione della
+    rilevanza per TM (domanda al funzionale: deve valere per tutte le consegne che passano dal carico).
+    Il connettore, dopo la consegna, controlla che la FU esista prima di assegnarla al FO.
 - [ ] **V5 – Trasferimenti e conto lavoro (rinviata):** quali documenti di origine, con quale API si leggono
   e da quale si crea la consegna. Dopo le decisioni organizzative del cliente
-- [ ] Il calcolo dei costi in TM usa il peso del Freight Order nato dalla consegna
+- [ ] Costi: `CalculateTransportationCharges` va senza errori ma dà 0 (mancano accordo e tariffe del vettore di
+  test); da ripetere con le tariffe configurate
 - [ ] Peso lordo del materiale di test corretto a 1,040 (oggi 1.040, fattore 1.000)
-- [ ] Anagrafica A62915: peso netto 2.000 per KG (errore di caricamento), verificare gli altri materiali
+- [ ] Anagrafica A62915: peso netto 2.000 per KG e volume (352 m³ per 200 kg) errati in migrazione; verificare
+  peso e volume degli altri materiali
 - [ ] Tariffe dei vettori: a peso, a pallet o a camion completo?
 
 Rischio da gestire nel disegno: **camion caricato e consegna non creabile** (blocco fido, blocco consegna,
@@ -239,12 +268,63 @@ Da decidere per trasferimenti e conto lavoro (rinviato; nel frattempo il codice 
 - l'imballo "specifico" oggi è per cliente + materiale: per trasferimenti e conto lavoro vale solo quello
   generale per materiale, oppure serve una chiave per stabilimento o fornitore?
 
+## Partite, schedulazioni e consegna (dal processo R/3)
+
+Fonti: "Lamplast – Flusso Outbound Vendite" e le tabelle R/3 `ZFCS_BPMK` / `ZFCS_BPMP` / `ZFCS_BPMN` (6 dicembre 2026).
+Il codice ABAP di R/3 serve a capire la regola, non a replicarla: era stato scritto in fretta, a progetto in chiusura.
+
+- **La riga del BPM è una schedulazione** (`ZFCS_BPMP`: ordine, posizione, schedulazione). L'azienda lavora su
+  commessa (MTO, stock E) e il cruscotto seleziona schedulazioni, non posizioni.
+- **In SAP la partita non sta sulla schedulazione:** sta sulla posizione d'ordine, e lo stock E è per posizione
+  (MSKA: ordine + posizione + partita). Il legame schedulazione → partite lo crea il BPM (`ZFCS_BPMN`, chiave con
+  la partita: **più partite per schedulazione**, ciascuna con la sua quantità caricata).
+- **Regola di copertura (decisa il 6/12, `CalcoloCopertura` nel nucleo):**
+  - le schedulazioni di una posizione si coprono in ordine di **data di consegna promessa**, con lo stock E della
+    posizione al netto di quanto già proposto su altri BPM;
+  - per ognuna si propone la **partita minima che da sola copre** il fabbisogno, per la quantità della
+    schedulazione; l'eccedenza della partita resta per le schedulazioni successive;
+  - se nessuna partita basta da sola ma più partite insieme sì: **attenzione**, senza proposta. Combinare le
+    partite o adattare le schedulazioni è una logica rinviata;
+  - se lo stock E non basta: **scoperta** (con la disponibilità residua, per l'operatore).
+- **Proposta ed effettivo:** le partite del BPM allo stato 1 sono una **proposta**; la **partita effettiva** la
+  dice il carico (FCS: partita e quantità caricata) e va **solo in consegna** (in R/3 l'ufficio spedizioni la
+  inseriva in VL02N). Nel modello: `bpm_partita` = proposta, `collo` = caricato davvero.
+- **Confermato da Beppe (6/12):** per Lamplast solo kg; le partite non si trattengono (sono stock E della
+  posizione); si spedisce sempre la quantità dell'ordine, e se serve si modifica l'ordine in back office dopo
+  averlo concordato con il cliente.
+- **Idea per dopo: residui di stock E.** La regola lascia residui di partita in stock E. Oggi l'ufficio li vede
+  in stock e cerca a mano un ordine che chieda la stessa merce, poi trasferisce da stock E a stock E. Una vista dei
+  residui con gli ordini aperti compatibili (stesso materiale) sarebbe un progresso concreto per il cliente. Il
+  trasferimento via API è da verificare.
+- **Non vale per il ceramico:** lì la partita si impegna prima del carico e le unità di misura sono più d'una
+  (m2, m, pezzi): è un processo diverso, da trattare nel suo progetto.
+- **Passi di R/3 e corrispondenza su S/4 Public:**
+
+| Passo in R/3 | Su S/4 Public | Stato |
+|---|---|---|
+| MMBE: esiste lo stock E | Lettura dello stock su ordine cliente per partita | Verificato |
+| VA02: data della schedulazione a oggi | PATCH della schedulazione (API ordini V2), come `SapScheduleLineService` della utility Lamplast | Codice esistente da riusare |
+| VL01N: crea la consegna | POST `A_OutbDeliveryHeader` con la posizione d'ordine e la quantità | Verificato |
+| VL02N: partite e quantità prelevate | `CreateBatchSplitItem`, una chiamata per partita caricata (sottoposizioni `9000xx`), poi magazzino sulle sottoposizioni | Verificato |
+| VL02N: tipo di mezzo | PATCH `MeansOfTransportType` / `MeansOfTransport` in testata, insieme | Mancano i tipi di mezzo sul tenant |
+| VL02N: gruppo nolo materiali | Non modificabile via API (assente tra i campi modificabili della posizione) | Da chiarire se serve |
+| Peso | PATCH `ItemGrossWeight` sulle sottoposizioni | Verificato |
+
+- **Date tra MRP e carico:** le date delle schedulazioni le aggiorna l'MRP esterno (utility Xlsx2schedlines). Il
+  passo "data a oggi" va fatto subito prima della consegna; da verificare che l'MRP non riscriva le date di una
+  schedulazione consegnata in parte.
+- **Altri flussi in uscita citati da Lamplast:** resi a fornitori, conto deposito cliente, conto lavoro (rinviati,
+  vedi sopra).
+
 ## Registro delle decisioni
 
 | Data | Decisione | Motivo |
 |---|---|---|
+| 6 dic 2026 | Copertura delle schedulazioni: per data promessa, partita minima che copre da sola; più partite = attenzione senza proposta | Logica semplice e spiegabile all'operatore; la logica R/3 non si replica |
+| 4 dic 2026 (sera) | Il Freight Order del Viaggio lo crea l'app e gli assegna le FU delle consegne; torna una piccola integrazione TM (creazione FO, assegnazione FU, riga veicolo), senza pesi (registro della suite, S10) | Il camion lo conosce solo il carico; verificato sul tenant di test (FO 6600000305) |
+| 4 dic 2026 (sera) | Il peso lordo si scrive sulla posizione di consegna via API, non con HU né BAdI | Verificato: accettato e ripreso da FU e FO. Le HU restano per i pallet |
 | 4 dic 2026 | Flusso: cruscotto → Viaggio con mezzo e spedizioniere → BPM fino al carico → **consegna a carico concluso**, FU e Freight Order **da consegna** | Il FO non può fare da BPM né ricevere il peso giusto. Con la consegna SAP torna standard e i pesi giusti (effettivi) entrano alla fonte |
-| 4 dic 2026 | L'app non chiama più TM. Tolti `carico-tm`, `FreightUnitLookup`, l'interfaccia `Trasporti`, i riferimenti a FU e FO nel modello e le colonne `freight_order_uuid` / `freight_unit_uuid` (schema 0.1 mai rilasciato: corretto senza migrazione) | TM resta in SAP per costi, tragitto e liquidazione; non pianifica. Un costo stimato per la composizione si aggiungerà quando servirà davvero |
+| 4 dic 2026 | L'app non chiama più TM (in parte superata la sera stessa: il FO lo crea l'app). Tolti `carico-tm`, `FreightUnitLookup`, l'interfaccia `Trasporti`, i riferimenti a FU e FO nel modello e le colonne `freight_order_uuid` / `freight_unit_uuid` (schema 0.1 mai rilasciato: corretto senza migrazione) | TM resta in SAP per costi, tragitto e liquidazione; non pianifica. Un costo stimato per la composizione si aggiungerà quando servirà davvero |
 | 4 dic 2026 | Prima le vendite; trasferimenti e conto lavoro dopo le decisioni organizzative del cliente | Prioritari per il cliente ma non ancora definiti; il modello si generalizzerà con una migrazione (R10) |
 | 4 dic 2026 | Abbandonata la PATCH del peso sul Freight Order | Verificato: `RAP_TM_TOR/008`, sul FO si modificano solo le righe locali |
 | 4 dic 2026 | Schema `carico_core` con `carico_owner` / `carico_app`, script completo `carico_schema_v0.1.sql` più migrazioni, permessi solo in `carico_grants_app.sql` (forma di `ewf_grants_app.sql`, UPDATE per colonna) | R08 e R10, stessa convenzione di eWF. I permessi in un solo file rieseguibile, non anche nei blocchi `DO` delle versioni |

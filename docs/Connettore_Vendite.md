@@ -1,10 +1,10 @@
 # Connettore Vendite – inventario API e interfacce
 
-**Stato:** bozza 0.2 – 1 dicembre 2026 (0.2: impegno MM per materiale-partita come alternativa al blocco fisico; spike 1 trasformato in confronto). Prima stesura dall'analisi del ciclo dell'ordine ceramico. Le API sono state individuate su documentazione e note SAP: **niente è ancora provato sul tenant** (vedi capitolo 6).
+**Stato:** bozza 0.3 – 4 dicembre 2026 (0.2: impegno MM per materiale-partita come alternativa al blocco fisico; spike 1 trasformato in confronto; 0.3: collocazione decisa – parte comune in `platform/eone-connector-s4public`, `Spedizione` nel modulo carico; consegne al carico con pesi effettivi e trasporto da consegna, S03, S04, S09). Prima stesura dall'analisi del ciclo dell'ordine ceramico. Le API sono state individuate su documentazione e note SAP: **niente è ancora provato sul tenant** (vedi capitolo 6), salvo dove indicato.
 
 **A chi serve:** a chi disegna il modulo ordini della suite e a chi scrive le implementazioni per S/4HANA Public Cloud e R/3.
 
-**Documenti collegati:** Ciclo dell'ordine ceramico – note di analisi; Suite e-One – Coda eventi tra moduli; Suite e-One – Regole della suite (R11, R12, R14, R24); eWF – Registro delle decisioni (D03, D23); Whiteboard "Suite e-One – mappa dei moduli" (https://claude.ai/artifact/6tZcfXcvEEF43M8fZZbVgs).
+**Documenti collegati:** Ciclo dell'ordine ceramico – note di analisi; Suite e-One – Coda eventi tra moduli; Suite e-One – Regole della suite (R11, R12, R14, R24); Suite e-One – Registro decisioni (S03, S04, S06, S09); eWF – Registro delle decisioni (D03, D23); `carico/docs/architettura-carico.md`; Whiteboard "Suite e-One – mappa dei moduli" (https://claude.ai/artifact/6tZcfXcvEEF43M8fZZbVgs).
 
 # 1. Metodo
 
@@ -22,14 +22,15 @@ Architettura di riferimento: **S/4HANA Public Cloud**. Su R/3 ciò che manca si 
 | 4 | Leggere lo stock per partita | API di lettura dello stock materiale | RFC nostra | Conferma per il motore di disponibilità, non fonte primaria |
 | 5 | Proteggere / liberare quantità di una partita | Due strade (vedi 3.3): **impegno MM** per materiale-partita con l'API dei documenti di prenotazione (creazione, PATCH quantità, cancellazione), oppure **stock bloccato** con `API_MATERIAL_DOCUMENT_SRV` (344 libero → bloccato, 343 ritorno) | Impegno: BAPI prenotazioni; blocco: `BAPI_GOODSMVT_CREATE` | Scelta dopo lo spike 1 |
 | 6 | Creare le partite in SAP dall'anagrafica della suite | API delle partite (Batch) | RFC nostra | Gli attributi della partita restano nella suite |
-| 7 | Creare le consegne al carico | `API_OUTBOUND_DELIVERY_SRV` (v0002) con riferimento all'ordine, in `$batch` | `BAPI_OUTB_DELIVERY_CREATE_SLS` | Vedi 3.2 |
-| 8 | Prelievo e uscita merci | Azioni dello stesso servizio, con ETag | `WS_DELIVERY_UPDATE` o RFC nostra | L'ETag rende l'uscita merci idempotente |
+| 7 | Creare le consegne al carico | `API_OUTBOUND_DELIVERY_SRV` (v0002) con riferimento all'ordine, in `$batch` | `BAPI_OUTB_DELIVERY_CREATE_SLS` | Vedi 3.2. **Le crea il modulo carico** (S04), a carico concluso, con quantità, partite e pesi effettivi (3.5) |
+| 8 | Prelievo e uscita merci | Azioni dello stesso servizio, con ETag | `WS_DELIVERY_UPDATE` o RFC nostra | L'ETag rende l'uscita merci idempotente. Modulo carico |
 | 9 | Trasferimento fra divisioni (fasi AX/TR) | Ordine di trasferimento via API OdA, oppure trasferimento 301 | BAPI OdA / `BAPI_GOODSMVT_CREATE` | Scelta da fare con i funzionali |
 | 10 | Leggere i cambiamenti per le fasi | Polling su ordini, consegne, fatture (campi di ultima modifica) | RFC nostra con delta | Campi da verificare oggetto per oggetto |
 | 11 | Approvazioni commerciali | `releaseApprovalRequest` / `rejectApprovalRequest` di `API_SALES_ORDER_SRV`; motivo con BAdI `SD_APM_SET_APPROVAL_REASON` | RFC nostra sul blocco | Schema "SAP trattiene, eWF decide" senza My Inbox |
 | 12 | Fido | `API_SLS_DOC_WITH_CREDIT_BLOCK` (SAP_COM_0325): lettura, ricontrollo, rilascio, rifiuto | RFC nostra | Vedi 3.1 |
 | 13 | Resi e note di credito | API resi cliente; API richieste di nota di credito (blocco Y8 rimovibile con PATCH) | BAPI documenti SD | Per le contestazioni |
 | – | Fatturazione | Nessuna: la fa SAP con i suoi job; la suite legge | – | |
+| – | Trasporto (FU, Freight Order, costi) | Nessuna chiamata dalla suite: FU e Freight Order nascono in SAP dalla consegna (S09) | – | Vedi 3.5 |
 
 # 3. Scoperte che incidono sul disegno
 
@@ -41,9 +42,11 @@ Rischio: una decisione di credito documentata (DCD) in stato bloccato può imped
 
 ## 3.2 La guardia sulle consegne sta nella suite
 
-Una nota SAP segnala che l'API delle consegne **crea consegne anche con blocco di consegna sulla posizione**, a differenza di VL01N. Un blocco in SAP non protegge da una consegna creata via API: il controllo "questa posizione si può caricare?" lo fa il modulo ordini prima della chiamata (decisione C15).
+Una nota SAP segnala che l'API delle consegne **crea consegne anche con blocco di consegna sulla posizione**, a differenza di VL01N. Un blocco in SAP non protegge da una consegna creata via API: il controllo "questa posizione si può caricare?" lo fa la suite prima della chiamata (decisione C15).
 
 Per il resto l'API copre il bisogno: creazione con riferimento all'ordine; più consegne dallo stesso ordine con il batch request; uscita merci con ETag (senza: errori 412/428; ripetuta: respinta).
+
+Il caso opposto va gestito dal modulo carico: **camion caricato e consegna non creabile** (fido, blocchi, ordine incompleto). Controllo preventivo quando il carico diventa disponibile, stato d'errore esplicito alla chiusura con possibilità di riprovare.
 
 ## 3.3 Proteggere in SAP la quantità prenotata dalla suite
 
@@ -75,6 +78,10 @@ Dipende da quanto il magazzino del cliente tipo lavora a mano nelle app SAP: se 
 
 Una nota SAP descrive un ordine creato via API con la partita nel payload e risultato **senza** partita. Causa non nota: va provato prima di contarci.
 
+## 3.5 Pesi e trasporto: dalla consegna, non dall'ordine (verificato, 2608)
+
+Sul tenant Lamplast (release 2608) il peso della posizione d'ordine non si modifica né con le BAdI key-user né con ABAP Cloud; la costruzione delle Freight Unit non ha estensioni; sul Freight Order si modificano solo le righe locali (`RAP_TM_TOR/008`). Il peso giusto (da imballo o pesato) entra in SAP **sulla consegna**, creata al carico; FU e Freight Order nascono dalla consegna e TM calcola costi e tragitto (S09). Restano da verificare: FU da consegna senza FU doppie dall'ordine, peso della FU uguale a quello della consegna, scrittura del peso sulla consegna (PATCH della posizione, imballaggio in HU o BAdI `LE_SHP_MODIFY_ITEM_WEIGHT_VOL`). Dettagli: "Carico – Peso lordo TM, stato 2608".
+
 # 4. Vincoli dell'API ordini
 
 - **Un ordine per change set** in `$batch`: niente creazione di più ordini in un'unica transazione.
@@ -89,22 +96,22 @@ Una nota SAP descrive un ordine creato via API con la partita nel payload e risu
 1. **Interfacce per capacità, non per oggetto SAP**, con vocabolario neutro (R14).
 2. **Capacità dichiarate** da ogni implementazione, come `canAdd` in `DocumentAttachments` (D03): la suite sa in anticipo cosa un sistema non sa fare.
 3. **Idempotenza della creazione:** l'id del carrello si scrive nell'ordine SAP (campo di estensione su Public, campo Z o riferimento su R/3); prima di ritentare una creazione in errore incerto si cerca per quell'id. È la chiave di idempotenza degli handler eWF applicata alla creazione.
-4. **Tre implementazioni dal primo giorno:** S/4 Public (OData), R/3 (JCo), finta per i test (R24) con risposte reali salvate dal tenant, come il finto S/4 di `ewf-s4cloud`.
-5. **Esiti espliciti:** fatto / respinto con motivo / incerto (come KO e UNKNOWN degli handler eWF). Un errore di rete durante una scrittura non è mai trattato come "non fatto".
+4. **Tre implementazioni dal primo giorno:** S/4 Public (OData), R/3 (JCo), finta per i test (R24) con risposte reali salvate dal tenant, come il finto S/4 di `ewf-s4cloud` e `RecordedTransport` del connettore comune.
+5. **Esiti espliciti:** fatto / respinto con motivo / incerto (come KO e UNKNOWN degli handler eWF; `WriteResult` DONE / REJECTED / UNCERTAIN nel connettore comune, S06). Un errore di rete durante una scrittura non è mai trattato come "non fatto".
 
 ## 5.2 Interfacce (prima ipotesi)
 
-| Interfaccia | Operazioni | Capacità dichiarabili |
-| --- | --- | --- |
-| `OrdiniVendita` | crea (con id esterno), modifica posizione, leggi, cerca per id esterno | prezzo imposto, partita in posizione |
-| `Stock` | disponibile per partita, proteggi quantità, libera quantità | protezione per impegno, protezione per blocco fisico |
-| `Spedizione` | crea consegne da un carico, prelievo, uscita merci | consegne multiple per posizione |
-| `Decisioni` | rilascia/respingi approvazione, rilascia/respingi fido, togli blocco fatturazione | rilascio approvazione da fuori, rilascio fido da fuori |
-| `Variazioni` | eventi da un punto di ripresa in poi, nella forma comune R12 | – |
+| Interfaccia | Operazioni | Capacità dichiarabili | Dove sta |
+| --- | --- | --- | --- |
+| `OrdiniVendita` | crea (con id esterno), modifica posizione, leggi, cerca per id esterno | prezzo imposto, partita in posizione | modulo Vendite |
+| `Stock` | disponibile per partita, proteggi quantità, libera quantità | protezione per impegno, protezione per blocco fisico | modulo Vendite |
+| `Spedizione` | crea consegne da un carico, prelievo, uscita merci | consegne multiple per posizione | **modulo carico** (porta `ConnettoreSap`, S04) |
+| `Decisioni` | rilascia/respingi approvazione, rilascia/respingi fido, togli blocco fatturazione | rilascio approvazione da fuori, rilascio fido da fuori | da decidere: Vendite o eWF |
+| `Variazioni` | eventi da un punto di ripresa in poi, nella forma comune R12 | – | modulo Vendite |
 
 `Stock` espone "proteggi / libera", non "impegna" o "blocca": la strada (A o B) è una scelta dell'implementazione e della configurazione, non del modulo ordini.
 
-Collocazione: è il primo pezzo dei connettori comuni previsti dalle Regole (`eone-connector-*`), non una parte del modulo ordini. eWF userà `Decisioni` per chiudere i suoi processi su ordini e fido.
+**Collocazione (decisa, S03 e S04):** la parte comune per tipo di sistema (collegamento, autenticazione, client OData, CSRF, ETag, esiti delle scritture) sta in `platform/eone-connector-s4public`, già in uso. Le operazioni di dominio stanno nei connettori del modulo che le possiede (`<modulo>-connector-*`): `Spedizione` nel modulo carico, le altre nel modulo Vendite. eWF userà `Decisioni` per chiudere i suoi processi su ordini e fido: dove collocarla si decide quando si scrive.
 
 # 6. Spike sul tenant di test
 
@@ -114,7 +121,7 @@ Collocazione: è il primo pezzo dei connettori comuni previsti dalle Regole (`eo
 | 2 | Gruppo di verifica senza ATP: ordine e consegna con data e quantità imposte | Decisione C10 |
 | 3 | Partita nella posizione via API | Se la partita si scrive all'attribuzione o solo in consegna |
 | 4 | Ordine con condizione manuale e id del carrello in un campo di estensione | Prezzo imposto e idempotenza |
-| 5 | Consegne al carico: più ordini, destinatari diversi, più consegne per posizione | Decisione C13 |
+| 5 | Consegne al carico: più ordini, destinatari diversi, più consegne per posizione, partite e **pesi effettivi** | Decisione C13; verifiche V3–V4 del modulo carico |
 | 6 | Motivo di approvazione + `releaseApprovalRequest` / `rejectApprovalRequest`; modifica dopo l'approvazione | Approvazioni senza My Inbox |
 | 7 | `API_SLS_DOC_WITH_CREDIT_BLOCK`: rilascio, rifiuto, caso DCD bloccata | Processo eWF del fido |
 | 8 | Campi di ultima modifica su ordini, consegne, fatture | Polling delle fasi |
@@ -128,3 +135,4 @@ Collocazione: è il primo pezzo dei connettori comuni previsti dalle Regole (`eo
 | Eventi invece del polling | Gli eventi di business di SAP richiedono Event Mesh su BTP: si resta sul polling finché i volumi lo permettono? |
 | R/3 | Elenco delle RFC nostre da scrivere (stock per partita, delta per le fasi, fido, blocco approvazione). |
 | Autorizzazioni | Utente di comunicazione per scenario (0109, 0325, documenti materiale, prenotazioni, consegne): uno solo o separati per ridurre i permessi? |
+| `Decisioni` | Nel modulo Vendite o in eWF, che le usa per chiudere i processi? |

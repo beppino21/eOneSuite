@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<entry m:etag="W/&quot;'0003'&quot;" xml:base="https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_OUTBOUND_DELIVERY_SRV;v=0002/" xmlns="http://www.w3.org/2005/Atom" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata" xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices">
+    <id>https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_OUTBOUND_DELIVERY_SRV;v=0002/A_OutbDeliveryHeader('80000304')</id>
+    <title type="text">A_OutbDeliveryHeader('80000304')</title>
+    <updated>2026-12-06T17:17:11Z</updated>
+    <category term="API_OUTBOUND_DELIVERY_SRV.A_OutbDeliveryHeaderType" scheme="http://schemas.microsoft.com/ado/2007/08/dataservices/scheme"/>
+    <link href="A_OutbDeliveryHeader('80000304')" rel="edit" title="A_OutbDeliveryHeaderType"/>
+    <link href="A_OutbDeliveryHeader('80000304')/to_DeliveryDocumentItem" rel="http://schemas.microsoft.com/ado/2007/08/dataservices/related/to_DeliveryDocumentItem" type="application/atom+xml;type=feed" title="to_DeliveryDocumentItem"/>
+    <link href="A_OutbDeliveryHeader('80000304')/to_DeliveryDocumentPartner" rel="http://schemas.microsoft.com/ado/2007/08/dataservices/related/to_DeliveryDocumentPartner" type="application/atom+xml;type=feed" title="to_DeliveryDocumentPartner"/>
+    <link href="A_OutbDeliveryHeader('80000304')/to_HandlingUnitHeaderDelivery" rel="http://schemas.microsoft.com/ado/2007/08/dataservices/related/to_HandlingUnitHeaderDelivery" type="application/atom+xml;type=feed" title="to_HandlingUnitHeaderDelivery"/>
+    <link href="A_OutbDeliveryHeader('80000304')/to_DeliveryDocumentText" rel="http://schemas.microsoft.com/ado/2007/08/dataservices/related/to_DeliveryDocumentText" type="application/atom+xml;type=feed" title="to_DeliveryDocumentText"/>
+    <content type="application/xml">
+        <m:properties>
+            <d:ActualDeliveryRoute>ZI3004</d:ActualDeliveryRoute>
+            <d:Shippinglocationtimezone>CET</d:Shippinglocationtimezone>
+            <d:ActualGoodsMovementDate m:null="true"/>
+            <d:Receivinglocationtimezone>CET</d:Receivinglocationtimezone>
+            <d:ActualGoodsMovementTime>PT00H00M00S</d:ActualGoodsMovementTime>
+            <d:BillingDocumentDate>2026-12-11T00:00:00</d:BillingDocumentDate>
+            <d:BillOfLading/>
+            <d:CompleteDeliveryIsDefined>false</d:CompleteDeliveryIsDefined>
+            <d:ConfirmationTime>PT00H00M00S</d:ConfirmationTime>
+            <d:CreatedByUser>CB9980000033</d:CreatedByUser>
+            <d:CreationDate>2026-12-04T00:00:00</d:CreationDate>
+            <d:CreationTime>PT17H29M21S</d:CreationTime>
+            <d:CustomerGroup/>
+            <d:DeliveryBlockReason/>
+            <d:DeliveryDate>2026-12-08T00:00:00</d:DeliveryDate>
+            <d:DeliveryDocument>80000304</d:DeliveryDocument>
+            <d:DeliveryDocumentBySupplier/>
+            <d:DeliveryDocumentType>LF</d:DeliveryDocumentType>
+            <d:DeliveryIsInPlant>false</d:DeliveryIsInPlant>
+            <d:DeliveryPriority>00</d:DeliveryPriority>
+            <d:DeliveryTime>PT23H00M00S</d:DeliveryTime>
+            <d:DeliveryVersion>0003</d:DeliveryVersion>
+            <d:DepreciationPercentage>0.00</d:DepreciationPercentage>
+            <d:DistrStatusByDecentralizedWrhs/>
+            <d:DocumentDate>2026-12-04T00:00:00</d:DocumentDate>
+            <d:ExternalIdentificationType/>
+            <d:ExternalTransportSystem/>
+            <d:FactoryCalendarByCustomer/>
+            <d:GoodsIssueOrReceiptSlipNumber/>
+            <d:GoodsIssueTime>PT23H00M00S</d:GoodsIssueTime>
+            <d:HandlingUnitInStock/>
+            <d:HdrGeneralIncompletionStatus>C</d:HdrGeneralIncompletionStatus>
+            <d:HdrGoodsMvtIncompletionStatus>C</d:HdrGoodsMvtIncompletionStatus>
+            <d:HeaderBillgIncompletionStatus>C</d:HeaderBillgIncompletionStatus>
+            <d:HeaderBillingBlockReason/>
+            <d:HeaderDelivIncompletionStatus>C</d:HeaderDelivIncompletionStatus>
+            <d:HeaderGrossWeight>1375.000</d:HeaderGrossWeight>
+            <d:HeaderNetWeight>200.000</d:HeaderNetWeight>
+            <d:HeaderPackingIncompletionSts>C</d:HeaderPackingIncompletionSts>
+            <d:HeaderPickgIncompletionStatus>C</d:HeaderPickgIncompletionStatus>
+            <d:HeaderVolume>352.000</d:HeaderVolume>
+            <d:HeaderVolumeUnit>M3</d:HeaderVolumeUnit>
+            <d:HeaderWeightUnit>KG</d:HeaderWeightUnit>
+            <d:IncotermsClassification>DAP</d:IncotermsClassification>
+            <d:IncotermsTransferLocation>FERENTINO</d:IncotermsTransferLocation>
+            <d:IntercompanyBillingDate m:null="true"/>
+            <d:InternalFinancialDocument/>
+            <d:IsDeliveryForSingleWarehouse/>
+            <d:IsExportDelivery/>
+            <d:LastChangeDate>2026-12-04T00:00:00</d:LastChangeDate>
+            <d:LastChangedByUser>CC0000000003</d:LastChangedByUser>
+            <d:LoadingDate>2026-12-06T00:00:00</d:LoadingDate>
+            <d:LoadingPoint/>
+            <d:LoadingTime>PT23H00M00S</d:LoadingTime>
+            <d:MeansOfTransport/>
+            <d:MeansOfTransportRefMaterial/>
+            <d:MeansOfTransportType/>
+            <d:OrderCombinationIsAllowed>true</d:OrderCombinationIsAllowed>
+            <d:OrderID/>
+            <d:OverallDelivConfStatus/>
+            <d:OverallDelivReltdBillgStatus>A</d:OverallDelivReltdBillgStatus>
+            <d:OverallGoodsMovementStatus>A</d:OverallGoodsMovementStatus>
+            <d:OverallIntcoBillingStatus/>
+            <d:OverallPackingStatus/>
+            <d:OverallPickingConfStatus/>
+            <d:OverallPickingStatus>A</d:OverallPickingStatus>
+            <d:OverallProofOfDeliveryStatus/>
+            <d:OverallSDProcessStatus>A</d:OverallSDProcessStatus>
+            <d:OverallWarehouseActivityStatus/>
+            <d:OvrlItmDelivIncompletionSts>C</d:OvrlItmDelivIncompletionSts>
+            <d:OvrlItmGdsMvtIncompletionSts>C</d:OvrlItmGdsMvtIncompletionSts>
+            <d:OvrlItmGeneralIncompletionSts>C</d:OvrlItmGeneralIncompletionSts>
+            <d:OvrlItmPackingIncompletionSts>C</d:OvrlItmPackingIncompletionSts>
+            <d:OvrlItmPickingIncompletionSts>C</d:OvrlItmPickingIncompletionSts>
+            <d:PaymentGuaranteeProcedure/>
+            <d:PickedItemsLocation/>
+            <d:PickingDate>2026-12-06T00:00:00</d:PickingDate>
+            <d:PickingTime>PT23H00M00S</d:PickingTime>
+            <d:PlannedGoodsIssueDate>2026-12-06T00:00:00</d:PlannedGoodsIssueDate>
+            <d:ProofOfDeliveryDate m:null="true"/>
+            <d:ProposedDeliveryRoute>ZI3004</d:ProposedDeliveryRoute>
+            <d:ReceivingPlant/>
+            <d:RouteSchedule/>
+            <d:SalesDistrict/>
+            <d:SalesOffice/>
+            <d:SalesOrganization>VD01</d:SalesOrganization>
+            <d:SDDocumentCategory>J</d:SDDocumentCategory>
+            <d:ShipmentBlockReason/>
+            <d:ShippingCondition>06</d:ShippingCondition>
+            <d:ShippingPoint>SP01</d:ShippingPoint>
+            <d:ShippingType>01</d:ShippingType>
+            <d:ShipToParty>1000076</d:ShipToParty>
+            <d:SoldToParty>1000076</d:SoldToParty>
+            <d:SpecialProcessingCode/>
+            <d:StatisticsCurrency>EUR</d:StatisticsCurrency>
+            <d:Supplier/>
+            <d:TotalBlockStatus/>
+            <d:TotalCreditCheckStatus/>
+            <d:TotalNumberOfPackage>00000</d:TotalNumberOfPackage>
+            <d:TransactionCurrency>EUR</d:TransactionCurrency>
+            <d:TransportationGroup/>
+            <d:TransportationPlanningDate>2026-12-03T00:00:00</d:TransportationPlanningDate>
+            <d:TransportationPlanningStatus>C</d:TransportationPlanningStatus>
+            <d:TransportationPlanningTime>PT23H00M00S</d:TransportationPlanningTime>
+            <d:UnloadingPointName/>
+            <d:Warehouse/>
+            <d:WarehouseGate/>
+            <d:WarehouseStagingArea/>
+        </m:properties>
+    </content>
+</entry>
