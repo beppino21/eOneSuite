@@ -1,0 +1,196 @@
+package it.eone.carico.ui;
+
+import it.eone.carico.core.modello.PartitaBpm;
+import it.eone.carico.core.modello.RiferimentoSchedulazione;
+import it.eone.carico.core.modello.StimaCarico;
+import it.eone.carico.core.modello.TransizioneNonAmmessa;
+import it.eone.carico.core.modello.Viaggio;
+import it.eone.carico.core.porte.ConnettoreSap.FiltroSchedulazioni;
+import it.eone.carico.core.porte.ConnettoreSap.SchedulazioneAperta;
+import it.eone.carico.core.regole.CalcoloCopertura.Copertura;
+import it.eone.carico.core.regole.CalcoloCopertura.Schedulazione;
+import it.eone.carico.core.regole.EsitoCopertura;
+import it.eone.carico.core.servizi.RigaCruscotto;
+import it.eone.carico.ui.CruscottoModello.Raggruppamento;
+import it.eone.carico.ui.CruscottoModello.Voce;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CruscottoModelloTest {
+
+    /** Fonte in memoria: restituisce le righe e registra le composizioni; puo' rifiutare. */
+    static class FonteFinta implements FonteCruscotto {
+        final List<RigaCruscotto> righe = new ArrayList<>();
+        final List<List<RigaCruscotto>> composte = new ArrayList<>();
+        FiltroSchedulazioni ultimoFiltro;
+        boolean rifiuta;
+
+        @Override
+        public List<RigaCruscotto> righe(FiltroSchedulazioni filtro) {
+            ultimoFiltro = filtro;
+            return List.copyOf(righe);
+        }
+
+        @Override
+        public Viaggio componiViaggio(String societa, LocalDate dataCarico, List<RigaCruscotto> scelte) {
+            if (rifiuta) {
+                throw new TransizioneNonAmmessa("ordine 710: destinatario diverso");
+            }
+            composte.add(scelte);
+            righe.removeAll(scelte);
+            return new Viaggio(societa, dataCarico);
+        }
+    }
+
+    private static RigaCruscotto riga(String ordine, String dest, String zona, String data, String kg,
+                                      EsitoCopertura esito, Integer pallet, String lordo) {
+        SchedulazioneAperta s = new SchedulazioneAperta(new RiferimentoSchedulazione(ordine, "10", "1"), "1000076", dest,
+                "A62915", "1120 FT 662", new BigDecimal(kg), new BigDecimal(kg), "KG", LocalDate.parse(data), "OR",
+                "PL01", "SP01", null, zona, "06", "PO-" + ordine, null);
+        Copertura c = new Copertura(new Schedulazione(s.riferimento(), s.dataConsegna(), s.quantitaDaCaricare()), esito,
+                esito == EsitoCopertura.COPERTA ? Optional.of(new PartitaBpm("P-" + ordine, new BigDecimal(kg), true)) : Optional.empty(),
+                List.of(), BigDecimal.ZERO);
+        Optional<StimaCarico> stima = pallet == null ? Optional.empty()
+                : Optional.of(new StimaCarico(1, pallet, new BigDecimal(kg), Optional.of(new BigDecimal(lordo))));
+        return new RigaCruscotto(s, c, BigDecimal.ZERO, stima);
+    }
+
+    private final FonteFinta fonte = new FonteFinta();
+    private final CruscottoModello m = new CruscottoModello(fonte, "LAMP", "PL01");
+
+    {
+        fonte.righe.add(riga("700", "1000099", "ZI004", "2026-12-04", "300", EsitoCopertura.COPERTA, 1, "325"));
+        fonte.righe.add(riga("701", "1000099", "ZI004", "2026-12-10", "500", EsitoCopertura.ATTENZIONE_PIU_PARTITE, 1, "530"));
+        fonte.righe.add(riga("710", "1000076", "ZE001", "2026-12-11", "500", EsitoCopertura.SCOPERTA, null, null));
+    }
+
+    @Test
+    void iFiltriVuotiNonFiltranoELoStabilimentoPredefinitoSi() {
+        m.setCommittente("  ");
+        m.setZona(" ZI004 ");
+        m.carica();
+
+        assertEquals("PL01", fonte.ultimoFiltro.stabilimento());
+        assertNull(fonte.ultimoFiltro.committente());
+        assertEquals("ZI004", fonte.ultimoFiltro.zona());
+        assertEquals("LAMP", fonte.ultimoFiltro.societa());
+    }
+
+    @Test
+    void senzaRaggruppamentoLeVociSonoLeRighe() {
+        m.carica();
+        List<Voce> v = m.voci();
+        assertEquals(3, v.size());
+        assertTrue(v.stream().noneMatch(Voce::isGruppo));
+    }
+
+    @Test
+    void perZonaOgniGruppoPrecedeLeSueRighe() {
+        m.carica();
+        m.setRaggruppamento(Raggruppamento.ZONA);
+        List<Voce> v = m.voci();
+
+        assertEquals(5, v.size());
+        assertTrue(v.get(0).isGruppo());
+        assertEquals("Zona ZI004", v.get(0).gruppo().chiave());
+        assertEquals("700", v.get(1).riga().schedulazione().riferimento().ordine());
+        assertTrue(v.get(3).isGruppo());
+    }
+
+    @Test
+    void ilBottoneDelGruppoSelezionaETogliTutteLeSueRighe() {
+        m.carica();
+        m.setRaggruppamento(Raggruppamento.ZONA);
+        var gruppo = m.voci().get(0).gruppo();
+
+        m.cambiaSelezioneGruppo(gruppo);
+        assertEquals(2, m.selezionate().size());
+        assertTrue(m.isGruppoSelezionato(gruppo));
+
+        m.cambiaSelezioneGruppo(gruppo);
+        assertTrue(m.selezionate().isEmpty());
+    }
+
+    @Test
+    void ilRiepilogoSommaQuantitaPalletELordoSeLeStimeCiSonoTutte() {
+        m.carica();
+        m.righe().subList(0, 2).forEach(r -> m.seleziona(r, true));
+
+        var r = m.riepilogo();
+        assertEquals(2, r.righe());
+        assertEquals(0, new BigDecimal("800").compareTo(r.kg()));
+        assertEquals(2, r.pallet());
+        assertEquals(0, new BigDecimal("855").compareTo(r.lordoStimatoKg().orElseThrow()));
+        assertEquals(1, r.nonCoperte());
+
+        m.seleziona(m.righe().get(2), true);
+        assertTrue(m.riepilogo().lordoStimatoKg().isEmpty(), "una riga senza stima: il lordo totale non si mostra");
+    }
+
+    @Test
+    void unBpmPrevistoPerCommittenteEDestinatario() {
+        m.carica();
+        m.righe().forEach(r -> m.seleziona(r, true));
+
+        var bpm = m.bpmPrevisti();
+        assertEquals(2, bpm.size());
+        assertEquals("1000099", bpm.get(0).destinatario());
+        assertEquals(2, bpm.get(0).righe());
+        assertEquals(0, new BigDecimal("800").compareTo(bpm.get(0).kg()));
+    }
+
+    @Test
+    void componiPassaLeRigheSelezionateESvuotaLaSelezione() {
+        m.carica();
+        m.seleziona(m.righe().get(0), true);
+        m.seleziona(m.righe().get(1), true);
+
+        m.componi(LocalDate.parse("2026-12-12"));
+
+        assertEquals(1, fonte.composte.size());
+        assertEquals(2, fonte.composte.get(0).size());
+        assertTrue(m.selezionate().isEmpty());
+        assertEquals(1, m.righe().size(), "dopo la composizione il cruscotto si rilegge");
+    }
+
+    @Test
+    void seIlNucleoRifiutaLaSelezioneResta() {
+        m.carica();
+        m.righe().forEach(r -> m.seleziona(r, true));
+        fonte.rifiuta = true;
+
+        assertThrows(TransizioneNonAmmessa.class, () -> m.componi(LocalDate.parse("2026-12-12")));
+        assertEquals(3, m.selezionate().size());
+    }
+
+    @Test
+    void ricaricandoLaSelezioneRestaSoloSulleRigheAncoraPresenti() {
+        m.carica();
+        m.righe().forEach(r -> m.seleziona(r, true));
+        fonte.righe.remove(0);
+
+        m.carica();
+
+        assertEquals(2, m.selezionate().size());
+        assertFalse(m.selezionate().stream().anyMatch(r -> r.schedulazione().riferimento().ordine().equals("700")));
+    }
+
+    @Test
+    void formati() {
+        assertEquals("1.300", Formati.kg(new BigDecimal("1300.4")));
+        assertEquals("04/12/2026", Formati.data(LocalDate.parse("2026-12-04")));
+        assertEquals("Piu' partite", Formati.copertura(EsitoCopertura.ATTENZIONE_PIU_PARTITE));
+        assertEquals("", Formati.kg((BigDecimal) null));
+    }
+}

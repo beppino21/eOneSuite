@@ -64,6 +64,11 @@ class PreparazioneCaricoServiceTest {
         }
 
         @Override
+        public boolean elimina(String societa, long idViaggio) {
+            return dati.remove(idViaggio) != null;
+        }
+
+        @Override
         public List<Impegno> impegniAperti(String societa) {
             List<Impegno> out = new ArrayList<>();
             for (Viaggio v : dati.values()) {

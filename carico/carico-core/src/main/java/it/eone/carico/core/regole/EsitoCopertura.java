@@ -11,6 +11,11 @@ public enum EsitoCopertura {
      * Nessuna proposta automatica: l'operatore valuta (o si adattano le schedulazioni).
      */
     ATTENZIONE_PIU_PARTITE,
-    /** Lo stock E disponibile non basta: schedulazione scoperta (in tutto o in parte). */
+    /**
+     * C'e' stock E per la posizione ma non basta: schedulazione coperta in parte.
+     * Nessuna proposta: si aspetta un versamento o si adatta la quantita' (7/12, ordine 638: 190 kg su 200).
+     */
+    PARZIALE,
+    /** Nessuno stock E disponibile per la posizione. */
     SCOPERTA
 }

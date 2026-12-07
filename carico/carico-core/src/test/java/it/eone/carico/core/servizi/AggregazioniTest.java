@@ -19,9 +19,14 @@ class AggregazioniTest {
 
     private static RigaCruscotto riga(String ordine, String dest, String data, String qta, String itinerario,
                                       EsitoCopertura esito) {
+        return riga(ordine, dest, data, qta, itinerario, null, esito);
+    }
+
+    private static RigaCruscotto riga(String ordine, String dest, String data, String qta, String itinerario,
+                                      String zona, EsitoCopertura esito) {
         SchedulazioneAperta s = new SchedulazioneAperta(new RiferimentoSchedulazione(ordine, "10", "1"), "1000076", dest,
                 "A62915", "", new BigDecimal(qta), new BigDecimal(qta), "KG", LocalDate.parse(data), "ZOC",
-                "PL01", "SP01", itinerario, null, "06", null, null);
+                "PL01", "SP01", itinerario, zona, "06", null, null);
         Copertura c = new Copertura(new Schedulazione(s.riferimento(), s.dataConsegna(), s.quantitaDaCaricare()),
                 esito, Optional.empty(), List.of(), BigDecimal.ZERO);
         return new RigaCruscotto(s, c, BigDecimal.ZERO, Optional.empty());
@@ -49,7 +54,7 @@ class AggregazioniTest {
         List<Gruppo> g = Aggregazioni.perDestinatarioEData(righe);
 
         assertEquals(3, g.size());
-        assertEquals("Destinatario A del 2026-12-10", g.get(0).chiave());
+        assertEquals("Destinatario A del 10/12/2026", g.get(0).chiave());
     }
 
     @Test
@@ -60,5 +65,23 @@ class AggregazioniTest {
         assertEquals(1, g.stream().filter(x -> x.chiave().equals("Itinerario (non indicato)")).count());
         assertEquals(new BigDecimal("1300"), g.stream().filter(x -> x.chiave().equals("Itinerario ZE3"))
                 .findFirst().orElseThrow().quantitaTotale());
+    }
+
+    @Test
+    void perZonaEDataUnGruppoPerGiornoInOgniZonaAnchePerDestinatariDiversi() {
+        List<RigaCruscotto> r = List.of(
+                riga("1", "A", "2026-12-10", "500", null, "ZI004", EsitoCopertura.COPERTA),
+                riga("2", "B", "2026-12-10", "300", null, "ZI004", EsitoCopertura.PARZIALE),
+                riga("3", "A", "2026-12-11", "200", null, "ZI004", EsitoCopertura.COPERTA),
+                riga("4", "C", "2026-12-10", "100", null, "ZI008", EsitoCopertura.COPERTA));
+
+        List<Gruppo> g = Aggregazioni.perZonaEData(r);
+
+        assertEquals(3, g.size());
+        assertEquals("Zona ZI004 del 10/12/2026", g.get(0).chiave());
+        assertEquals(new BigDecimal("800"), g.get(0).quantitaTotale(), "destinatari A e B nello stesso camion");
+        assertEquals(1, g.get(0).righeNonCoperte());
+        assertEquals("Zona ZI008 del 10/12/2026", g.get(1).chiave());
+        assertEquals("Zona ZI004 del 11/12/2026", g.get(2).chiave());
     }
 }

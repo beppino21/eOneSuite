@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="cr_0" beanbinding="#{d.CruscottoUI}" />
+<t:rowtitlebar id="cr_1" text="Cruscotto di approntamento" />
+
+<!-- Filtri: leggono da SAP con "Cerca" -->
+<t:rowheader id="cr_2" coldistance="6" >
+<t:button id="cr_2m" actionListener="#{d.CruscottoUI.onMenu}" text="« Menu" width="80" />
+<t:coldistance id="cr_2md" width="12" />
+<t:field id="cr_2st" labeltext="Stabilimento" text="#{d.CruscottoUI.filtri.stabilimento}" width="60" />
+<t:field id="cr_2ps" labeltext="Punto sped." text="#{d.CruscottoUI.filtri.puntoSpedizione}" width="60" />
+<t:calendarfield id="cr_2da" format="date" formatmask="dd/MM/yyyy" labeltext="Consegna dal" timezone="LOCAL" value="#{d.CruscottoUI.filtri.dataDa}" width="110" />
+<t:calendarfield id="cr_2a" format="date" formatmask="dd/MM/yyyy" labeltext="al" timezone="LOCAL" value="#{d.CruscottoUI.filtri.dataA}" width="110" />
+<t:field id="cr_2cl" labeltext="Cliente" text="#{d.CruscottoUI.filtri.committente}" width="80" />
+<t:field id="cr_2de" labeltext="Destinatario" text="#{d.CruscottoUI.filtri.destinatario}" width="80" />
+<t:field id="cr_2zo" labeltext="Zona" text="#{d.CruscottoUI.filtri.zona}" width="70" />
+<t:button id="cr_2c" actionListener="#{d.CruscottoUI.onCerca}" text="Cerca" width="70" />
+<t:coldistance id="cr_2e" width="100%" />
+</t:rowheader>
+<t:rowdistance id="cr_3" height="8" />
+
+<t:rowbodypane id="cr_4" >
+<!-- Raggruppamenti e azione -->
+<t:row id="cr_5" coldistance="6" >
+<t:label id="cr_5l" text="Raggruppa:" />
+<t:button id="cr_5n" actionListener="#{d.CruscottoUI.onNessuno}" background="#{d.CruscottoUI.nessunoBg}" text="Nessuno" width="80" />
+<t:button id="cr_5d" actionListener="#{d.CruscottoUI.onPerDestinatario}" background="#{d.CruscottoUI.perDestinatarioBg}" text="Destinatario" width="100" />
+<t:button id="cr_5dd" actionListener="#{d.CruscottoUI.onPerDestinatarioEData}" background="#{d.CruscottoUI.perDestinatarioEDataBg}" text="Destinatario e data" width="140" />
+<t:button id="cr_5z" actionListener="#{d.CruscottoUI.onPerZona}" background="#{d.CruscottoUI.perZonaBg}" text="Zona" width="70" />
+<t:button id="cr_5zd" actionListener="#{d.CruscottoUI.onPerZonaEData}" background="#{d.CruscottoUI.perZonaEDataBg}" text="Zona e data" width="110" />
+<t:coldistance id="cr_5c" width="100%" />
+<t:label id="cr_5r" text="#{d.CruscottoUI.riepilogo}" />
+<t:coldistance id="cr_5c2" width="12" />
+<t:link id="cr_5x" actionListener="#{d.CruscottoUI.onDeselezionaTutto}" text="Togli selezione" />
+<t:coldistance id="cr_5c3" width="12" />
+<t:button id="cr_5k" actionListener="#{d.CruscottoUI.onComponi}" font="weight:bold" text="Componi Viaggio" width="140" />
+</t:row>
+<t:rowdistance id="cr_6" height="6" />
+<t:row id="cr_7" >
+<t:label id="cr_7l" font="weight:bold" text="#{d.CruscottoUI.stato}" />
+<t:coldistance id="cr_7c" width="100%" />
+<t:link id="cr_7x" actionListener="#{d.CruscottoUI.griglia.onOpenGridExportFunctions}" text="Export" />
+</t:row>
+<t:rowdistance id="cr_8" height="6" />
+
+<!-- Griglia: righe di gruppo (grassetto) e schedulazioni -->
+<t:row id="cr_9" >
+<t:fixgrid id="cr_g" avoidrowstretching="true" height="100%" objectbinding="#{d.CruscottoUI.griglia}" sbvisibleamount="25" width="100%" >
+<t:gridcol id="cr_c0" text="" width="30" >
+<t:checkbox id="cr_c0k" actionListener=".{onSelezione}" flush="true" selected=".{selezionata}" />
+</t:gridcol>
+<t:gridcol id="cr_c1" sortreference=".{consegnaOrdinamento}" text="Consegna" width="200" >
+<t:label id="cr_c1l" background=".{sfondo}" font=".{carattere}" text=".{consegna}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c2" text="Ordine/pos/sched" width="120" >
+<t:label id="cr_c2l" background=".{sfondo}" text=".{ordine}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c3" text="Ordine cliente" width="110" >
+<t:label id="cr_c3l" background=".{sfondo}" text=".{ordineCliente}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c4" text="Destinatario" width="90" >
+<t:label id="cr_c4l" background=".{sfondo}" text=".{destinatario}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c5" text="Zona" width="60" >
+<t:label id="cr_c5l" background=".{sfondo}" text=".{zona}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c6" text="Materiale" width="90" >
+<t:label id="cr_c6l" background=".{sfondo}" text=".{materiale}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c7" text="Descrizione" width="180" >
+<t:label id="cr_c7l" background=".{sfondo}" text=".{descrizione}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c8" align="right" text="Kg" width="80" >
+<t:label id="cr_c8l" align="right" background=".{sfondo}" font=".{carattere}" text=".{kg}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c9" align="right" text="Pallet" width="55" >
+<t:label id="cr_c9l" align="right" background=".{sfondo}" font=".{carattere}" text=".{pallet}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c10" align="right" text="Lordo stimato" width="95" >
+<t:label id="cr_c10l" align="right" background=".{sfondo}" font=".{carattere}" text=".{lordoStimato}" tooltip=".{imballoMancante}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c11" align="right" text="Lordo SAP" width="85" >
+<t:label id="cr_c11l" align="right" background=".{sfondo}" text=".{lordoSap}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c12" text="Copertura" width="130" >
+<t:label id="cr_c12l" align="center" background=".{coloreCopertura}" font=".{carattere}" text=".{copertura}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c13" text="Partita" width="90" >
+<t:label id="cr_c13l" background=".{sfondo}" text=".{partita}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c14" align="right" text="Stock libero" width="90" >
+<t:label id="cr_c14l" align="right" background=".{sfondo}" text=".{stockLibero}" width="100%" />
+</t:gridcol>
+</t:fixgrid>
+</t:row>
+</t:rowbodypane>
+
+</t:layoutdefinition>

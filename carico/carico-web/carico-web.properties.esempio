@@ -1,0 +1,31 @@
+# Carico - webapp STANDARD: configurazione NON segreta.
+# Copiare in C:\eone\carico\carico-web.properties (Linux: /opt/eone/carico/carico-web.properties),
+# come per eWF (C:\eone\ewf\config.properties). Altro percorso: -Dcarico.web.config=... in setenv.
+#
+# I segreti stanno SOLO in variabili d'ambiente del Tomcat (setenv.bat), mai qui (R16):
+#   CARICO_WEB_DB_PASSWORD         password di carico_app
+#   CARICO_WEB_OIDC_CLIENT_SECRET  segreto del client Keycloak (solo se oidc.issuer e' impostato)
+#   EONE_S4_<sap.sistema>_URL (es. EONE_S4_S4DEV_URL) / _USER / _PASSWD   collegamento al tenant S/4 di TEST (connettore comune)
+# Se nel file compare una chiave segreta l'avvio si ferma.
+
+# --- dati di prova sul tenant di test ---
+societa=1000
+stabilimento=1000
+sap.sistema=S4DEV
+
+# --- PostgreSQL (schema carico_core: script in carico-core/src/main/resources/db/postgres) ---
+db.url=jdbc:postgresql://localhost:5432/eone
+db.utente=carico_app
+db.pool=5
+
+# --- Accesso: uno dei due ---
+# 1) Login tramite Keycloak (come eWF). Nel client Keycloak aggiungere ai "Valid redirect URIs":
+#      http://localhost:8080/carico-web/oidc/callback   (porta del proprio Tomcat)
+#    e ai "Valid post logout redirect URIs":  http://localhost:8080/carico-web/*
+# oidc.issuer=http://localhost:8080/realms/eone
+# oidc.client=carico-web
+# app.baseUrl=            (facoltativo: indirizzo pubblico senza / finale; vuoto = dalla richiesta)
+#
+# 2) SOLO SVILUPPO sul proprio PC: si entra senza login con questo nome utente.
+#    Ignorato se e' impostato oidc.issuer.
+accesso.sviluppo=sviluppo

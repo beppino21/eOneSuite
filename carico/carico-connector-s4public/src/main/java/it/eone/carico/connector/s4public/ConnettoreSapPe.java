@@ -221,9 +221,11 @@ public class ConnettoreSapPe implements ConnettoreSap {
 
     @Override
     public List<StockPartita> stockSuOrdine(String ordine, String posizione) {
+        // Niente filtro sullo stabilimento configurato: lo stock E appartiene alla posizione d'ordine, che ha gia'
+        // il suo stabilimento. Con il filtro, uno stabilimento configurato diverso (es. la societa' al posto della
+        // divisione) rendeva "scoperte" righe che non lo erano (7/12, ordine 637).
         String filtro = "InventorySpecialStockType eq 'E' and SDDocument eq " + lit(ordine)
-                + " and SDDocumentItem eq " + lit(posizione)
-                + (stabilimento == null ? "" : " and Plant eq " + lit(stabilimento));
+                + " and SDDocumentItem eq " + lit(posizione);
         RiferimentoSchedulazione rif = new RiferimentoSchedulazione(ordine, posizione, "0");
         List<StockPartita> out = new ArrayList<>();
         for (Map<String, Object> n : s4.getCollection(STOCK + "A_MatlStkInAcctMod?$format=json&$filter=" + enc(filtro))) {

@@ -249,6 +249,20 @@ class JdbcViaggioRepositoryPostgresTest {
     }
 
     @Test
+    void eliminaCancellaIlViaggioConTuttoIlContenuto() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio v = viaggioCompleto();
+        repo.salva(v);
+        long id = v.id().get();
+
+        assertTrue(repo.elimina(societa, id));
+
+        assertTrue(repo.trova(societa, id).isEmpty());
+        assertTrue(repo.impegniAperti(societa).isEmpty(), "le righe tornano libere per il cruscotto");
+        assertFalse(repo.elimina(societa, id), "una seconda volta non c'e' piu' niente");
+    }
+
+    @Test
     void salvataggioFallitoNonLasciaIdESiPuoRipetere() {
         JdbcViaggioRepository repo = repository();
         Viaggio v = viaggioCompleto();

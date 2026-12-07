@@ -36,7 +36,7 @@ class ConnettoreSapPeTest {
         assertEquals(new BigDecimal("2000.000"), stock.get(0).quantita());
         String url = t.received().get(0).url();
         assertTrue(url.contains("SDDocument%20eq%20%27625%27"), url);
-        assertTrue(url.contains("Plant%20eq%20%271000%27"), url);
+        assertTrue(!url.contains("Plant"), "lo stock E si cerca per posizione d'ordine, non per stabilimento: " + url);
     }
 
     @Test

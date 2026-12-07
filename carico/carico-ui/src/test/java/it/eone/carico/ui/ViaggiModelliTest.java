@@ -1,0 +1,162 @@
+package it.eone.carico.ui;
+
+import it.eone.carico.core.modello.Bpm;
+import it.eone.carico.core.modello.RiferimentoSchedulazione;
+import it.eone.carico.core.modello.RigaBpm;
+import it.eone.carico.core.modello.StatoCarico;
+import it.eone.carico.core.modello.TransizioneNonAmmessa;
+import it.eone.carico.core.modello.Viaggio;
+import it.eone.carico.core.modello.EsitoImballo;
+import it.eone.carico.core.modello.Imballo;
+import it.eone.carico.core.persistenza.ViaggioRepository;
+import it.eone.carico.core.porte.ConnettoreSap;
+import it.eone.carico.core.porte.RegoleCompatibilita;
+import it.eone.carico.core.regole.CalcoloStima;
+import it.eone.carico.core.servizi.GestioneViaggiService;
+import it.eone.carico.core.servizi.PreparazioneCaricoService;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Lista e dettaglio dei Viaggi senza CaptainCasa, con un nucleo vero su dati in memoria. */
+class ViaggiModelliTest {
+
+    static class Repo implements ViaggioRepository {
+        final Map<Long, Viaggio> dati = new HashMap<>();
+        final AtomicLong seq = new AtomicLong(100);
+        final AtomicLong seqBpm = new AtomicLong(1);
+
+        @Override public void salva(Viaggio v) {
+            if (v.id().isEmpty()) v.assegnaId(seq.incrementAndGet());
+            for (Bpm b : v.bpm()) {
+                if (b.id().isEmpty()) b.assegnaId(seqBpm.getAndIncrement());
+                b.assegnaViaggio(v.id().get());
+            }
+            dati.put(v.id().get(), v);
+        }
+        @Override public Optional<Viaggio> trova(String societa, long id) { return Optional.ofNullable(dati.get(id)); }
+        @Override public List<Viaggio> perStato(String societa, StatoCarico s) {
+            return dati.values().stream().filter(v -> v.stato() == s).toList();
+        }
+        @Override public boolean elimina(String societa, long id) { return dati.remove(id) != null; }
+        @Override public List<Impegno> impegniAperti(String societa) {
+            List<Impegno> out = new ArrayList<>();
+            dati.values().forEach(v -> v.bpm().forEach(b -> b.righe().forEach(r -> r.partite().forEach(p ->
+                    out.add(new Impegno(v.id().get(), r.schedulazione(), p.partita(), p.quantita()))))));
+            return out;
+        }
+    }
+
+    static class Sap implements ConnettoreSap {
+        final List<StockPartita> stock = new ArrayList<>();
+        @Override public List<SchedulazioneAperta> schedulazioniAperte(FiltroSchedulazioni f) { return List.of(); }
+        @Override public List<StockPartita> stockSuOrdine(String o, String p) {
+            return stock.stream().filter(s -> s.riferimento().ordine().equals(o)).toList();
+        }
+        @Override public BigDecimal stockLibero(String m, String s) { return BigDecimal.ZERO; }
+        @Override public void spostaDataSchedulazione(RiferimentoSchedulazione r, LocalDate d) { }
+        @Override public String creaConsegna(List<RigaConsegna> righe) { return "80000001"; }
+        @Override public void registraUscitaMerci(String c) { }
+    }
+
+    static final RegoleCompatibilita NESSUNA = new RegoleCompatibilita() {
+        @Override public List<String> verificaRigaNelBpm(Bpm b, ConnettoreSap.SchedulazioneAperta s) { return List.of(); }
+        @Override public List<String> verificaBpmNelViaggio(Viaggio v, Bpm b) { return List.of(); }
+    };
+
+    private final Repo repo = new Repo();
+    private final Sap sap = new Sap();
+    private final PreparazioneCaricoService prep = new PreparazioneCaricoService(repo, sap,
+            (soc, cli, mat) -> new EsitoImballo.Risolto(new Imballo("SAC25", new BigDecimal("25"), 40, "EPAL",
+                    new BigDecimal("0.15"), new BigDecimal("22")), EsitoImballo.Origine.GENERALE),
+            NESSUNA, new CalcoloStima());
+    private final GestioneViaggiService gestione = new GestioneViaggiService(repo, prep);
+
+    private Viaggio viaggio(String ordine, String kg) {
+        Viaggio v = prep.nuovoViaggio("LAMP", LocalDate.of(2026, 12, 10), "1000076", "1000076");
+        prep.aggiungiSchedulazione(v, v.bpm().get(0), new ConnettoreSap.SchedulazioneAperta(
+                new RiferimentoSchedulazione(ordine, "10", "1"), "1000076", "1000076", "A62915", "1120 FT 662",
+                new BigDecimal(kg), new BigDecimal(kg), "KG", LocalDate.of(2026, 12, 10), "OR", "PL01", "SP01",
+                null, "ZI004", "06", null, null));
+        repo.salva(v);
+        return v;
+    }
+
+    @Test
+    void laListaSegnalaRigheScoperteEMezzoMancante() {
+        viaggio("637", "200");
+        ViaggiModello m = new ViaggiModello(gestione, "LAMP");
+        m.carica();
+
+        assertEquals(1, m.righe().size());
+        ViaggiModello.Sintesi s = m.righe().get(0);
+        assertEquals(0, s.righeCoperte());
+        assertTrue(s.avvisi().contains("1 righe non coperte"));
+        assertTrue(s.avvisi().contains("mezzo non indicato"));
+        assertTrue(s.saturazionePerc().isEmpty());
+    }
+
+    @Test
+    void ilDettaglioRileggeLoStockEMostraLaCoperturaDelBpm() {
+        Viaggio v = viaggio("637", "200");
+        sap.stock.add(new ConnettoreSap.StockPartita(new RiferimentoSchedulazione("637", "10", "0"), "A62915",
+                "TEST004", new BigDecimal("300"), "KG"));
+        ViaggioModello m = new ViaggioModello(gestione, "LAMP", v.id().get());
+        m.carica(true);
+
+        Bpm b = m.viaggio().bpm().get(0);
+        assertEquals("Completo", m.coperturaBpm(b));
+        RigaBpm r = b.righe().get(0);
+        assertEquals("TEST004", r.partite().get(0).partita());
+        assertEquals(2, m.voci().size(), "una voce per il BPM, una per la riga");
+    }
+
+    @Test
+    void laTestataAccettaINumeriScrittiAllItaliana() {
+        Viaggio v = viaggio("637", "200");
+        ViaggioModello m = new ViaggioModello(gestione, "LAMP", v.id().get());
+        m.carica(false);
+        m.setMezzo("BILICO");
+        m.setPortataKg("28.000");
+        m.setPostiPallet("33");
+        m.setVgmKg("14.500,5");
+        m.setSigilli("S1; S2 ,");
+        m.salvaTestata();
+
+        assertEquals(0, new BigDecimal("28000").compareTo(m.viaggio().mezzo().orElseThrow().portataKg()));
+        assertEquals(0, new BigDecimal("14500.5").compareTo(m.viaggio().datiCamion().pesoVgmKg()));
+        assertEquals(List.of("S1", "S2"), m.viaggio().datiCamion().sigilli());
+        assertEquals("28000", m.getPortataKg());
+
+        m.setPortataKg("ventotto");
+        assertThrows(TransizioneNonAmmessa.class, m::salvaTestata);
+        m.setPortataKg("");
+        assertThrows(TransizioneNonAmmessa.class, m::salvaTestata, "mezzo senza portata");
+    }
+
+    @Test
+    void lAnnullamentoChiedeConfermaAlPrimoClic() {
+        Viaggio v = viaggio("637", "200");
+        ViaggioModello m = new ViaggioModello(gestione, "LAMP", v.id().get());
+        m.carica(false);
+
+        assertFalse(m.annulla());
+        assertTrue(m.isConfermaAnnullamento());
+        assertTrue(repo.trova("LAMP", v.id().get()).isPresent());
+
+        assertTrue(m.annulla());
+        assertTrue(repo.trova("LAMP", v.id().get()).isEmpty());
+    }
+}

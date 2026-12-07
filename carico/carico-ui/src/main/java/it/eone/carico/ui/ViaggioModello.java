@@ -1,0 +1,250 @@
+package it.eone.carico.ui;
+
+import it.eone.carico.core.modello.Bpm;
+import it.eone.carico.core.modello.DatiCamion;
+import it.eone.carico.core.modello.Mezzo;
+import it.eone.carico.core.modello.RiferimentoSchedulazione;
+import it.eone.carico.core.modello.RigaBpm;
+import it.eone.carico.core.modello.StatoCarico;
+import it.eone.carico.core.modello.StatoComposizione;
+import it.eone.carico.core.modello.StatoPreparazione;
+import it.eone.carico.core.modello.TransizioneNonAmmessa;
+import it.eone.carico.core.modello.Viaggio;
+import it.eone.carico.core.regole.EsitoCopertura;
+import it.eone.carico.core.servizi.GestioneViaggiService;
+import it.eone.carico.core.servizi.GestioneViaggiService.Testata;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Logica del dettaglio di un Viaggio, senza CaptainCasa: testata del trasporto come testi modificabili,
+ * BPM e righe in un'unica lista (come i gruppi del cruscotto), azioni con i controlli di stato del nucleo.
+ */
+public class ViaggioModello implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    /** Una voce della lista: testata di un BPM, oppure una sua riga. */
+    public record Voce(Bpm bpm, RigaBpm riga) implements Serializable {
+        public boolean isBpm() { return riga == null; }
+    }
+
+    private transient GestioneViaggiService servizio;
+    private final String societa;
+    private final long idViaggio;
+    private Viaggio viaggio;
+    private Map<RiferimentoSchedulazione, EsitoCopertura> esiti = new HashMap<>();
+    private boolean confermaAnnullamento;
+
+    // testata in modifica (testi come li scrive l'operatore)
+    private LocalDate dataCarico;
+    private String vettore, vettore2, mezzo, portataKg, postiPallet, targa, targaRimorchio, container, sigilli, vgmKg;
+
+    public ViaggioModello(GestioneViaggiService servizio, String societa, long idViaggio) {
+        this.servizio = servizio;
+        this.societa = societa;
+        this.idViaggio = idViaggio;
+    }
+
+    private GestioneViaggiService servizio() {
+        if (servizio == null) {
+            servizio = CaricoUi.get().viaggi();
+        }
+        return servizio;
+    }
+
+    /** Rilegge il Viaggio; con {@code daStock} rilegge anche lo stock E e riapplica la copertura. */
+    public void carica(boolean daStock) {
+        viaggio = servizio().dettaglio(societa, idViaggio);
+        if (daStock) {
+            esiti = new HashMap<>(servizio().aggiornaDaStock(viaggio));
+        }
+        copiaTestata();
+        confermaAnnullamento = false;
+    }
+
+    private void copiaTestata() {
+        dataCarico = viaggio.dataCarico().orElse(null);
+        vettore = viaggio.vettore().orElse("");
+        vettore2 = viaggio.vettore2().orElse("");
+        Optional<Mezzo> m = viaggio.mezzo();
+        mezzo = m.map(Mezzo::codice).orElse("");
+        portataKg = m.map(x -> x.portataKg().stripTrailingZeros().toPlainString()).orElse("");
+        postiPallet = m.map(x -> String.valueOf(x.postiPallet())).orElse("");
+        DatiCamion d = viaggio.datiCamion();
+        targa = testo(d.targa());
+        targaRimorchio = testo(d.targaRimorchio());
+        container = testo(d.container());
+        sigilli = String.join(", ", d.sigilli());
+        vgmKg = d.pesoVgmKg() == null ? "" : d.pesoVgmKg().stripTrailingZeros().toPlainString();
+    }
+
+    /** Salva la testata; i numeri si controllano qui, gli stati nel nucleo. */
+    public void salvaTestata() {
+        Mezzo m = null;
+        if (!vuoto(mezzo)) {
+            BigDecimal portata = numero(portataKg, "Portata");
+            if (portata == null) {
+                throw new TransizioneNonAmmessa("Con il mezzo serve la portata in kg");
+            }
+            BigDecimal posti = numero(postiPallet, "Posti pallet");
+            m = new Mezzo(mezzo.trim(), portata, posti == null ? 0 : posti.intValue());
+        }
+        List<String> s = vuoto(sigilli) ? List.of()
+                : Arrays.stream(sigilli.split("[,;]")).map(String::trim).filter(x -> !x.isEmpty()).toList();
+        DatiCamion d = new DatiCamion(nulla(targa), nulla(targaRimorchio), nulla(container), s, numero(vgmKg, "Peso VGM"));
+        viaggio = servizio().aggiornaTestata(societa, idViaggio, new Testata(dataCarico, vettore, vettore2, m, d));
+        copiaTestata();
+    }
+
+    // ------------------------------------------------------------------ lista BPM e righe
+
+    public List<Voce> voci() {
+        List<Voce> out = new ArrayList<>();
+        for (Bpm b : viaggio.bpm()) {
+            out.add(new Voce(b, null));
+            b.righe().forEach(r -> out.add(new Voce(b, r)));
+        }
+        return out;
+    }
+
+    /** Esito di copertura della riga, se lo stock e' stato riletto; altrimenti dalle partite proposte. */
+    public EsitoCopertura esito(RigaBpm r) {
+        EsitoCopertura e = esiti.get(r.schedulazione());
+        if (e != null) {
+            return e;
+        }
+        return GestioneViaggiService.coperta(r) ? EsitoCopertura.COPERTA : EsitoCopertura.SCOPERTA;
+    }
+
+    /** Copertura del BPM a tre livelli: tutte le righe coperte, nessuna, oppure in parte. */
+    public String coperturaBpm(Bpm b) {
+        long coperte = b.righe().stream().filter(GestioneViaggiService::coperta).count();
+        if (coperte == 0) return "Scoperto";
+        return coperte == b.righe().size() ? "Completo" : "Parziale " + coperte + "/" + b.righe().size();
+    }
+
+    // ------------------------------------------------------------------ azioni
+
+    public void togliRiga(Bpm b, RigaBpm r) {
+        viaggio = servizio().togliRiga(societa, idViaggio, id(b), r.riga());
+    }
+
+    public void conferma(Bpm b) {
+        viaggio = servizio().impostaComposizione(societa, idViaggio, id(b), StatoComposizione.C);
+    }
+
+    public void riapriComposizione(Bpm b) {
+        viaggio = servizio().impostaComposizione(societa, idViaggio, id(b), StatoComposizione.B);
+    }
+
+    public void avviaPreparazione(Bpm b) {
+        viaggio = servizio().avviaPreparazione(societa, idViaggio, id(b));
+    }
+
+    public void prelievoEffettuato(Bpm b) {
+        viaggio = servizio().prelievoEffettuato(societa, idViaggio, id(b));
+    }
+
+    public void retrocedi(Bpm b) {
+        viaggio = servizio().retrocedi(societa, idViaggio, id(b));
+    }
+
+    public void rendiDisponibile() {
+        viaggio = servizio().rendiDisponibile(societa, idViaggio);
+    }
+
+    public void riapri() {
+        viaggio = servizio().riapri(societa, idViaggio);
+    }
+
+    /** Primo clic: chiede conferma; secondo clic: annulla. true = Viaggio annullato. */
+    public boolean annulla() {
+        if (!confermaAnnullamento) {
+            confermaAnnullamento = true;
+            return false;
+        }
+        servizio().annulla(societa, idViaggio);
+        return true;
+    }
+
+    public void lasciaStareAnnullamento() { confermaAnnullamento = false; }
+
+    // ------------------------------------------------------------------ cosa si puo' fare adesso
+
+    public boolean isInComposizione() { return viaggio.stato() == StatoCarico.IN_COMPOSIZIONE; }
+    public boolean isTestataModificabile() { return viaggio.stato() != StatoCarico.CHIUSO && viaggio.stato() != StatoCarico.SPEDITO; }
+    public boolean isDisponibile() { return viaggio.stato() == StatoCarico.DISPONIBILE; }
+    public boolean isConfermaAnnullamento() { return confermaAnnullamento; }
+
+    public static boolean righeModificabili(Bpm b) {
+        return b.statoComposizione() != StatoComposizione.C
+                && b.statoPreparazione().codice() < StatoPreparazione.DA_PREPARARE.codice();
+    }
+
+    // ------------------------------------------------------------------ dati
+
+    public Viaggio viaggio() { return viaggio; }
+    public long idViaggio() { return idViaggio; }
+
+    public LocalDate getDataCarico() { return dataCarico; }
+    public void setDataCarico(LocalDate v) { dataCarico = v; }
+    public String getVettore() { return vettore; }
+    public void setVettore(String v) { vettore = v; }
+    public String getVettore2() { return vettore2; }
+    public void setVettore2(String v) { vettore2 = v; }
+    public String getMezzo() { return mezzo; }
+    public void setMezzo(String v) { mezzo = v; }
+    public String getPortataKg() { return portataKg; }
+    public void setPortataKg(String v) { portataKg = v; }
+    public String getPostiPallet() { return postiPallet; }
+    public void setPostiPallet(String v) { postiPallet = v; }
+    public String getTarga() { return targa; }
+    public void setTarga(String v) { targa = v; }
+    public String getTargaRimorchio() { return targaRimorchio; }
+    public void setTargaRimorchio(String v) { targaRimorchio = v; }
+    public String getContainer() { return container; }
+    public void setContainer(String v) { container = v; }
+    public String getSigilli() { return sigilli; }
+    public void setSigilli(String v) { sigilli = v; }
+    public String getVgmKg() { return vgmKg; }
+    public void setVgmKg(String v) { vgmKg = v; }
+
+    private static long id(Bpm b) {
+        return b.id().orElseThrow(() -> new IllegalStateException("BPM non salvato"));
+    }
+
+    private static boolean vuoto(String s) { return s == null || s.isBlank(); }
+    private static String nulla(String s) { return vuoto(s) ? null : s.trim(); }
+    private static String testo(String s) { return s == null ? "" : s; }
+
+    /** Numero scritto dall'operatore: accetta la virgola decimale e i punti delle migliaia. */
+    static BigDecimal numero(String s, String campo) {
+        if (vuoto(s)) {
+            return null;
+        }
+        String t = s.trim().replace(" ", "");
+        if (t.contains(",")) {
+            t = t.replace(".", "").replace(',', '.');
+        } else if (t.matches("\\d{1,3}(\\.\\d{3})+")) {
+            t = t.replace(".", ""); // "28.000" scritto all'italiana sono ventottomila
+        }
+        try {
+            BigDecimal n = new BigDecimal(t);
+            if (n.signum() < 0) {
+                throw new TransizioneNonAmmessa(campo + ": il valore non puo' essere negativo");
+            }
+            return n;
+        } catch (NumberFormatException e) {
+            throw new TransizioneNonAmmessa(campo + ": '" + s + "' non e' un numero");
+        }
+    }
+}

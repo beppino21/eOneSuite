@@ -19,6 +19,7 @@
         <!-- piattaforma -->
         <module>platform/eone-connect</module>
         <module>platform/eone-connector-s4public</module>
+        <module>platform/eone-web</module>
         
         <!-- eWF -->
         <module>ewf/ewf-engine</module>
@@ -30,7 +31,9 @@
         <!-- Preparazione carico -->
         <module>carico/carico-core</module>
         <module>carico/carico-connector-s4public</module>
-        <module>carico/carico-wms-rest</module>        
+        <module>carico/carico-wms-rest</module>
+        <module>carico/carico-ui</module>
+        <module>carico/carico-web</module>        
         
     </modules>
 </project>

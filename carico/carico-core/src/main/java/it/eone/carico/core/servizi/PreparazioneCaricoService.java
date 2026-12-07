@@ -3,9 +3,10 @@ package it.eone.carico.core.servizi;
 import it.eone.carico.core.modello.Bpm;
 import it.eone.carico.core.modello.EsitoImballo;
 import it.eone.carico.core.modello.MacchinaStati;
-import it.eone.carico.core.modello.PartitaBpm;
+import it.eone.carico.core.modello.RiferimentoSchedulazione;
 import it.eone.carico.core.modello.RigaBpm;
 import it.eone.carico.core.modello.StatoCarico;
+import it.eone.carico.core.modello.StatoPreparazione;
 import it.eone.carico.core.modello.StimaCarico;
 import it.eone.carico.core.modello.TransizioneNonAmmessa;
 import it.eone.carico.core.modello.Viaggio;
@@ -15,11 +16,17 @@ import it.eone.carico.core.porte.ConnettoreSap.SchedulazioneAperta;
 import it.eone.carico.core.porte.ConnettoreSap.StockPartita;
 import it.eone.carico.core.porte.RegoleCompatibilita;
 import it.eone.carico.core.porte.RisolutoreImballi;
+import it.eone.carico.core.regole.CalcoloCopertura;
 import it.eone.carico.core.regole.CalcoloStima;
+import it.eone.carico.core.regole.EsitoCopertura;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -34,6 +41,7 @@ public class PreparazioneCaricoService {
     private final RisolutoreImballi imballi;
     private final RegoleCompatibilita regole;
     private final CalcoloStima calcoloStima;
+    private final CalcoloCopertura copertura = new CalcoloCopertura();
 
     public PreparazioneCaricoService(ViaggioRepository viaggi, ConnettoreSap sap, RisolutoreImballi imballi,
                                      RegoleCompatibilita regole, CalcoloStima calcoloStima) {
@@ -115,21 +123,71 @@ public class PreparazioneCaricoService {
         r.impostaImballo(esito, stima);
     }
 
-    /** Legge lo stock E per partita e aggiorna partite e stato 0/1 di ogni BPM del Viaggio. */
-    public void aggiornaDaStock(Viaggio v) {
-        for (Bpm b : v.bpm()) {
-            for (RigaBpm r : b.righe()) {
-                List<StockPartita> stock = sap.stockSuOrdine(r.schedulazione().ordine(), r.schedulazione().posizione());
-                r.partite().clear();
-                for (StockPartita sp : stock) {
-                    r.partite().add(new PartitaBpm(sp.partita(), sp.quantita(), true));
-                }
-            }
-            if (v.stato() == StatoCarico.IN_COMPOSIZIONE) {
-                MacchinaStati.aggiornaDaStock(b);
+    /**
+     * Rilegge lo stock E e riapplica la regola di copertura (la stessa del cruscotto) alle righe dei BPM non ancora
+     * in preparazione: per ogni riga la partita proposta, oppure nessuna se la riga non e' coperta da una sola
+     * partita. Poi ricalcola lo stato 0/1 dei BPM. Lo stock e' al netto delle partite proposte negli altri Viaggi
+     * aperti e nei BPM di questo Viaggio gia' in preparazione (stati 2 e 3, che non si toccano).
+     *
+     * <p>Fino al 7/12 qui finiva sulla riga tutto lo stock E della posizione, anche quello di altre schedulazioni.</p>
+     *
+     * @return l'esito di copertura di ogni riga ricalcolata, per mostrarlo all'operatore
+     */
+    public Map<RiferimentoSchedulazione, EsitoCopertura> aggiornaDaStock(Viaggio v) {
+        Map<RiferimentoSchedulazione, EsitoCopertura> esiti = new HashMap<>();
+        if (v.stato() != StatoCarico.IN_COMPOSIZIONE) {
+            return esiti;
+        }
+        long idViaggio = v.id().orElse(-1L);
+        Map<String, BigDecimal> impegnate = new HashMap<>();
+        for (ViaggioRepository.Impegno i : viaggi.impegniAperti(v.societa())) {
+            if (i.idViaggio() != idViaggio && i.partita() != null && i.quantita() != null) {
+                impegnate.merge(chiave(i.schedulazione(), i.partita()), i.quantita(), BigDecimal::add);
             }
         }
+        Map<String, List<RigaBpm>> perPosizione = new LinkedHashMap<>();
+        for (Bpm b : v.bpm()) {
+            boolean bloccato = b.statoPreparazione().codice() >= StatoPreparazione.DA_PREPARARE.codice();
+            for (RigaBpm r : b.righe()) {
+                if (bloccato) {
+                    r.partite().forEach(p -> impegnate.merge(chiave(r.schedulazione(), p.partita()), p.quantita(),
+                            BigDecimal::add));
+                } else if (r.quantita().signum() > 0) {
+                    perPosizione.computeIfAbsent(r.schedulazione().ordine() + "|" + r.schedulazione().posizione(),
+                            k -> new ArrayList<>()).add(r);
+                }
+            }
+        }
+        for (List<RigaBpm> righe : perPosizione.values()) {
+            RiferimentoSchedulazione pos = righe.get(0).schedulazione();
+            List<CalcoloCopertura.PartitaStockE> stock = new ArrayList<>();
+            for (StockPartita sp : sap.stockSuOrdine(pos.ordine(), pos.posizione())) {
+                BigDecimal altrove = impegnate.getOrDefault(chiave(pos, sp.partita()), BigDecimal.ZERO);
+                stock.add(new CalcoloCopertura.PartitaStockE(sp.partita(), sp.quantita().subtract(altrove)));
+            }
+            Map<RiferimentoSchedulazione, RigaBpm> perRif = new HashMap<>();
+            List<CalcoloCopertura.Schedulazione> daCoprire = new ArrayList<>();
+            for (RigaBpm r : righe) {
+                perRif.put(r.schedulazione(), r);
+                // la riga non conserva la data promessa: si copre per numero di schedulazione
+                daCoprire.add(new CalcoloCopertura.Schedulazione(r.schedulazione(), LocalDate.EPOCH, r.quantita()));
+            }
+            for (CalcoloCopertura.Copertura c : copertura.copri(daCoprire, stock)) {
+                RigaBpm r = perRif.get(c.schedulazione().riferimento());
+                r.partite().clear();
+                c.proposta().ifPresent(r.partite()::add);
+                esiti.put(r.schedulazione(), c.esito());
+            }
+        }
+        for (Bpm b : v.bpm()) {
+            MacchinaStati.aggiornaDaStock(b);
+        }
         viaggi.salva(v);
+        return esiti;
+    }
+
+    private static String chiave(RiferimentoSchedulazione r, String partita) {
+        return r.ordine() + "|" + r.posizione() + "|" + partita;
     }
 
     public void segnaPrelievoPreparato(Viaggio v, Bpm bpm) {

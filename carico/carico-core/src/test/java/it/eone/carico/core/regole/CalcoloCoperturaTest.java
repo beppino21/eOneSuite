@@ -73,12 +73,13 @@ class CalcoloCoperturaTest {
     }
 
     @Test
-    void stockEInsufficienteEScoperta() {
+    void stockEInsufficienteEParziale() {
         List<Copertura> c = calcolo.copri(
                 List.of(sched("1", "2026-12-10", "2000")),
                 List.of(partita("P1500", "1500")));
 
-        assertEquals(EsitoCopertura.SCOPERTA, c.get(0).esito());
+        assertEquals(EsitoCopertura.PARZIALE, c.get(0).esito());
+        assertTrue(c.get(0).proposta().isEmpty());
         assertEquals(new BigDecimal("1500"), c.get(0).disponibile());
     }
 
@@ -98,7 +99,7 @@ class CalcoloCoperturaTest {
                 List.of(partita("P2056", "2056")));
 
         assertEquals(EsitoCopertura.COPERTA, c.get(0).esito());
-        assertEquals(EsitoCopertura.SCOPERTA, c.get(1).esito());
+        assertEquals(EsitoCopertura.PARZIALE, c.get(1).esito(), "restano 56 kg: coperta in parte");
         assertEquals(new BigDecimal("56"), c.get(1).disponibile());
     }
 

@@ -323,6 +323,19 @@ public class JdbcViaggioRepository implements ViaggioRepository {
     }
 
     @Override
+    public boolean elimina(String societa, long idViaggio) {
+        // BPM, righe, partite e colli cadono in cascata (ON DELETE CASCADE nello schema)
+        String sql = "DELETE FROM carico_core.viaggio WHERE societa = ? AND id_viaggio = ?";
+        try (Connection c = dataSource.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, societa);
+            ps.setLong(2, idViaggio);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new PersistenzaException("Cancellazione del Viaggio " + idViaggio + " fallita", e);
+        }
+    }
+
+    @Override
     public List<Impegno> impegniAperti(String societa) {
         String sql = "SELECT v.id_viaggio, r.ordine, r.posizione, r.schedulazione, p.partita, p.quantita"
                 + " FROM carico_core.viaggio v"

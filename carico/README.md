@@ -10,10 +10,14 @@ ceramico (carico camion, percorsi, costi).
 | `carico-core` | modello (Viaggio → BPM → righe → partite/colli), macchina a stati, stima imballi, pallet e lordo, saturazione, servizi, persistenza JDBC, schema SQL | solo JDK |
 | `carico-connector-s4public` | `ConnettoreSapPe` (schedulazioni, stock E, consegne, uscita merci) | core, `platform/eone-connector-s4public` |
 | `carico-wms-rest` | servlet REST JSON per il magazzino (`/api/carico/*`) | core |
+| `carico-ui` | schermate CaptainCasa del carico (cruscotto, composizione del Viaggio); logica dello schermo in `CruscottoModello`, provata senza server | core, CaptainCasa (provided) |
+| `carico-web` | webapp STANDARD (war): sviluppo, collaudo e demo delle schermate sul tenant di test; non va dai clienti (R28) | carico-ui, connettore, `platform/eone-web`, CaptainCasa |
 
 **Regole**
 
 - Il core non importa mai classi degli adattatori.
+- Le schermate standard stanno in `carico-ui`; la webapp del cliente le monta e sostituisce solo il pezzo
+  che cambia (regola R27 della suite).
 - Il codice di un cliente non entra qui. Il cliente ha un suo progetto, per esempio `lamplast-carico`, che
   implementa le interfacce di `it.eone.carico.core.porte`. Le principali sono `RisolutoreImballi` e
   `RegoleCompatibilita`.

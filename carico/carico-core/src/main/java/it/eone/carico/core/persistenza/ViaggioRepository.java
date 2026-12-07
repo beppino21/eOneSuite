@@ -20,6 +20,9 @@ public interface ViaggioRepository {
 
     List<Viaggio> perStato(String societa, StatoCarico stato);
 
+    /** Cancella il Viaggio con BPM, righe, partite e colli. false se non c'era. */
+    boolean elimina(String societa, long idViaggio);
+
     /**
      * Schedulazione gia' in un BPM di un Viaggio non ancora spedito, con la partita proposta (se c'e').
      * Una riga per partita; {@code partita} e {@code quantita} null se la riga non ha partite.

@@ -1,0 +1,292 @@
+package it.eone.carico.core.servizi;
+
+import it.eone.carico.core.modello.Bpm;
+import it.eone.carico.core.modello.DatiCamion;
+import it.eone.carico.core.modello.MacchinaStati;
+import it.eone.carico.core.modello.Mezzo;
+import it.eone.carico.core.modello.RigaBpm;
+import it.eone.carico.core.modello.RiferimentoSchedulazione;
+import it.eone.carico.core.modello.StatoCarico;
+import it.eone.carico.core.modello.StatoComposizione;
+import it.eone.carico.core.modello.StatoPreparazione;
+import it.eone.carico.core.modello.TransizioneNonAmmessa;
+import it.eone.carico.core.modello.Viaggio;
+import it.eone.carico.core.persistenza.ViaggioRepository;
+import it.eone.carico.core.regole.EsitoCopertura;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * Gestione dei Viaggi dell'ufficio spedizioni: il cruscotto 2 di R/3 (ZFCS_BPM2) portato al livello Viaggio.
+ * Elenco, dettaglio, testata del trasporto, togliere righe, annullare, avanzare e retrocedere gli stati dei BPM.
+ *
+ * <p>Ogni modifica rispetta lo stato: si compone solo un Viaggio in composizione e solo nei BPM non ancora in
+ * preparazione (stati 0 e 1); la testata si modifica fino al carico in corso; dal camion chiuso si consulta.</p>
+ */
+public class GestioneViaggiService {
+
+    /** Filtro dell'elenco: campi null = nessun filtro; stati vuoti = tutti tranne SPEDITO. */
+    public record FiltroViaggi(String societa, LocalDate dataDa, LocalDate dataA, Set<StatoCarico> stati,
+                               String vettore, String destinatario) {
+        public FiltroViaggi {
+            Objects.requireNonNull(societa, "societa");
+            stati = stati == null || stati.isEmpty() ? EnumSet.complementOf(EnumSet.of(StatoCarico.SPEDITO))
+                    : EnumSet.copyOf(stati);
+        }
+
+        public static FiltroViaggi aperti(String societa) {
+            return new FiltroViaggi(societa, null, null, null, null, null);
+        }
+    }
+
+    /** Dati del trasporto modificabili dall'ufficio spedizioni. */
+    public record Testata(LocalDate dataCarico, String vettore, String vettore2, Mezzo mezzo, DatiCamion datiCamion) {
+    }
+
+    private final ViaggioRepository viaggi;
+    private final PreparazioneCaricoService preparazione;
+
+    public GestioneViaggiService(ViaggioRepository viaggi, PreparazioneCaricoService preparazione) {
+        this.viaggi = Objects.requireNonNull(viaggi);
+        this.preparazione = Objects.requireNonNull(preparazione);
+    }
+
+    // ------------------------------------------------------------------ consultazione
+
+    /** Viaggi che rispondono al filtro, per data di carico e numero. */
+    public List<Viaggio> elenco(FiltroViaggi f) {
+        List<Viaggio> out = new ArrayList<>();
+        for (StatoCarico s : f.stati()) {
+            for (Viaggio v : viaggi.perStato(f.societa(), s)) {
+                if (corrisponde(v, f)) {
+                    out.add(v);
+                }
+            }
+        }
+        out.sort(Comparator.comparing((Viaggio v) -> v.dataCarico().orElse(LocalDate.MAX))
+                .thenComparing(v -> v.id().orElse(Long.MAX_VALUE)));
+        return out;
+    }
+
+    private static boolean corrisponde(Viaggio v, FiltroViaggi f) {
+        LocalDate d = v.dataCarico().orElse(null);
+        if (f.dataDa() != null && (d == null || d.isBefore(f.dataDa()))) {
+            return false;
+        }
+        if (f.dataA() != null && (d == null || d.isAfter(f.dataA()))) {
+            return false;
+        }
+        if (f.vettore() != null && !f.vettore().equals(v.vettore().orElse(null))) {
+            return false;
+        }
+        return f.destinatario() == null || v.bpm().stream().anyMatch(b -> f.destinatario().equals(b.destinatario()));
+    }
+
+    public Viaggio dettaglio(String societa, long idViaggio) {
+        return viaggi.trova(societa, idViaggio)
+                .orElseThrow(() -> new TransizioneNonAmmessa("Viaggio " + idViaggio + " non trovato"));
+    }
+
+    /** Rilegge lo stock E e riapplica la copertura alle righe modificabili; esito per riga. */
+    public Map<RiferimentoSchedulazione, EsitoCopertura> aggiornaDaStock(Viaggio v) {
+        return preparazione.aggiornaDaStock(v);
+    }
+
+    // ------------------------------------------------------------------ testata
+
+    /** Dati del trasporto: modificabili fino al carico in corso (in carico li completa anche il magazzino). */
+    public Viaggio aggiornaTestata(String societa, long idViaggio, Testata t) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        if (v.stato() == StatoCarico.CHIUSO || v.stato() == StatoCarico.SPEDITO) {
+            throw new TransizioneNonAmmessa("Viaggio " + idViaggio + " " + descrivi(v.stato())
+                    + ": i dati del trasporto non si modificano piu'");
+        }
+        if (t.dataCarico() == null) {
+            throw new TransizioneNonAmmessa("La data di carico e' obbligatoria");
+        }
+        v.impostaDataCarico(t.dataCarico());
+        v.impostaVettori(vuotoANull(t.vettore()), vuotoANull(t.vettore2()));
+        v.impostaMezzo(t.mezzo());
+        v.impostaDatiCamion(t.datiCamion() == null ? DatiCamion.VUOTI : t.datiCamion());
+        viaggi.salva(v);
+        return v;
+    }
+
+    // ------------------------------------------------------------------ composizione
+
+    /**
+     * Toglie una riga: la schedulazione torna nel cruscotto. Un BPM che resta vuoto si toglie dal Viaggio;
+     * un Viaggio che resta vuoto resta (si annulla a parte, per non perdere la testata per sbaglio).
+     */
+    public Viaggio togliRiga(String societa, long idViaggio, long idBpm, int riga) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        Bpm b = bpmModificabile(v, idBpm);
+        boolean tolta = b.righe().removeIf(r -> r.riga() == riga);
+        if (!tolta) {
+            throw new TransizioneNonAmmessa("Riga " + riga + " non trovata nel BPM " + idBpm);
+        }
+        if (b.righe().isEmpty()) {
+            v.bpm().remove(b);
+        } else {
+            MacchinaStati.aggiornaDaStock(b);
+        }
+        viaggi.salva(v);
+        return v;
+    }
+
+    /** Annulla un Viaggio in composizione con i BPM non ancora in preparazione: tutte le righe tornano libere. */
+    public void annulla(String societa, long idViaggio) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        verificaInComposizione(v);
+        for (Bpm b : v.bpm()) {
+            if (b.statoPreparazione().codice() >= StatoPreparazione.DA_PREPARARE.codice()) {
+                throw new TransizioneNonAmmessa("BPM " + b.id().orElse(null) + " gia' in preparazione (stato "
+                        + b.statoPreparazione().codice() + "): retrocederlo prima di annullare il Viaggio");
+            }
+        }
+        viaggi.elimina(societa, idViaggio);
+    }
+
+    // ------------------------------------------------------------------ stati dei BPM
+
+    /** A/B/C: la conferma (C) blocca le righe; tornare a B le rende di nuovo modificabili. */
+    public Viaggio impostaComposizione(String societa, long idViaggio, long idBpm, StatoComposizione stato) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        verificaInComposizione(v);
+        Bpm b = bpm(v, idBpm);
+        if (stato == StatoComposizione.A && !b.righe().isEmpty()) {
+            throw new TransizioneNonAmmessa("Lo stato A e' di un BPM senza righe");
+        }
+        if (b.statoPreparazione().codice() >= StatoPreparazione.DA_PREPARARE.codice()) {
+            throw new TransizioneNonAmmessa("BPM " + idBpm + " in preparazione: retrocederlo prima");
+        }
+        b.impostaStatoComposizione(stato);
+        viaggi.salva(v);
+        return v;
+    }
+
+    /** 1 → 2 "BPM da preparare": parte il prelievo. */
+    public Viaggio avviaPreparazione(String societa, long idViaggio, long idBpm) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        verificaInComposizione(v);
+        MacchinaStati.avviaPreparazione(bpm(v, idBpm));
+        viaggi.salva(v);
+        return v;
+    }
+
+    /** 2 → 3 "Prelievo effettuato". */
+    public Viaggio prelievoEffettuato(String societa, long idViaggio, long idBpm) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        verificaInComposizione(v);
+        MacchinaStati.segnaPrelievoPreparato(bpm(v, idBpm));
+        viaggi.salva(v);
+        return v;
+    }
+
+    /** Da 2 o 3 si torna allo stato calcolato dallo stock (1 o 0), come "Mod. stato" di R/3. */
+    public Viaggio retrocedi(String societa, long idViaggio, long idBpm) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        verificaInComposizione(v);
+        MacchinaStati.retrocedi(bpm(v, idBpm));
+        viaggi.salva(v);
+        return v;
+    }
+
+    // ------------------------------------------------------------------ stati del Viaggio
+
+    /** 4: tutti i BPM con il prelievo effettuato e senza errori. */
+    public Viaggio rendiDisponibile(String societa, long idViaggio) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        preparazione.rendiDisponibile(v);
+        return v;
+    }
+
+    /** Da 4 torna in composizione (il carico non e' ancora iniziato). */
+    public Viaggio riapri(String societa, long idViaggio) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        preparazione.riapri(v);
+        return v;
+    }
+
+    // ------------------------------------------------------------------ utilita'
+
+    /** Testo dello stato del Viaggio per le schermate e i messaggi. */
+    public static String descrivi(StatoCarico s) {
+        return switch (s) {
+            case IN_COMPOSIZIONE -> "in composizione";
+            case DISPONIBILE -> "4 disponibile per il carico";
+            case IN_CARICO -> "5 carico in corso";
+            case CHIUSO -> "6 camion chiuso";
+            case SPEDITO -> "7 spedito";
+        };
+    }
+
+    /** Testo dello stato di preparazione del BPM, come nel menu "Mod. stato" di R/3. */
+    public static String descrivi(StatoPreparazione s) {
+        return switch (s) {
+            case INCOMPLETO -> "0 Quantita'/partite incomplete";
+            case COMPLETO -> "1 Completo, preparazione possibile";
+            case DA_PREPARARE -> "2 Da preparare";
+            case PRELIEVO_PREPARATO -> "3 Prelievo effettuato";
+        };
+    }
+
+    public static String descrivi(StatoComposizione s) {
+        return switch (s) {
+            case A -> "A Nuovo, senza righe";
+            case B -> "B Aperto, con righe";
+            case C -> "C Confermato";
+        };
+    }
+
+    private static Bpm bpm(Viaggio v, long idBpm) {
+        return v.bpm().stream().filter(b -> b.id().map(id -> id == idBpm).orElse(false)).findFirst()
+                .orElseThrow(() -> new TransizioneNonAmmessa("BPM " + idBpm + " non trovato nel Viaggio "
+                        + v.id().orElse(null)));
+    }
+
+    private static Bpm bpmModificabile(Viaggio v, long idBpm) {
+        verificaInComposizione(v);
+        Bpm b = bpm(v, idBpm);
+        if (b.statoComposizione() == StatoComposizione.C) {
+            throw new TransizioneNonAmmessa("BPM " + idBpm + " confermato (C): riportarlo a B per cambiare le righe");
+        }
+        if (b.statoPreparazione().codice() >= StatoPreparazione.DA_PREPARARE.codice()) {
+            throw new TransizioneNonAmmessa("BPM " + idBpm + " in preparazione (stato "
+                    + b.statoPreparazione().codice() + "): retrocederlo allo stato 1 per cambiare le righe");
+        }
+        return b;
+    }
+
+    private static void verificaInComposizione(Viaggio v) {
+        if (v.stato() != StatoCarico.IN_COMPOSIZIONE) {
+            throw new TransizioneNonAmmessa("Viaggio " + v.id().orElse(null) + " " + descrivi(v.stato())
+                    + ": riaprirlo prima di modificarlo");
+        }
+    }
+
+    private static String vuotoANull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    /** Somma delle righe del Viaggio, per elenco e dettaglio. */
+    public static int righe(Viaggio v) {
+        return v.bpm().stream().mapToInt(b -> b.righe().size()).sum();
+    }
+
+    /** Righe con almeno una partita proposta che copre la quantita'. */
+    public static long righeCoperte(Viaggio v) {
+        return v.bpm().stream().flatMap(b -> b.righe().stream()).filter(GestioneViaggiService::coperta).count();
+    }
+
+    public static boolean coperta(RigaBpm r) {
+        return !r.partite().isEmpty() && r.quantitaInPartite().compareTo(r.quantita()) >= 0;
+    }
+}

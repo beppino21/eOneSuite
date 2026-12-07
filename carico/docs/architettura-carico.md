@@ -147,17 +147,64 @@ per conto suo, ma si carica un camion. Come in R/3 si può tornare indietro fino
 
 | Stato | Livello | Significato | Chi lo imposta |
 |---|---|---|---|
-| A / B / C | BPM | Stato di composizione (cruscotto 1), come in R/3 | Utente spedizioni |
+| A / B / C | BPM | Composizione: A nuovo senza posizioni, B aperto con posizioni, C confermato (righe bloccate) | Utente spedizioni |
 | 0 | BPM | Quantità o partite non complete in stock E | Sistema (verifica stock) |
-| 1 | BPM | Quantità e partite complete | Sistema (verifica stock) |
-| 2 | BPM | Come in R/3, da confermare sul manuale | Da confermare |
-| 3 | BPM | Prelievo preparato | Utente spedizioni |
+| 1 | BPM | Quantità e partite complete: preparazione possibile | Sistema (verifica stock) |
+| 2 | BPM | BPM da preparare: avviato il prelievo (R/3: "2.Preparare il prelievo") | Utente spedizioni |
+| 3 | BPM | Prelievo effettuato | Utente spedizioni |
 | 4 | Viaggio | Disponibile per il carico: tutti i BPM allo stato 3 | Sistema |
 | 5 | Viaggio | Carico in corso | FCS (inizio carico) |
 | 6 | Viaggio | Camion chiuso: colli e pesi effettivi registrati | FCS (fine carico) |
 | 7 | Viaggio | Consegne create e uscita merci registrata | App (dopo PostGoodsIssue) |
 
 Un BPM senza imballo risolto resta in errore e blocca il passaggio del suo Viaggio allo stato 4.
+
+Significati di A/B/C e dello stato 2 presi dal `Manuale_cruscotti_BPM_V3` il 7/12. In R/3 gli stati 4–7 stanno
+sul BPM (il BPM è anche il camion: targa, vettore, sigilli nella sua testata, `ZFCS_BPMK`); qui stanno sul
+Viaggio, perché un camion porta più BPM. In R/3 il 7 è "Chiusura BPM (completo)", impostato a mano per togliere
+il BPM dalla lista; qui lo imposta l'app dopo l'uscita merci.
+
+## Gestione Viaggi (prima versione il 7/12)
+
+Codice: `GestioneViaggiService` nel nucleo (8 test), `ViaggiModello` e `ViaggioModello` in `carico-ui` (4 test)
+con le pagine `/carico/Viaggi.xml` e `/carico/Viaggio.xml`, voce "Gestione Viaggi" nel menu di `carico-web`.
+Cosa fa la prima versione: elenco con filtri (date di carico, destinatario, vettore, anche spediti), righe
+coperte, kg, pallet, lordo, saturazione, avvisi; dettaglio con testata del trasporto modificabile fino al carico
+in corso, BPM con copertura a tre livelli (completo, parziale, scoperto) e righe; azioni secondo lo stato
+(conferma C e ritorno a B, preparare il prelievo 1→2, prelievo effettuato 2→3, retrocedere, togliere una riga,
+disponibile per il carico, riaprire, annullare il Viaggio con conferma al secondo clic). All'apertura del
+dettaglio lo stock E si rilegge e la regola di copertura si riapplica alle righe dei BPM non in preparazione:
+**una partita proposta per riga**, non più tutto lo stock E della posizione. L'annullamento richiede il permesso
+DELETE su `viaggio` (`carico_grants_app.sql` da rieseguire).
+
+Non ancora: spostare righe tra Viaggi, aggiungere righe dal dettaglio (si compone dal cruscotto), stampe BPM ed
+etichette pallet, vettore letto da SAP come business partner (oggi si scrive il codice), spedizioniere nello
+schema.
+
+### Proposta iniziale
+
+Corrisponde al cruscotto 2 di R/3 (`ZFCS_BPM2`), portato al livello Viaggio. Il cruscotto di approntamento
+corrisponde al cruscotto 1 (`ZFCS_BPM1`), con i BPM creati in automatico per committente e destinatario invece
+che a mano.
+
+- **Lista dei Viaggi**: filtri per data di carico, stato, vettore, destinatario; per riga stato, BPM, kg, pallet,
+  lordo stimato e saturazione rispetto al mezzo, errori (imballi mancanti, righe scoperte, quantità diverse).
+- **Dettaglio del Viaggio**: testata del trasporto (i campi della testata BPM di R/3: vettore, vettore 2,
+  spedizioniere, automezzo, targa, rimorchio, container, sigilli, data di carico; colli e pesi effettivi da
+  FCS); i BPM con stato e righe; per riga partita, quantità ordinata, confermata, da partita, caricata.
+- **Azioni secondo lo stato**: composizione (aggiungi o togli righe, sposta tra Viaggi, annulla Viaggio) fino a
+  B; conferma C; "Preparare il prelievo" 1 → 2; "Prelievo effettuato" 2 → 3; retrocessione fino allo stato 1
+  come in R/3, mai oltre il 3; stampe BPM ed etichette pallet; dal 5 in poi comanda il magazzino.
+
+Risposte di Giuseppe (7/12):
+- **vettore/spedizioniere**: lo sceglie l'ufficio spedizioni nell'app; passa poi alla FO;
+- **spedizioniere e peso VGM**: uno per Viaggio (da aggiungere allo schema con una migrazione);
+- **incoterms**: possono differire tra destinatari dello stesso groupage, e anche tra due ordini dello stesso
+  destinatario: restano sui documenti, non in testata Viaggio. Tema da riprendere con il cliente;
+- **stato C**: il problema in R/3 era dichiarare "coperta" una riga entrata in un Viaggio prima che lo fosse;
+  la copertura cambia solo con i versamenti successivi. Proposta: al posto della conferma, una copertura del BPM
+  a tre livelli (scoperto / parziale / completo) ricalcolata a ogni lettura dello stock; oggi gli stati 0/1
+  ne danno solo due. Da decidere se la conferma (righe bloccate) resta come passo a sé.
 
 ## Adattatori
 
@@ -344,7 +391,19 @@ anche per il mockup eTile). Il cruscotto compone i Viaggi dalle schedulazioni ap
     1000076, 27 schedulazioni aperte); da misurare i tempi con i volumi veri (oggi `$top=500` senza paginazione);
   - `PreparazioneCaricoService.aggiornaDaStock` mette ancora tutto lo stock E sulla riga: va allineato alla regola di
     copertura;
-  - interfaccia CaptainCasa del cruscotto.
+  - ~~interfaccia CaptainCasa del cruscotto~~ prima versione il 7/12 nel modulo `carico-ui`: `CruscottoModello`
+    (filtri, raggruppamenti, selezione, totali, composizione; senza CaptainCasa, 10 test), `CruscottoUI` e
+    `ComponiViaggioUI` con le pagine `/carico/Cruscotto.xml` e `/carico/ComponiViaggio.xml`, nello stile di eWF.
+    Le pagine CaptainCasa non sono state compilate qui (repository CaptainCasa non raggiungibile): vanno
+    aperte nell'editor CaptainCasa; da verificare `t:checkbox selected` e il caricamento delle pagine dal jar;
+  - 7/12: le pagine compilano contro CaptainCasa (build di `carico-ui` riuscita in Eclipse);
+  - **webapp standard `carico-web`** (regole R27 e R28 della suite, decise il 7/12): progetto CaptainCasa dove si
+    disegnano e si provano le schermate standard sul tenant di test. Login con Keycloak tramite il nuovo modulo
+    comune `platform/eone-web` (nato da `Sso`, `OidcServlet`, `SecurityHeadersFilter` di eWF), oppure, solo sul PC
+    di sviluppo, ingresso senza login (`accesso.sviluppo`). Regole del cliente: nessuna; imballi: nessuno, quindi
+    pallet e lordo stimato vuoti con "Imballo non definito";
+  - webapp Lamplast: monta gli stessi jar con le regole, gli imballi e il connettore Lamplast; contiene solo le
+    pagine che Lamplast cambia (oggi nessuna).
 - **Trasporto a valle:** la FU nasce dalla consegna se la configurazione la rende rilevante per TM; il Freight Order resta
   dell'app (S10), perche' solo il Viaggio sa quali consegne viaggiano sullo stesso camion.
 
@@ -352,6 +411,10 @@ anche per il mockup eTile). Il cruscotto compone i Viaggi dalle schedulazioni ap
 
 | Data | Decisione | Motivo |
 |---|---|---|
+| 7 dic 2026 | Gestione Viaggi, prima versione; l'aggiornamento da stock del Viaggio usa la stessa regola di copertura del cruscotto (una partita per riga, al netto degli altri Viaggi) | Prima ogni riga riceveva tutto lo stock E della posizione: due schedulazioni della stessa posizione si contendevano le stesse partite |
+| 7 dic 2026 | Nuovo esito di copertura **Parziale**: stock E presente ma insufficiente (es. 190 kg su 200), distinto da Scoperta (nessuno stock E); nel cruscotto "Parziale 190/200" in arancione, e tra parentesi le partite della posizione quando non c'e' proposta | Segnalato da Giuseppe sull'ordine 638: "scoperta" nascondeva che mancava poco |
+| 7 dic 2026 | Stati A/B/C e stato 2 chiariti dal manuale R/3 (`STATO_2_DA_CONFERMARE` diventa `DA_PREPARARE`, il codice 2 resta) | Il significato era rimasto in sospeso; il database non cambia |
+| 7 dic 2026 | Webapp standard `carico-web` e modulo comune `platform/eone-web`; regole R27 e R28 della suite | Le schermate standard hanno una casa propria; login e sicurezza non si copiano tra webapp |
 | 7 dic 2026 | Cruscotto di approntamento: filtri, righe con copertura e stock libero, aggregazioni automatiche come bottoni con selezione manuale, righe scoperte ammesse | Flusso standard ordine → consegna → trasporto; la consegna resta a carico avvenuto |
 | 6 dic 2026 | Copertura delle schedulazioni: per data promessa, partita minima che copre da sola; più partite = attenzione senza proposta | Logica semplice e spiegabile all'operatore; la logica R/3 non si replica |
 | 4 dic 2026 (sera) | Il Freight Order del Viaggio lo crea l'app e gli assegna le FU delle consegne; torna una piccola integrazione TM (creazione FO, assegnazione FU, riga veicolo), senza pesi (registro della suite, S10) | Il camion lo conosce solo il carico; verificato sul tenant di test (FO 6600000305) |

@@ -1,0 +1,201 @@
+package it.eone.carico.ui;
+
+import it.eone.carico.core.modello.Bpm;
+import it.eone.carico.core.modello.RigaBpm;
+import it.eone.carico.core.modello.StatoComposizione;
+import it.eone.carico.core.modello.TransizioneNonAmmessa;
+import it.eone.carico.core.servizi.GestioneViaggiService;
+import it.eone.carico.ui.ViaggioModello.Voce;
+import org.eclnt.editor.annotations.CCGenClass;
+import org.eclnt.jsfserver.base.faces.event.ActionEvent;
+import org.eclnt.jsfserver.defaultscreens.Statusbar;
+import org.eclnt.jsfserver.elements.impl.FIXGRIDItem;
+import org.eclnt.jsfserver.elements.impl.FIXGRIDListBinding;
+import org.eclnt.jsfserver.pagebean.PageBean;
+
+import java.io.Serializable;
+
+/**
+ * Dettaglio di un Viaggio (pagina {@code /carico/Viaggio.xml}): testata del trasporto, BPM con le loro righe,
+ * azioni secondo lo stato. All'apertura rilegge lo stock E e riapplica la copertura.
+ */
+@CCGenClass(expressionBase = "#{d.ViaggioUI}")
+public class ViaggioUI extends PageBean implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    public interface IListener extends Serializable {
+        /** Torna alla lista (il Viaggio puo' essere cambiato o annullato). */
+        void tornaAllaLista();
+    }
+
+    private ViaggioModello m_modello;
+    private final FIXGRIDListBinding<Riga> m_griglia = new FIXGRIDListBinding<>();
+    private IListener m_listener;
+
+    public ViaggioUI() {
+        CaricoUi.get().verificaAccesso().run();
+    }
+
+    @Override public String getPageName() { return "/carico/Viaggio.xml"; }
+    @Override public String getRootExpressionUsedInPage() { return "#{d.ViaggioUI}"; }
+
+    public void prepare(long idViaggio, IListener listener) {
+        CaricoUi.Installazione i = CaricoUi.get();
+        m_listener = listener;
+        m_modello = new ViaggioModello(i.viaggi(), i.societa(), idViaggio);
+        esegui(() -> m_modello.carica(true), null);
+    }
+
+    /** Esegue un'azione: se il nucleo la rifiuta il motivo va nella barra di stato e la pagina si rilegge. */
+    private void esegui(Runnable azione, String fatto) {
+        try {
+            azione.run();
+            if (fatto != null) Statusbar.outputSuccess(fatto);
+        } catch (TransizioneNonAmmessa e) {
+            Statusbar.outputError(e.getMessage());
+            ricaricaSenzaStock();
+        } catch (RuntimeException e) {
+            Statusbar.outputError("Operazione non riuscita: " + e.getMessage());
+            ricaricaSenzaStock();
+        }
+        mostra();
+    }
+
+    private void ricaricaSenzaStock() {
+        try {
+            m_modello.carica(false);
+        } catch (RuntimeException ignorata) {
+            // il messaggio dell'errore originale e' gia' nella barra di stato
+        }
+    }
+
+    private void mostra() {
+        m_griglia.getItems().clear();
+        if (m_modello.viaggio() != null) {
+            m_modello.voci().forEach(v -> m_griglia.getItems().add(new Riga(v)));
+        }
+    }
+
+    // ------------------------------------------------------------------ azioni di testata
+
+    public void onLista(ActionEvent ae) { if (m_listener != null) m_listener.tornaAllaLista(); }
+    public void onAggiornaStock(ActionEvent ae) { esegui(() -> m_modello.carica(true), "Stock E riletto, copertura ricalcolata"); }
+    public void onSalvaTestata(ActionEvent ae) { esegui(m_modello::salvaTestata, "Dati del trasporto salvati"); }
+    public void onDisponibile(ActionEvent ae) { esegui(m_modello::rendiDisponibile, "Viaggio disponibile per il carico"); }
+    public void onRiapri(ActionEvent ae) { esegui(m_modello::riapri, "Viaggio riaperto"); }
+
+    public void onAnnulla(ActionEvent ae) {
+        try {
+            if (m_modello.annulla()) {
+                Statusbar.outputSuccess("Viaggio " + m_modello.idViaggio() + " annullato: le righe tornano nel cruscotto");
+                if (m_listener != null) m_listener.tornaAllaLista();
+            }
+        } catch (RuntimeException e) {
+            m_modello.lasciaStareAnnullamento();
+            Statusbar.outputError(e.getMessage());
+        }
+    }
+
+    public void onNonAnnullare(ActionEvent ae) { m_modello.lasciaStareAnnullamento(); }
+
+    // ------------------------------------------------------------------ binding pagina
+
+    public ViaggioModello getTestata() { return m_modello; }
+    public FIXGRIDListBinding<Riga> getGriglia() { return m_griglia; }
+
+    public String getTitolo() {
+        var v = m_modello.viaggio();
+        if (v == null) return "Viaggio";
+        return "Viaggio " + m_modello.idViaggio() + " – " + GestioneViaggiService.descrivi(v.stato());
+    }
+
+    public String getRiepilogo() {
+        var v = m_modello.viaggio();
+        if (v == null) return "";
+        var s = ViaggiModello.sintesi(v);
+        return s.bpm() + " BPM | righe coperte " + s.righeCoperte() + "/" + s.righe() + " | " + Formati.kg(s.kg()) + " kg | "
+                + s.pallet() + " pallet | lordo stimato " + (s.lordoStimatoKg().isPresent() ? Formati.kg(s.lordoStimatoKg()) + " kg" : "incompleto")
+                + s.saturazionePerc().map(p -> " | saturazione " + p.toPlainString() + " %").orElse("")
+                + (s.avvisi().isEmpty() ? "" : " | " + String.join("; ", s.avvisi()));
+    }
+
+    public boolean isTestataModificabile() { return m_modello.viaggio() != null && m_modello.isTestataModificabile(); }
+    public boolean isInComposizione() { return m_modello.viaggio() != null && m_modello.isInComposizione(); }
+    public boolean isDisponibile() { return m_modello.viaggio() != null && m_modello.isDisponibile(); }
+    public boolean isChiediConferma() { return m_modello.isConfermaAnnullamento(); }
+    public String getTestoAnnulla() { return m_modello.isConfermaAnnullamento() ? "Si', annulla il Viaggio" : "Annulla Viaggio"; }
+
+    // ------------------------------------------------------------------ righe: BPM e schedulazioni
+
+    public class Riga extends FIXGRIDItem implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private final Voce voce;
+
+        Riga(Voce voce) { this.voce = voce; }
+
+        private Bpm b() { return voce.bpm(); }
+        private RigaBpm r() { return voce.riga(); }
+
+        public boolean isBpm() { return voce.isBpm(); }
+        public String getSfondo() { return isBpm() ? "#ECEFF1" : null; }
+        public String getCarattere() { return isBpm() ? "weight:bold" : null; }
+
+        public String getChi() {
+            if (isBpm()) return "BPM " + b().id().map(String::valueOf).orElse("") + " – dest. " + b().destinatario();
+            var s = r().schedulazione();
+            return "   " + s.ordine() + "/" + s.posizione() + "/" + s.schedulazione();
+        }
+        public String getMateriale() { return isBpm() ? "" : r().materiale(); }
+        public String getDescrizione() {
+            return isBpm() ? GestioneViaggiService.descrivi(b().statoComposizione()) : (r().descrizione() == null ? "" : r().descrizione());
+        }
+        public String getStato() {
+            return isBpm() ? GestioneViaggiService.descrivi(b().statoPreparazione()) : "";
+        }
+        public String getKg() {
+            return Formati.kg(isBpm() ? b().righe().stream().map(RigaBpm::quantita).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add) : r().quantita());
+        }
+        public String getPallet() {
+            if (isBpm()) return String.valueOf(b().stimaTotale().pallet());
+            return r().stima().map(s -> String.valueOf(s.pallet())).orElse("");
+        }
+        public String getLordo() {
+            return Formati.kg(isBpm() ? b().stimaTotale().pesoLordoKg() : r().stima().flatMap(s -> s.pesoLordoKg()));
+        }
+        public String getCopertura() {
+            if (isBpm()) return m_modello.coperturaBpm(b());
+            return Formati.copertura(m_modello.esito(r()));
+        }
+        public String getColoreCopertura() {
+            if (isBpm()) {
+                String c = m_modello.coperturaBpm(b());
+                return c.startsWith("Completo") ? "#C8E6C9" : c.startsWith("Parziale") ? "#FFCC80" : "#FFCDD2";
+            }
+            return Formati.coloreCopertura(m_modello.esito(r()));
+        }
+        public String getPartita() {
+            if (isBpm()) return "";
+            return String.join(", ", r().partite().stream().map(p -> p.partita()).toList());
+        }
+        public String getAvviso() {
+            if (isBpm()) return b().inErrore() ? "Imballi mancanti" : "";
+            return r().inErrore() ? "Imballo non definito" : "";
+        }
+
+        // azioni del BPM, visibili solo quando ammesse
+        public boolean isPuoConfermare() { return isBpm() && isInComposizione() && b().statoComposizione() == StatoComposizione.B && ViaggioModello.righeModificabili(b()); }
+        public boolean isPuoRiaprire() { return isBpm() && isInComposizione() && b().statoComposizione() == StatoComposizione.C && b().statoPreparazione().codice() < 2; }
+        public boolean isPuoAvviare() { return isBpm() && isInComposizione() && b().statoPreparazione().codice() == 1; }
+        public boolean isPuoPrelievo() { return isBpm() && isInComposizione() && b().statoPreparazione().codice() == 2; }
+        public boolean isPuoRetrocedere() { return isBpm() && isInComposizione() && b().statoPreparazione().codice() >= 2; }
+        public boolean isPuoTogliere() { return !isBpm() && isInComposizione() && ViaggioModello.righeModificabili(b()); }
+
+        public void onConferma(ActionEvent ae) { esegui(() -> m_modello.conferma(b()), "BPM confermato"); }
+        public void onRiapriBpm(ActionEvent ae) { esegui(() -> m_modello.riapriComposizione(b()), "BPM riaperto"); }
+        public void onAvvia(ActionEvent ae) { esegui(() -> m_modello.avviaPreparazione(b()), "Prelievo avviato (stato 2)"); }
+        public void onPrelievo(ActionEvent ae) { esegui(() -> m_modello.prelievoEffettuato(b()), "Prelievo effettuato (stato 3)"); }
+        public void onRetrocedi(ActionEvent ae) { esegui(() -> m_modello.retrocedi(b()), "BPM retrocesso"); }
+        public void onTogli(ActionEvent ae) { esegui(() -> m_modello.togliRiga(b(), r()), "Riga tolta: torna nel cruscotto"); }
+    }
+}

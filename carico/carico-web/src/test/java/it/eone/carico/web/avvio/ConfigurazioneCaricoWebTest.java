@@ -1,0 +1,58 @@
+package it.eone.carico.web.avvio;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Properties;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ConfigurazioneCaricoWebTest {
+
+    private static Properties base() {
+        Properties p = new Properties();
+        p.setProperty("societa", "1000");
+        p.setProperty("sap.sistema", "S4TEST");
+        p.setProperty("db.url", "jdbc:postgresql://localhost:5432/eone");
+        p.setProperty("db.utente", "carico_app");
+        return p;
+    }
+
+    @Test
+    void unaPasswordNelFileFermaLAvvio() {
+        Properties p = base();
+        p.setProperty("db.password", "x");
+        assertThrows(IllegalStateException.class, () -> ConfigurazioneCaricoWeb.da(p));
+    }
+
+    @Test
+    void senzaIdentityProviderESenzaSviluppoNonSiEntra() {
+        var c = ConfigurazioneCaricoWeb.da(base());
+        assertFalse(c.conOidc());
+        assertFalse(c.conAccessoSviluppo());
+        assertEquals(5, c.dbPool());
+        assertEquals("carico-web", c.oidcClient());
+    }
+
+    @Test
+    void conLIdentityProviderLAccessoSenzaLoginEIgnorato() {
+        Properties p = base();
+        p.setProperty("accesso.sviluppo", "beppe");
+        assertTrue(ConfigurazioneCaricoWeb.da(p).conAccessoSviluppo());
+
+        p.setProperty("oidc.issuer", "http://localhost:8180/realms/eone");
+        var c = ConfigurazioneCaricoWeb.da(p);
+        assertTrue(c.conOidc());
+        assertFalse(c.conAccessoSviluppo());
+    }
+
+    @Test
+    void unParametroObbligatorioMancanteSiNomina() {
+        Properties p = base();
+        p.remove("db.url");
+        var e = assertThrows(IllegalStateException.class, () -> ConfigurazioneCaricoWeb.da(p));
+        assertEquals("Parametro di configurazione mancante: db.url", e.getMessage());
+    }
+}

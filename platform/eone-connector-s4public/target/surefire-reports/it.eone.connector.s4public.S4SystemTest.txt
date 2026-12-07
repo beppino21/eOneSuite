@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: it.eone.connector.s4public.S4SystemTest
 -------------------------------------------------------------------------------
-Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.303 s -- in it.eone.connector.s4public.S4SystemTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.323 s -- in it.eone.connector.s4public.S4SystemTest

@@ -25,8 +25,8 @@ public final class MacchinaStati {
 
     /** Stato 0/1 calcolato dal sistema: completo se ogni riga e' coperta da partite disponibili in stock E. */
     public static void aggiornaDaStock(Bpm bpm) {
-        if (bpm.statoPreparazione() == StatoPreparazione.PRELIEVO_PREPARATO) {
-            return; // il prelievo e' gia' preparato: lo stock non lo fa regredire automaticamente
+        if (bpm.statoPreparazione().codice() >= StatoPreparazione.DA_PREPARARE.codice()) {
+            return; // prelievo avviato o fatto: lo stock non lo fa regredire automaticamente (si retrocede a mano)
         }
         boolean completo = !bpm.righe().isEmpty() && bpm.righe().stream().allMatch(r ->
                 r.partite().stream().allMatch(PartitaBpm::disponibileInStockE)
@@ -37,7 +37,7 @@ public final class MacchinaStati {
     /** Stato 3: l'utente conferma che il prelievo e' preparato. */
     public static void segnaPrelievoPreparato(Bpm bpm) {
         StatoPreparazione s = bpm.statoPreparazione();
-        if (s != StatoPreparazione.COMPLETO && s != StatoPreparazione.STATO_2_DA_CONFERMARE) {
+        if (s != StatoPreparazione.COMPLETO && s != StatoPreparazione.DA_PREPARARE) {
             throw new TransizioneNonAmmessa("BPM " + bpm.id().orElse(null)
                     + ": prelievo preparato ammesso solo da stato 1 o 2, stato attuale " + s.codice());
         }
@@ -45,6 +45,35 @@ public final class MacchinaStati {
             throw new TransizioneNonAmmessa("BPM " + bpm.id().orElse(null) + ": righe in errore (imballo mancante)");
         }
         bpm.impostaStatoPreparazione(StatoPreparazione.PRELIEVO_PREPARATO);
+    }
+
+    /**
+     * Stato 2, "BPM da preparare": l'ufficio spedizioni avvia il prelievo (in R/3 "2.Preparare il prelievo").
+     * Ammesso solo da 1: con quantita' o partite incomplete non si manda il mulettista.
+     */
+    public static void avviaPreparazione(Bpm bpm) {
+        if (bpm.statoPreparazione() != StatoPreparazione.COMPLETO) {
+            throw new TransizioneNonAmmessa("BPM " + bpm.id().orElse(null)
+                    + ": preparazione avviabile solo con quantita' e partite complete (stato 1), stato attuale "
+                    + bpm.statoPreparazione().codice());
+        }
+        if (bpm.inErrore()) {
+            throw new TransizioneNonAmmessa("BPM " + bpm.id().orElse(null) + ": righe in errore (imballo mancante)");
+        }
+        bpm.impostaStatoPreparazione(StatoPreparazione.DA_PREPARARE);
+    }
+
+    /**
+     * Retrocessione da 2 o 3, come "Mod. stato" di R/3: il BPM torna allo stato calcolato dallo stock (1 o 0)
+     * e le sue righe tornano modificabili. Oltre il 3 non si retrocede: dal 4 lo stato e' del Viaggio.
+     */
+    public static void retrocedi(Bpm bpm) {
+        StatoPreparazione s = bpm.statoPreparazione();
+        if (s != StatoPreparazione.DA_PREPARARE && s != StatoPreparazione.PRELIEVO_PREPARATO) {
+            throw new TransizioneNonAmmessa("BPM " + bpm.id().orElse(null)
+                    + ": si retrocede solo dagli stati 2 e 3, stato attuale " + s.codice());
+        }
+        annullaPrelievoPreparato(bpm);
     }
 
     /** Annulla il prelievo preparato: il BPM torna allo stato calcolato da stock. */

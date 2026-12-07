@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>it.eone.carico</groupId>
+  <artifactId>carico-web</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>war</packaging>
+  <name>Preparazione carico - Webapp standard</name>
+  <description>Webapp STANDARD del carico: dove si disegnano, si provano e si mostrano le schermate di carico-ui,
+    sul tenant di test. Non va dai clienti: ogni cliente ha la sua webapp, che monta gli stessi jar.</description>
+
+  <repositories>
+    <repository>
+      <id>org.eclnt</id>
+      <url>https://www.captaincasa.com/mavenrepository</url>
+    </repository>
+  </repositories>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <junit.version>5.11.4</junit.version>
+    <!-- stessa versione di ewfserver -->
+    <cc.version>20261019</cc.version>
+    <eone.version>0.1.0-SNAPSHOT</eone.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- prima di CaptainCasa: vedi carico-ui (versioni di JUnit allineate) -->
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>${junit.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.eclnt</groupId>
+        <artifactId>eclntjsfserver_jakarta-bom</artifactId>
+        <version>${cc.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.eclnt</groupId>
+      <artifactId>eclntjsfserverRISC_jakarta</artifactId>
+      <version>${cc.version}</version>
+    </dependency>
+    <!-- schermate e nucleo del carico, connettore S/4 Public -->
+    <dependency>
+      <groupId>it.eone.carico</groupId>
+      <artifactId>carico-ui</artifactId>
+      <version>${eone.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>it.eone.carico</groupId>
+      <artifactId>carico-connector-s4public</artifactId>
+      <version>${eone.version}</version>
+    </dependency>
+    <!-- login tramite identity provider, intestazioni di sicurezza -->
+    <dependency>
+      <groupId>it.eone</groupId>
+      <artifactId>eone-web</artifactId>
+      <version>${eone.version}</version>
+    </dependency>
+    <!-- Servlet API: la fornisce Tomcat -->
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.1.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <!-- database: pool e driver nel WAR, come in eWF -->
+    <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+      <version>6.2.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>42.7.4</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>carico-web</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-war-plugin</artifactId>
+        <version>3.3.1</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.2</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

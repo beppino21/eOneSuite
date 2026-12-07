@@ -1,0 +1,41 @@
+# carico-web – webapp standard del carico
+
+Qui si disegnano, si provano e si mostrano le schermate standard del carico (`carico-ui`) sul **tenant di test**.
+Non si installa dai clienti: ogni cliente ha la sua webapp che monta gli stessi jar (regole R27 e R28 della suite).
+
+Ossatura presa da `ewfserver`: `Outest` è l'unica pagina avviabile (system.xml), il menu è a card, le schermate
+del carico entrano nel `rowpagebeaninclude`. Login e intestazioni di sicurezza vengono da `platform/eone-web`.
+
+## Avvio sul PC di sviluppo
+
+1. **Database** (una volta): con psql, come superutente, gli script di
+   `carico/carico-core/src/main/resources/db/postgres`, in ordine `carico_roles.sql`, `carico_schema_v0.1.sql`,
+   `carico_grants_app.sql` (istruzioni in testa a ogni file; le password come variabili psql, mai nel file).
+2. **Configurazione**: copiare `carico-web.properties.esempio` in `C:\eone\carico\carico-web.properties`
+   (come `C:\eone\ewf\config.properties` di eWF) e adattarlo. Per cominciare basta l'ingresso senza login (`accesso.sviluppo=...`).
+3. **Segreti**, in `<Tomcat>\bin\setenv.bat` (mai nel file properties):
+   ```
+   set CARICO_WEB_DB_PASSWORD=...
+   set EONE_S4_S4DEV_URL=https://...-api.s4hana.cloud.sap
+   set EONE_S4_S4DEV_USER=...
+   set EONE_S4_S4DEV_PASSWD=...
+   ```
+   (`S4DEV` = valore di `sap.sistema`; con Keycloak anche `CARICO_WEB_OIDC_CLIENT_SECRET`.)
+4. **Build**: Run As → Maven install sulla radice `eonesuite`, poi deploy come per `ewfserver`
+   (stesso Tomcat, stessa porta: indirizzo `http://localhost:<porta>/carico-web/Outest.risc`).
+
+Se l'avvio non riesce, Tomcat non pubblica la webapp e il motivo è nel log (`localhost.<data>.log`):
+configurazione mancante, password del database, variabili S/4.
+
+## Login con Keycloak
+
+Nel file: `oidc.issuer`, `oidc.client`. In Keycloak, nel client: "Valid redirect URIs"
+`http://localhost:<porta>/carico-web/oidc/callback`, "Valid post logout redirect URIs"
+`http://localhost:<porta>/carico-web/*`. Il segreto del client nella variabile `CARICO_WEB_OIDC_CLIENT_SECRET`.
+Con `oidc.issuer` impostato l'ingresso senza login è ignorato.
+
+## Da verificare alla prima esecuzione
+
+- che CaptainCasa trovi le pagine del jar (`/carico/Cruscotto.xml` dentro `carico-ui`);
+- gli attributi della pagina del cruscotto, in particolare `selected` della spunta;
+- che una pagina con lo stesso nome messa in questa webapp prenda il posto di quella del jar (R27).

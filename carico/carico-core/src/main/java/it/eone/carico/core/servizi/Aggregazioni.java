@@ -85,6 +85,14 @@ public final class Aggregazioni {
         return per(righe, r -> "Zona " + vuoto(r.schedulazione().zona()));
     }
 
+    /**
+     * Un gruppo per zona di trasporto e data di consegna: il groupage tipico, un camion per zona e per giorno.
+     * La data e' quella di consegna richiesta, non quella di carico: per le zone lontane il camion parte prima.
+     */
+    public static List<Gruppo> perZonaEData(List<RigaCruscotto> righe) {
+        return per(righe, r -> "Zona " + vuoto(r.schedulazione().zona()) + " del " + data(r.schedulazione().dataConsegna()));
+    }
+
     static List<Gruppo> per(List<RigaCruscotto> righe, Function<RigaCruscotto, String> chiave) {
         Map<String, List<RigaCruscotto>> mappa = new LinkedHashMap<>();
         righe.stream().sorted(ORDINE_RIGHE).forEach(r -> mappa.computeIfAbsent(chiave.apply(r), k -> new ArrayList<>()).add(r));
@@ -100,6 +108,6 @@ public final class Aggregazioni {
     }
 
     private static String data(LocalDate d) {
-        return d == null ? "(senza data)" : d.toString();
+        return d == null ? "(senza data)" : d.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 }

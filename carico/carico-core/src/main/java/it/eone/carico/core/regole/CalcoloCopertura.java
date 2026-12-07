@@ -25,7 +25,8 @@ import java.util.Optional;
  *   <li>se nessuna partita basta da sola ma piu' partite insieme si', l'esito e'
  *       {@link EsitoCopertura#ATTENZIONE_PIU_PARTITE}, senza proposta: la logica di
  *       combinazione o di adattamento delle schedulazioni e' rinviata;</li>
- *   <li>se lo stock E non basta, l'esito e' {@link EsitoCopertura#SCOPERTA}.</li>
+ *   <li>se lo stock E c'e' ma non basta, l'esito e' {@link EsitoCopertura#PARZIALE} (aggiunto il 7/12);</li>
+ *   <li>se non c'e' stock E disponibile, l'esito e' {@link EsitoCopertura#SCOPERTA}.</li>
  * </ul>
  *
  * <p>La quantita' proposta e' quella della schedulazione, non l'intera partita: l'eccedenza
@@ -100,6 +101,8 @@ public class CalcoloCopertura {
                         Optional.of(new PartitaBpm(partita, s.quantita(), true)), candidate, totale));
             } else if (totale.compareTo(s.quantita()) >= 0) {
                 esiti.add(new Copertura(s, EsitoCopertura.ATTENZIONE_PIU_PARTITE, Optional.empty(), candidate, totale));
+            } else if (totale.signum() > 0) {
+                esiti.add(new Copertura(s, EsitoCopertura.PARZIALE, Optional.empty(), candidate, totale));
             } else {
                 esiti.add(new Copertura(s, EsitoCopertura.SCOPERTA, Optional.empty(), candidate, totale));
             }

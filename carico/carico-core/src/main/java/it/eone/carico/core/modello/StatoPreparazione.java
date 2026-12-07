@@ -10,9 +10,9 @@ public enum StatoPreparazione {
     INCOMPLETO(0),
     /** Quantita' e partite complete in stock E. Impostato dal sistema. */
     COMPLETO(1),
-    /** Stato 2 di R/3: significato da confermare sul Manuale_cruscotti_BPM_V3. */
-    STATO_2_DA_CONFERMARE(2),
-    /** Prelievo preparato: impostato dall'utente spedizioni. */
+    /** "BPM da preparare": l'ufficio spedizioni ha avviato il prelievo (in R/3 il bottone "2.Preparare il prelievo"). */
+    DA_PREPARARE(2),
+    /** "Prelievo effettuato": i pallet sono in zona uscita merci. Impostato dall'utente spedizioni. */
     PRELIEVO_PREPARATO(3);
 
     private final int codice;
