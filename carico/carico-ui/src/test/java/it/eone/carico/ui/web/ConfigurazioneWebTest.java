@@ -1,4 +1,4 @@
-package it.eone.carico.web.avvio;
+package it.eone.carico.ui.web;
 
 import org.junit.jupiter.api.Test;
 
@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ConfigurazioneCaricoWebTest {
+class ConfigurazioneWebTest {
 
     private static Properties base() {
         Properties p = new Properties();
@@ -24,26 +24,26 @@ class ConfigurazioneCaricoWebTest {
     void unaPasswordNelFileFermaLAvvio() {
         Properties p = base();
         p.setProperty("db.password", "x");
-        assertThrows(IllegalStateException.class, () -> ConfigurazioneCaricoWeb.da(p));
+        assertThrows(IllegalStateException.class, () -> ConfigurazioneWeb.da(p));
     }
 
     @Test
     void senzaIdentityProviderESenzaSviluppoNonSiEntra() {
-        var c = ConfigurazioneCaricoWeb.da(base());
+        var c = ConfigurazioneWeb.da(base());
         assertFalse(c.conOidc());
         assertFalse(c.conAccessoSviluppo());
         assertEquals(5, c.dbPool());
-        assertEquals("carico-web", c.oidcClient());
+        assertEquals(null, c.oidcClient(), "senza indicazione si usa il nome della webapp (AvvioWebCarico)");
     }
 
     @Test
     void conLIdentityProviderLAccessoSenzaLoginEIgnorato() {
         Properties p = base();
         p.setProperty("accesso.sviluppo", "beppe");
-        assertTrue(ConfigurazioneCaricoWeb.da(p).conAccessoSviluppo());
+        assertTrue(ConfigurazioneWeb.da(p).conAccessoSviluppo());
 
         p.setProperty("oidc.issuer", "http://localhost:8180/realms/eone");
-        var c = ConfigurazioneCaricoWeb.da(p);
+        var c = ConfigurazioneWeb.da(p);
         assertTrue(c.conOidc());
         assertFalse(c.conAccessoSviluppo());
     }
@@ -52,7 +52,7 @@ class ConfigurazioneCaricoWebTest {
     void unParametroObbligatorioMancanteSiNomina() {
         Properties p = base();
         p.remove("db.url");
-        var e = assertThrows(IllegalStateException.class, () -> ConfigurazioneCaricoWeb.da(p));
+        var e = assertThrows(IllegalStateException.class, () -> ConfigurazioneWeb.da(p));
         assertEquals("Parametro di configurazione mancante: db.url", e.getMessage());
     }
 }

@@ -8,6 +8,11 @@
 
   <display-name>Carico - webapp standard</display-name>
 
+  <!-- http://<server>/<webapp>/ apre index.html, che porta a Outest.risc -->
+  <welcome-file-list>
+    <welcome-file>index.html</welcome-file>
+  </welcome-file-list>
+
   <context-param>
     <param-name>org.jboss.jbossfaces.WAR_BUNDLES_JSF_IMPL</param-name>
     <param-value>true</param-value>

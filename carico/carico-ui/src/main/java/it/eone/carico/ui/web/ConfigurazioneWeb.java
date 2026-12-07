@@ -1,4 +1,4 @@
-package it.eone.carico.web.avvio;
+package it.eone.carico.ui.web;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -8,11 +8,13 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * Configurazione NON segreta della webapp standard, da file properties fuori dal war
- * (modello: {@code carico-web.properties.esempio} nella radice del progetto).
- * I segreti stanno solo in variabili d'ambiente (R16): vedi l'esempio.
+ * Configurazione NON segreta di una webapp del carico (standard o del cliente), da file properties fuori dal war
+ * (modelli: {@code carico-web.properties.esempio}, {@code lamplast-carico.properties.esempio}).
+ * I segreti stanno solo in variabili d'ambiente (R16), con il prefisso della webapp: vedi {@link AvvioWebCarico}.
+ *
+ * <p>Il file completo resta disponibile in {@link #proprieta()} per le impostazioni proprie del cliente.</p>
  */
-public record ConfigurazioneCaricoWeb(
+public record ConfigurazioneWeb(
         String societa,
         String stabilimento,
         String sapSistema,
@@ -22,15 +24,13 @@ public record ConfigurazioneCaricoWeb(
         String oidcIssuer,
         String oidcClient,
         String appBaseUrl,
-        String utenteSviluppo) {
-
-    public static final String ENV_DB_PASSWORD = "CARICO_WEB_DB_PASSWORD";
-    public static final String ENV_OIDC_SECRET = "CARICO_WEB_OIDC_CLIENT_SECRET";
+        String utenteSviluppo,
+        Properties proprieta) {
 
     private static final String[] VIETATE = {"db.password", "oidc.secret", "oidc.clientSecret", "sap.password",
-            "sap.utente"};
+            "sap.utente", "wms.apiKey"};
 
-    public static ConfigurazioneCaricoWeb da(Path file) throws IOException {
+    public static ConfigurazioneWeb da(Path file) throws IOException {
         Properties p = new Properties();
         try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             p.load(r);
@@ -38,7 +38,7 @@ public record ConfigurazioneCaricoWeb(
         return da(p);
     }
 
-    static ConfigurazioneCaricoWeb da(Properties p) {
+    static ConfigurazioneWeb da(Properties p) {
         for (String vietata : VIETATE) {
             if (p.getProperty(vietata) != null) {
                 throw new IllegalStateException("'" + vietata + "' non va nel file di configurazione:"
@@ -46,7 +46,7 @@ public record ConfigurazioneCaricoWeb(
             }
         }
         String pool = opz(p, "db.pool");
-        return new ConfigurazioneCaricoWeb(
+        return new ConfigurazioneWeb(
                 req(p, "societa"),
                 opz(p, "stabilimento"),
                 req(p, "sap.sistema"),
@@ -54,9 +54,10 @@ public record ConfigurazioneCaricoWeb(
                 req(p, "db.utente"),
                 pool == null ? 5 : Integer.parseInt(pool),
                 opz(p, "oidc.issuer"),
-                opz(p, "oidc.client") == null ? "carico-web" : opz(p, "oidc.client"),
+                opz(p, "oidc.client"),
                 opz(p, "app.baseUrl"),
-                opz(p, "accesso.sviluppo"));
+                opz(p, "accesso.sviluppo"),
+                p);
     }
 
     public boolean conOidc() {
@@ -74,6 +75,11 @@ public record ConfigurazioneCaricoWeb(
             throw new IllegalStateException("Parametro di configurazione mancante: " + chiave);
         }
         return v;
+    }
+
+    /** Impostazione facoltativa del file, per i parametri propri del cliente; null se assente o vuota. */
+    public String valore(String chiave) {
+        return opz(proprieta, chiave);
     }
 
     private static String opz(Properties p, String chiave) {

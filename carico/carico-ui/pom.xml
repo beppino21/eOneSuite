@@ -9,8 +9,8 @@
   <version>0.1.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>Preparazione carico - Schermate CaptainCasa</name>
-  <description>Schermate del carico (cruscotto di approntamento, composizione del Viaggio), uguali per ogni cliente.
-    La webapp del cliente le monta e registra i servizi in CaricoUi all'avvio.</description>
+  <description>Schermate standard del carico (cruscotto, Viaggi) e cornice web comune (pagina principale, menu,
+    login, avvio), uguali per ogni cliente. La webapp del cliente le monta con una piccola classe di avvio.</description>
 
   <repositories>
     <repository>
@@ -54,6 +54,29 @@
       <groupId>it.eone.carico</groupId>
       <artifactId>carico-core</artifactId>
       <version>0.1.0-SNAPSHOT</version>
+    </dependency>
+    <!-- cornice web comune (pagina principale, login, avvio): login OIDC e database -->
+    <dependency>
+      <groupId>it.eone</groupId>
+      <artifactId>eone-web</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+    </dependency>
+    <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+      <version>6.2.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>42.7.4</version>
+    </dependency>
+    <!-- Servlet API: la fornisce Tomcat -->
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.1.0</version>
+      <scope>provided</scope>
     </dependency>
     <!-- fornita dalla webapp che monta le schermate -->
     <dependency>

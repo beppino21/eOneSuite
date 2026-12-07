@@ -1,4 +1,4 @@
-package it.eone.carico.web.view;
+package it.eone.carico.ui.web;
 
 import org.eclnt.workplace.IWorkpageContainer;
 import org.eclnt.workplace.WorkpageDispatcher;
@@ -9,6 +9,9 @@ import org.eclnt.jsfserver.util.IErrorAware;
 import org.eclnt.util.valuemgmt.ValueManager;
 
 /*
+ * Dispatcher comune alle webapp del carico (standard e clienti): sta nel jar carico-ui, nello stesso pacchetto di
+ * OutestUI e MenuUI, e ogni webapp lo indica nel suo faces-config.xml.
+ *
  * The dispatcher is referenced in faces-config.xml. When changing the package
  * of the dispatcher, then also update the faces-config.xml link!<br>
  * <br>

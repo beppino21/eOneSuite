@@ -14,6 +14,7 @@ import it.eone.carico.core.regole.CalcoloStima;
 import it.eone.carico.core.servizi.CruscottoService;
 import it.eone.carico.core.servizi.GestioneViaggiService;
 import it.eone.carico.core.servizi.PreparazioneCaricoService;
+import it.eone.carico.ui.web.ConfigurazioneWeb;
 import it.eone.connector.s4public.S4System;
 
 import javax.sql.DataSource;
@@ -52,7 +53,7 @@ public final class ModuloCaricoStandard {
     private final GestioneViaggiService viaggi;
 
     /** @param env lettura delle variabili d'ambiente (System::getenv in esercizio) */
-    public ModuloCaricoStandard(ConfigurazioneCaricoWeb config, DataSource dataSource, Function<String, String> env) {
+    public ModuloCaricoStandard(ConfigurazioneWeb config, DataSource dataSource, Function<String, String> env) {
         S4System s4 = S4System.fromEnv(config.sapSistema(), env);
         ViaggioRepository repo = new JdbcViaggioRepository(dataSource);
         ConnettoreSap sap = new ConnettoreSapPe(s4, config.stabilimento());

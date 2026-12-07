@@ -1,4 +1,4 @@
-package it.eone.carico.web.avvio;
+package it.eone.carico.ui.web;
 
 import org.eclnt.jsfserver.util.HttpSessionAccess;
 

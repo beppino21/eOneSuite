@@ -1,10 +1,10 @@
 <project copywebapp="true"
          javaclassdirectory="${project}/target/classes"
-         javasourcedirectory="${project}/src/main/java"
+         javasourcedirectory="${project}/../carico-ui/src/main/java"
          layoutdefinintionssavedasxml="true"
          managedbycctoolset="false"
          propertyFilesUTF8="true"
-         propertyfilesdirectory="${project}/src/main/resources"
+         propertyfilesdirectory="${project}/../carico-ui/src/main/resources"
          reloadwebapp="true"
          resourcesinsource="true"
          resourcesinwebcontent="false"
@@ -15,5 +15,7 @@
          webhostport="localhost:${deploytomcatport}">
     <deploycopyinfo fromdir="${project}/target/${projectname}"
                     todir="${projectdeploy}"/>
-    <hotdeploymentpackage name="it.eone.carico.web.view"/>
+    <!-- Le pagine standard e le loro classi stanno in carico-ui (jar): il Toolset le apre e le salva li'.
+         Dopo una modifica: Maven install di carico-ui e carico-web, poi Deploy (niente hot deploy per le pagine del jar). -->
+    <hotdeploymentpackage name="it.eone.carico.web.avvio"/>
 </project>

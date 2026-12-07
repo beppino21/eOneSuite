@@ -7,7 +7,7 @@
 
     <managed-bean>
         <managed-bean-name>d</managed-bean-name>
-        <managed-bean-class>it.eone.carico.web.view.Dispatcher</managed-bean-class>
+        <managed-bean-class>it.eone.carico.ui.web.Dispatcher</managed-bean-class>
         <managed-bean-scope>session</managed-bean-scope>
     </managed-bean>
 

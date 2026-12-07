@@ -54,7 +54,7 @@
       <artifactId>eclntjsfserverRISC_jakarta</artifactId>
       <version>${cc.version}</version>
     </dependency>
-    <!-- schermate e nucleo del carico, connettore S/4 Public -->
+    <!-- schermate, cornice web (login, pool, driver PostgreSQL) e nucleo del carico; connettore S/4 Public -->
     <dependency>
       <groupId>it.eone.carico</groupId>
       <artifactId>carico-ui</artifactId>
@@ -65,29 +65,12 @@
       <artifactId>carico-connector-s4public</artifactId>
       <version>${eone.version}</version>
     </dependency>
-    <!-- login tramite identity provider, intestazioni di sicurezza -->
-    <dependency>
-      <groupId>it.eone</groupId>
-      <artifactId>eone-web</artifactId>
-      <version>${eone.version}</version>
-    </dependency>
     <!-- Servlet API: la fornisce Tomcat -->
     <dependency>
       <groupId>jakarta.servlet</groupId>
       <artifactId>jakarta.servlet-api</artifactId>
       <version>6.1.0</version>
       <scope>provided</scope>
-    </dependency>
-    <!-- database: pool e driver nel WAR, come in eWF -->
-    <dependency>
-      <groupId>com.zaxxer</groupId>
-      <artifactId>HikariCP</artifactId>
-      <version>6.2.1</version>
-    </dependency>
-    <dependency>
-      <groupId>org.postgresql</groupId>
-      <artifactId>postgresql</artifactId>
-      <version>42.7.4</version>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

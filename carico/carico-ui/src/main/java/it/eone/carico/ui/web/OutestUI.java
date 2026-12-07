@@ -1,13 +1,10 @@
-package it.eone.carico.web.view;
+package it.eone.carico.ui.web;
 
 import it.eone.carico.core.modello.Viaggio;
 import it.eone.carico.ui.CruscottoUI;
 import it.eone.carico.ui.ViaggiUI;
 import it.eone.carico.ui.ViaggioUI;
-import it.eone.carico.web.avvio.AvvioCaricoWeb;
-import it.eone.carico.web.avvio.ConfigurazioneCaricoWeb;
-import it.eone.carico.web.avvio.SessioneCarico;
-import it.eone.carico.web.avvio.SessioneCarico.Utente;
+import it.eone.carico.ui.web.SessioneCarico.Utente;
 import it.eone.connect.oidc.OidcClient.Identity;
 import it.eone.web.AccessoOidc;
 import org.eclnt.editor.annotations.CCGenClass;
@@ -25,7 +22,8 @@ import java.util.Optional;
 
 /**
  * Unica pagina avviabile dal browser (system.xml): governa l'accesso e mostra, dentro rowpagebeaninclude,
- * il menu e le schermate del carico. Come OutestUI di eWF, in piccolo.
+ * il menu e le schermate del carico. Come OutestUI di eWF, in piccolo. Standard: la usano la webapp standard
+ * e quelle dei clienti (regola R27); la webapp la indica in system.xml e il Dispatcher la trova in questo pacchetto.
  *
  * <p>Accesso: con l'identity provider configurato si passa da Keycloak (servlet /oidc di eone-web); senza, e solo
  * se il file di configurazione lo chiede ({@code accesso.sviluppo}), si entra senza login. Altrimenti un messaggio.</p>
@@ -58,7 +56,7 @@ public class OutestUI extends WorkpageDispatchedPageBean implements Serializable
         HttpServletRequest req = HttpSessionAccess.getCurrentRequest();
         HttpSession hs = req == null ? null : req.getSession(false);
         ServletContext ctx = req == null ? null : req.getServletContext();
-        ConfigurazioneCaricoWeb config = ctx == null ? null : AvvioCaricoWeb.config(ctx);
+        ConfigurazioneWeb config = ctx == null ? null : AvvioWebCarico.config(ctx);
         if (config == null) {
             m_messaggio = "Webapp non avviata: vedere il log di Tomcat (configurazione, database, SAP).";
             return;
@@ -84,7 +82,7 @@ public class OutestUI extends WorkpageDispatchedPageBean implements Serializable
             return;
         }
         m_messaggio = "Accesso non configurato: impostare oidc.issuer (Keycloak) oppure, solo in sviluppo,"
-                + " accesso.sviluppo nel file carico-web.properties.";
+                + " accesso.sviluppo nel file di configurazione della webapp (C:\\eone\\carico).";
     }
 
     private void entra(Utente u) {

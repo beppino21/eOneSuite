@@ -1,6 +1,5 @@
-package it.eone.carico.web.view;
+package it.eone.carico.ui.web;
 
-import it.eone.carico.web.avvio.SessioneCarico;
 import org.eclnt.editor.annotations.CCGenClass;
 import org.eclnt.jsfserver.base.faces.event.ActionEvent;
 import org.eclnt.jsfserver.elements.impl.FIXGRIDItem;

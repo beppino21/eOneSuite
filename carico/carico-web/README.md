@@ -3,8 +3,9 @@
 Qui si disegnano, si provano e si mostrano le schermate standard del carico (`carico-ui`) sul **tenant di test**.
 Non si installa dai clienti: ogni cliente ha la sua webapp che monta gli stessi jar (regole R27 e R28 della suite).
 
-Ossatura presa da `ewfserver`: `Outest` è l'unica pagina avviabile (system.xml), il menu è a card, le schermate
-del carico entrano nel `rowpagebeaninclude`. Login e intestazioni di sicurezza vengono da `platform/eone-web`.
+Contiene solo il nome e l'assemblaggio (`AvvioCaricoWeb`, `ModuloCaricoStandard`) e i file di configurazione
+della webapp. Pagina principale, menu, login e avvio sono la cornice comune del jar `carico-ui`
+(`it.eone.carico.ui.web`), la stessa che usa la webapp Lamplast. `Outest` è l'unica pagina avviabile (system.xml).
 
 ## Avvio sul PC di sviluppo
 
