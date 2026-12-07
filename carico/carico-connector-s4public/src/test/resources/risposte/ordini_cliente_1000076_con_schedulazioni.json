@@ -1,0 +1,2186 @@
+{
+    "d": {
+        "results": [
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('645')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('645')",
+                    "type": "API_SALES_ORDER_SRV.A_SalesOrderType",
+                    "etag": "W/\"datetimeoffset'2026-12-06T17%3A25%3A45.2484530Z'\""
+                },
+                "SalesOrder": "645",
+                "SalesOrderType": "OR",
+                "SalesOrderTypeInternalCode": "TA",
+                "SalesOrganization": "VD01",
+                "DistributionChannel": "00",
+                "OrganizationDivision": "00",
+                "SalesGroup": "B01",
+                "SalesOffice": "001",
+                "SalesDistrict": "IT0001",
+                "SoldToParty": "1000076",
+                "CreationDate": "/Date(1796515200000)/",
+                "CreatedByUser": "CB9980000033",
+                "LastChangeDate": "/Date(1796515200000)/",
+                "SenderBusinessSystemName": "",
+                "ExternalDocumentID": "",
+                "LastChangeDateTime": "/Date(1796577945248+0000)/",
+                "ExternalDocLastChangeDateTime": null,
+                "PurchaseOrderByCustomer": "Test Doppia Schedualzione",
+                "PurchaseOrderByShipToParty": "",
+                "CustomerPurchaseOrderType": "",
+                "CustomerPurchaseOrderDate": null,
+                "SalesOrderDate": "/Date(1796515200000)/",
+                "TotalNetAmount": "1500.00",
+                "OverallDeliveryStatus": "C",
+                "TotalBlockStatus": "",
+                "OverallOrdReltdBillgStatus": "",
+                "OverallSDDocReferenceStatus": "",
+                "TransactionCurrency": "EUR",
+                "SDDocumentReason": "Z00",
+                "PricingDate": "/Date(1796342400000)/",
+                "PriceDetnExchangeRate": "1.00000",
+                "BillingPlan": "",
+                "RequestedDeliveryDate": "/Date(1796342400000)/",
+                "ShippingCondition": "06",
+                "CompleteDeliveryIsDefined": false,
+                "ShippingType": "01",
+                "HeaderBillingBlockReason": "",
+                "DeliveryBlockReason": "",
+                "DeliveryDateTypeRule": "",
+                "IncotermsClassification": "DAP",
+                "IncotermsTransferLocation": "FERENTINO",
+                "IncotermsLocation1": "FERENTINO",
+                "IncotermsLocation2": "",
+                "IncotermsVersion": "",
+                "CustomerPriceGroup": "",
+                "PriceListType": "",
+                "CustomerPaymentTerms": "C033",
+                "PaymentMethod": "",
+                "FixedValueDate": null,
+                "AssignmentReference": "",
+                "ReferenceSDDocument": "644",
+                "ReferenceSDDocumentCategory": "C",
+                "AccountingDocExternalReference": "",
+                "CustomerAccountAssignmentGroup": "01",
+                "AccountingExchangeRate": "0.00000",
+                "CustomerGroup": "",
+                "AdditionalCustomerGroup1": "",
+                "AdditionalCustomerGroup2": "",
+                "AdditionalCustomerGroup3": "",
+                "AdditionalCustomerGroup4": "",
+                "AdditionalCustomerGroup5": "",
+                "SlsDocIsRlvtForProofOfDeliv": false,
+                "CustomerTaxClassification1": "",
+                "CustomerTaxClassification2": "",
+                "CustomerTaxClassification3": "",
+                "CustomerTaxClassification4": "",
+                "CustomerTaxClassification5": "",
+                "CustomerTaxClassification6": "",
+                "CustomerTaxClassification7": "",
+                "CustomerTaxClassification8": "",
+                "CustomerTaxClassification9": "",
+                "TaxDepartureCountry": "",
+                "VATRegistrationCountry": "",
+                "SalesOrderApprovalReason": "",
+                "SalesDocApprovalStatus": "",
+                "OverallSDProcessStatus": "C",
+                "TotalCreditCheckStatus": "",
+                "OverallTotalDeliveryStatus": "C",
+                "OverallSDDocumentRejectionSts": "A",
+                "BillingDocumentDate": "/Date(1796342400000)/",
+                "ContractAccount": "",
+                "AdditionalValueDays": "0",
+                "CustomerPurchaseOrderSuplmnt": "",
+                "ServicesRenderedDate": null,
+                "to_BillingPlan": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('645')/to_BillingPlan"
+                    }
+                },
+                "to_Item": {
+                    "results": [
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='645',SalesOrderItem='10')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='645',SalesOrderItem='10')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderItemType"
+                            },
+                            "SalesOrder": "645",
+                            "SalesOrderItem": "10",
+                            "HigherLevelItem": "0",
+                            "HigherLevelItemUsage": "",
+                            "SalesOrderItemCategory": "TAN",
+                            "SalesOrderItemText": "1120 FT 662/HC2 [M44]",
+                            "PurchaseOrderByCustomer": "Test Doppia Schedualzione",
+                            "PurchaseOrderByShipToParty": "",
+                            "UnderlyingPurchaseOrderItem": "",
+                            "ExternalItemID": "",
+                            "Material": "A62915",
+                            "MaterialByCustomer": "",
+                            "PricingDate": "/Date(1796342400000)/",
+                            "PricingReferenceMaterial": "",
+                            "BillingPlan": "",
+                            "RequestedQuantity": "1500.000",
+                            "RequestedQuantityUnit": "KG",
+                            "RequestedQuantitySAPUnit": "KG",
+                            "RequestedQuantityISOUnit": "KGM",
+                            "OrderQuantityUnit": "KG",
+                            "OrderQuantitySAPUnit": "KG",
+                            "OrderQuantityISOUnit": "KGM",
+                            "ConfdDelivQtyInOrderQtyUnit": "1500.000",
+                            "ItemGrossWeight": "1650.000",
+                            "ItemNetWeight": "1500.000",
+                            "ItemWeightUnit": "KG",
+                            "ItemWeightSAPUnit": "KG",
+                            "ItemWeightISOUnit": "KGM",
+                            "ItemVolume": "2640.000",
+                            "ItemVolumeUnit": "M3",
+                            "ItemVolumeSAPUnit": "M3",
+                            "ItemVolumeISOUnit": "MTQ",
+                            "OriginallyRequestedMaterial": "A62915",
+                            "TransactionCurrency": "EUR",
+                            "NetAmount": "1500.00",
+                            "TotalSDDocReferenceStatus": "",
+                            "SDDocReferenceStatus": "",
+                            "MaterialSubstitutionReason": "",
+                            "MaterialGroup": "SYNT1",
+                            "MaterialPricingGroup": "",
+                            "AdditionalMaterialGroup1": "MTO",
+                            "AdditionalMaterialGroup2": "",
+                            "AdditionalMaterialGroup3": "",
+                            "AdditionalMaterialGroup4": "",
+                            "AdditionalMaterialGroup5": "",
+                            "BillingDocumentDate": "/Date(1796342400000)/",
+                            "ContractAccount": "",
+                            "AdditionalValueDays": "0",
+                            "ServicesRenderedDate": null,
+                            "Batch": "",
+                            "ProductionPlant": "PL01",
+                            "OriginalPlant": "",
+                            "AltvBsdConfSubstitutionStatus": "",
+                            "StorageLocation": "",
+                            "DeliveryGroup": "0",
+                            "ShippingPoint": "SP01",
+                            "ShippingType": "01",
+                            "DeliveryPriority": "0",
+                            "DeliveryDateQuantityIsFixed": false,
+                            "DeliveryDateTypeRule": "",
+                            "IncotermsClassification": "DAP",
+                            "IncotermsTransferLocation": "FERENTINO",
+                            "IncotermsLocation1": "FERENTINO",
+                            "IncotermsLocation2": "",
+                            "TaxAmount": "330.00",
+                            "ProductTaxClassification1": "1",
+                            "ProductTaxClassification2": "0",
+                            "ProductTaxClassification3": "1",
+                            "ProductTaxClassification4": "",
+                            "ProductTaxClassification5": "",
+                            "ProductTaxClassification6": "",
+                            "ProductTaxClassification7": "",
+                            "ProductTaxClassification8": "",
+                            "ProductTaxClassification9": "",
+                            "MatlAccountAssignmentGroup": "03",
+                            "CostAmount": "136185.00",
+                            "CustomerPaymentTerms": "C033",
+                            "FixedValueDate": null,
+                            "CustomerGroup": "",
+                            "SalesDocumentRjcnReason": "",
+                            "ItemBillingBlockReason": "",
+                            "SlsDocIsRlvtForProofOfDeliv": false,
+                            "WBSElement": "",
+                            "ProfitCenter": "YB900",
+                            "AccountingExchangeRate": "0.00000",
+                            "ReferenceSDDocument": "644",
+                            "ReferenceSDDocumentItem": "10",
+                            "SDProcessStatus": "C",
+                            "DeliveryStatus": "C",
+                            "OrderRelatedBillingStatus": "",
+                            "Subtotal1Amount": "1500.00",
+                            "Subtotal2Amount": "1500.00",
+                            "Subtotal3Amount": "1500.00",
+                            "Subtotal4Amount": "0.00",
+                            "Subtotal5Amount": "0.00",
+                            "Subtotal6Amount": "0.00",
+                            "to_BillingPlan": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='645',SalesOrderItem='10')/to_BillingPlan"
+                                }
+                            },
+                            "to_Partner": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='645',SalesOrderItem='10')/to_Partner"
+                                }
+                            },
+                            "to_PrecedingProcFlowDocItem": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='645',SalesOrderItem='10')/to_PrecedingProcFlowDocItem"
+                                }
+                            },
+                            "to_PricingElement": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='645',SalesOrderItem='10')/to_PricingElement"
+                                }
+                            },
+                            "to_RelatedObject": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='645',SalesOrderItem='10')/to_RelatedObject"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='645',SalesOrderItem='10')/to_SalesOrder"
+                                }
+                            },
+                            "to_ScheduleLine": {
+                                "results": [
+                                    {
+                                        "__metadata": {
+                                            "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='645',SalesOrderItem='10',ScheduleLine='1')",
+                                            "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='645',SalesOrderItem='10',ScheduleLine='1')",
+                                            "type": "API_SALES_ORDER_SRV.A_SalesOrderScheduleLineType"
+                                        },
+                                        "SalesOrder": "645",
+                                        "SalesOrderItem": "10",
+                                        "ScheduleLine": "1",
+                                        "RequestedDeliveryDate": "/Date(1796342400000)/",
+                                        "ConfirmedDeliveryDate": null,
+                                        "OrderQuantityUnit": "KG",
+                                        "OrderQuantitySAPUnit": "KG",
+                                        "OrderQuantityISOUnit": "KGM",
+                                        "ScheduleLineOrderQuantity": "1000.000",
+                                        "ConfdOrderQtyByMatlAvailCheck": "0.000",
+                                        "DeliveredQtyInOrderQtyUnit": "0.000",
+                                        "OpenConfdDelivQtyInOrdQtyUnit": "0.000",
+                                        "CorrectedQtyInOrderQtyUnit": "1000.000",
+                                        "DelivBlockReasonForSchedLine": ""
+                                    },
+                                    {
+                                        "__metadata": {
+                                            "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='645',SalesOrderItem='10',ScheduleLine='2')",
+                                            "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='645',SalesOrderItem='10',ScheduleLine='2')",
+                                            "type": "API_SALES_ORDER_SRV.A_SalesOrderScheduleLineType"
+                                        },
+                                        "SalesOrder": "645",
+                                        "SalesOrderItem": "10",
+                                        "ScheduleLine": "2",
+                                        "RequestedDeliveryDate": "/Date(1796860800000)/",
+                                        "ConfirmedDeliveryDate": "/Date(1796860800000)/",
+                                        "OrderQuantityUnit": "KG",
+                                        "OrderQuantitySAPUnit": "KG",
+                                        "OrderQuantityISOUnit": "KGM",
+                                        "ScheduleLineOrderQuantity": "500.000",
+                                        "ConfdOrderQtyByMatlAvailCheck": "1500.000",
+                                        "DeliveredQtyInOrderQtyUnit": "1700.000",
+                                        "OpenConfdDelivQtyInOrdQtyUnit": "0.000",
+                                        "CorrectedQtyInOrderQtyUnit": "500.000",
+                                        "DelivBlockReasonForSchedLine": ""
+                                    }
+                                ]
+                            },
+                            "to_SubsequentProcFlowDocItem": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='645',SalesOrderItem='10')/to_SubsequentProcFlowDocItem"
+                                }
+                            },
+                            "to_Text": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='645',SalesOrderItem='10')/to_Text"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "to_Partner": {
+                    "results": [
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='SP')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='SP')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "645",
+                            "PartnerFunction": "SP",
+                            "PartnerFunctionInternalCode": "AG",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='SP')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='SP')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='BP')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='BP')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "645",
+                            "PartnerFunction": "BP",
+                            "PartnerFunctionInternalCode": "RE",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='BP')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='BP')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='PY')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='PY')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "645",
+                            "PartnerFunction": "PY",
+                            "PartnerFunctionInternalCode": "RG",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='PY')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='PY')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='SH')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='SH')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "645",
+                            "PartnerFunction": "SH",
+                            "PartnerFunctionInternalCode": "WE",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='SH')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='645',PartnerFunction='SH')/to_SalesOrder"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "to_PaymentPlanItemDetails": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('645')/to_PaymentPlanItemDetails"
+                    }
+                },
+                "to_PrecedingProcFlowDoc": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('645')/to_PrecedingProcFlowDoc"
+                    }
+                },
+                "to_PricingElement": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('645')/to_PricingElement"
+                    }
+                },
+                "to_RelatedObject": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('645')/to_RelatedObject"
+                    }
+                },
+                "to_SubsequentProcFlowDoc": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('645')/to_SubsequentProcFlowDoc"
+                    }
+                },
+                "to_Text": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('645')/to_Text"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('644')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('644')",
+                    "type": "API_SALES_ORDER_SRV.A_SalesOrderType",
+                    "etag": "W/\"datetimeoffset'2026-12-04T17%3A23%3A06.1459320Z'\""
+                },
+                "SalesOrder": "644",
+                "SalesOrderType": "OR",
+                "SalesOrderTypeInternalCode": "TA",
+                "SalesOrganization": "VD01",
+                "DistributionChannel": "00",
+                "OrganizationDivision": "00",
+                "SalesGroup": "B01",
+                "SalesOffice": "001",
+                "SalesDistrict": "IT0001",
+                "SoldToParty": "1000076",
+                "CreationDate": "/Date(1796342400000)/",
+                "CreatedByUser": "CB9980000033",
+                "LastChangeDate": "/Date(1796342400000)/",
+                "SenderBusinessSystemName": "",
+                "ExternalDocumentID": "",
+                "LastChangeDateTime": "/Date(1796404986145+0000)/",
+                "ExternalDocLastChangeDateTime": null,
+                "PurchaseOrderByCustomer": "aaa",
+                "PurchaseOrderByShipToParty": "",
+                "CustomerPurchaseOrderType": "",
+                "CustomerPurchaseOrderDate": null,
+                "SalesOrderDate": "/Date(1796342400000)/",
+                "TotalNetAmount": "200.00",
+                "OverallDeliveryStatus": "C",
+                "TotalBlockStatus": "",
+                "OverallOrdReltdBillgStatus": "",
+                "OverallSDDocReferenceStatus": "",
+                "TransactionCurrency": "EUR",
+                "SDDocumentReason": "Z00",
+                "PricingDate": "/Date(1796342400000)/",
+                "PriceDetnExchangeRate": "1.00000",
+                "BillingPlan": "",
+                "RequestedDeliveryDate": "/Date(1796342400000)/",
+                "ShippingCondition": "06",
+                "CompleteDeliveryIsDefined": false,
+                "ShippingType": "01",
+                "HeaderBillingBlockReason": "",
+                "DeliveryBlockReason": "",
+                "DeliveryDateTypeRule": "",
+                "IncotermsClassification": "DAP",
+                "IncotermsTransferLocation": "FERENTINO",
+                "IncotermsLocation1": "FERENTINO",
+                "IncotermsLocation2": "",
+                "IncotermsVersion": "",
+                "CustomerPriceGroup": "",
+                "PriceListType": "",
+                "CustomerPaymentTerms": "C033",
+                "PaymentMethod": "",
+                "FixedValueDate": null,
+                "AssignmentReference": "",
+                "ReferenceSDDocument": "",
+                "ReferenceSDDocumentCategory": "",
+                "AccountingDocExternalReference": "",
+                "CustomerAccountAssignmentGroup": "01",
+                "AccountingExchangeRate": "0.00000",
+                "CustomerGroup": "",
+                "AdditionalCustomerGroup1": "",
+                "AdditionalCustomerGroup2": "",
+                "AdditionalCustomerGroup3": "",
+                "AdditionalCustomerGroup4": "",
+                "AdditionalCustomerGroup5": "",
+                "SlsDocIsRlvtForProofOfDeliv": false,
+                "CustomerTaxClassification1": "",
+                "CustomerTaxClassification2": "",
+                "CustomerTaxClassification3": "",
+                "CustomerTaxClassification4": "",
+                "CustomerTaxClassification5": "",
+                "CustomerTaxClassification6": "",
+                "CustomerTaxClassification7": "",
+                "CustomerTaxClassification8": "",
+                "CustomerTaxClassification9": "",
+                "TaxDepartureCountry": "",
+                "VATRegistrationCountry": "",
+                "SalesOrderApprovalReason": "",
+                "SalesDocApprovalStatus": "",
+                "OverallSDProcessStatus": "C",
+                "TotalCreditCheckStatus": "",
+                "OverallTotalDeliveryStatus": "C",
+                "OverallSDDocumentRejectionSts": "A",
+                "BillingDocumentDate": "/Date(1796342400000)/",
+                "ContractAccount": "",
+                "AdditionalValueDays": "0",
+                "CustomerPurchaseOrderSuplmnt": "",
+                "ServicesRenderedDate": null,
+                "to_BillingPlan": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('644')/to_BillingPlan"
+                    }
+                },
+                "to_Item": {
+                    "results": [
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='644',SalesOrderItem='10')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='644',SalesOrderItem='10')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderItemType"
+                            },
+                            "SalesOrder": "644",
+                            "SalesOrderItem": "10",
+                            "HigherLevelItem": "0",
+                            "HigherLevelItemUsage": "",
+                            "SalesOrderItemCategory": "TAN",
+                            "SalesOrderItemText": "1120 FT 662/HC2 [M44]",
+                            "PurchaseOrderByCustomer": "aaa",
+                            "PurchaseOrderByShipToParty": "",
+                            "UnderlyingPurchaseOrderItem": "",
+                            "ExternalItemID": "",
+                            "Material": "A62915",
+                            "MaterialByCustomer": "",
+                            "PricingDate": "/Date(1796342400000)/",
+                            "PricingReferenceMaterial": "",
+                            "BillingPlan": "",
+                            "RequestedQuantity": "200.000",
+                            "RequestedQuantityUnit": "KG",
+                            "RequestedQuantitySAPUnit": "KG",
+                            "RequestedQuantityISOUnit": "KGM",
+                            "OrderQuantityUnit": "KG",
+                            "OrderQuantitySAPUnit": "KG",
+                            "OrderQuantityISOUnit": "KGM",
+                            "ConfdDelivQtyInOrderQtyUnit": "200.000",
+                            "ItemGrossWeight": "220.000",
+                            "ItemNetWeight": "200.000",
+                            "ItemWeightUnit": "KG",
+                            "ItemWeightSAPUnit": "KG",
+                            "ItemWeightISOUnit": "KGM",
+                            "ItemVolume": "352.000",
+                            "ItemVolumeUnit": "M3",
+                            "ItemVolumeSAPUnit": "M3",
+                            "ItemVolumeISOUnit": "MTQ",
+                            "OriginallyRequestedMaterial": "A62915",
+                            "TransactionCurrency": "EUR",
+                            "NetAmount": "200.00",
+                            "TotalSDDocReferenceStatus": "",
+                            "SDDocReferenceStatus": "",
+                            "MaterialSubstitutionReason": "",
+                            "MaterialGroup": "SYNT1",
+                            "MaterialPricingGroup": "",
+                            "AdditionalMaterialGroup1": "MTO",
+                            "AdditionalMaterialGroup2": "",
+                            "AdditionalMaterialGroup3": "",
+                            "AdditionalMaterialGroup4": "",
+                            "AdditionalMaterialGroup5": "",
+                            "BillingDocumentDate": "/Date(1796342400000)/",
+                            "ContractAccount": "",
+                            "AdditionalValueDays": "0",
+                            "ServicesRenderedDate": null,
+                            "Batch": "",
+                            "ProductionPlant": "PL01",
+                            "OriginalPlant": "",
+                            "AltvBsdConfSubstitutionStatus": "",
+                            "StorageLocation": "",
+                            "DeliveryGroup": "0",
+                            "ShippingPoint": "SP01",
+                            "ShippingType": "01",
+                            "DeliveryPriority": "0",
+                            "DeliveryDateQuantityIsFixed": false,
+                            "DeliveryDateTypeRule": "",
+                            "IncotermsClassification": "DAP",
+                            "IncotermsTransferLocation": "FERENTINO",
+                            "IncotermsLocation1": "FERENTINO",
+                            "IncotermsLocation2": "",
+                            "TaxAmount": "44.00",
+                            "ProductTaxClassification1": "1",
+                            "ProductTaxClassification2": "0",
+                            "ProductTaxClassification3": "1",
+                            "ProductTaxClassification4": "",
+                            "ProductTaxClassification5": "",
+                            "ProductTaxClassification6": "",
+                            "ProductTaxClassification7": "",
+                            "ProductTaxClassification8": "",
+                            "ProductTaxClassification9": "",
+                            "MatlAccountAssignmentGroup": "03",
+                            "CostAmount": "18176.00",
+                            "CustomerPaymentTerms": "C033",
+                            "FixedValueDate": null,
+                            "CustomerGroup": "",
+                            "SalesDocumentRjcnReason": "",
+                            "ItemBillingBlockReason": "",
+                            "SlsDocIsRlvtForProofOfDeliv": false,
+                            "WBSElement": "",
+                            "ProfitCenter": "YB900",
+                            "AccountingExchangeRate": "0.00000",
+                            "ReferenceSDDocument": "",
+                            "ReferenceSDDocumentItem": "0",
+                            "SDProcessStatus": "C",
+                            "DeliveryStatus": "C",
+                            "OrderRelatedBillingStatus": "",
+                            "Subtotal1Amount": "200.00",
+                            "Subtotal2Amount": "200.00",
+                            "Subtotal3Amount": "200.00",
+                            "Subtotal4Amount": "0.00",
+                            "Subtotal5Amount": "0.00",
+                            "Subtotal6Amount": "0.00",
+                            "to_BillingPlan": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='644',SalesOrderItem='10')/to_BillingPlan"
+                                }
+                            },
+                            "to_Partner": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='644',SalesOrderItem='10')/to_Partner"
+                                }
+                            },
+                            "to_PrecedingProcFlowDocItem": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='644',SalesOrderItem='10')/to_PrecedingProcFlowDocItem"
+                                }
+                            },
+                            "to_PricingElement": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='644',SalesOrderItem='10')/to_PricingElement"
+                                }
+                            },
+                            "to_RelatedObject": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='644',SalesOrderItem='10')/to_RelatedObject"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='644',SalesOrderItem='10')/to_SalesOrder"
+                                }
+                            },
+                            "to_ScheduleLine": {
+                                "results": [
+                                    {
+                                        "__metadata": {
+                                            "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='644',SalesOrderItem='10',ScheduleLine='1')",
+                                            "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='644',SalesOrderItem='10',ScheduleLine='1')",
+                                            "type": "API_SALES_ORDER_SRV.A_SalesOrderScheduleLineType"
+                                        },
+                                        "SalesOrder": "644",
+                                        "SalesOrderItem": "10",
+                                        "ScheduleLine": "1",
+                                        "RequestedDeliveryDate": "/Date(1796342400000)/",
+                                        "ConfirmedDeliveryDate": null,
+                                        "OrderQuantityUnit": "KG",
+                                        "OrderQuantitySAPUnit": "KG",
+                                        "OrderQuantityISOUnit": "KGM",
+                                        "ScheduleLineOrderQuantity": "200.000",
+                                        "ConfdOrderQtyByMatlAvailCheck": "0.000",
+                                        "DeliveredQtyInOrderQtyUnit": "0.000",
+                                        "OpenConfdDelivQtyInOrdQtyUnit": "0.000",
+                                        "CorrectedQtyInOrderQtyUnit": "200.000",
+                                        "DelivBlockReasonForSchedLine": ""
+                                    },
+                                    {
+                                        "__metadata": {
+                                            "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='644',SalesOrderItem='10',ScheduleLine='2')",
+                                            "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='644',SalesOrderItem='10',ScheduleLine='2')",
+                                            "type": "API_SALES_ORDER_SRV.A_SalesOrderScheduleLineType"
+                                        },
+                                        "SalesOrder": "644",
+                                        "SalesOrderItem": "10",
+                                        "ScheduleLine": "2",
+                                        "RequestedDeliveryDate": null,
+                                        "ConfirmedDeliveryDate": "/Date(1796774400000)/",
+                                        "OrderQuantityUnit": "KG",
+                                        "OrderQuantitySAPUnit": "KG",
+                                        "OrderQuantityISOUnit": "KGM",
+                                        "ScheduleLineOrderQuantity": "0.000",
+                                        "ConfdOrderQtyByMatlAvailCheck": "200.000",
+                                        "DeliveredQtyInOrderQtyUnit": "200.000",
+                                        "OpenConfdDelivQtyInOrdQtyUnit": "0.000",
+                                        "CorrectedQtyInOrderQtyUnit": "0.000",
+                                        "DelivBlockReasonForSchedLine": ""
+                                    }
+                                ]
+                            },
+                            "to_SubsequentProcFlowDocItem": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='644',SalesOrderItem='10')/to_SubsequentProcFlowDocItem"
+                                }
+                            },
+                            "to_Text": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='644',SalesOrderItem='10')/to_Text"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "to_Partner": {
+                    "results": [
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='SP')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='SP')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "644",
+                            "PartnerFunction": "SP",
+                            "PartnerFunctionInternalCode": "AG",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='SP')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='SP')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='BP')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='BP')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "644",
+                            "PartnerFunction": "BP",
+                            "PartnerFunctionInternalCode": "RE",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='BP')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='BP')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='PY')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='PY')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "644",
+                            "PartnerFunction": "PY",
+                            "PartnerFunctionInternalCode": "RG",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='PY')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='PY')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='SH')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='SH')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "644",
+                            "PartnerFunction": "SH",
+                            "PartnerFunctionInternalCode": "WE",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='SH')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='644',PartnerFunction='SH')/to_SalesOrder"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "to_PaymentPlanItemDetails": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('644')/to_PaymentPlanItemDetails"
+                    }
+                },
+                "to_PrecedingProcFlowDoc": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('644')/to_PrecedingProcFlowDoc"
+                    }
+                },
+                "to_PricingElement": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('644')/to_PricingElement"
+                    }
+                },
+                "to_RelatedObject": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('644')/to_RelatedObject"
+                    }
+                },
+                "to_SubsequentProcFlowDoc": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('644')/to_SubsequentProcFlowDoc"
+                    }
+                },
+                "to_Text": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('644')/to_Text"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('643')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('643')",
+                    "type": "API_SALES_ORDER_SRV.A_SalesOrderType",
+                    "etag": "W/\"datetimeoffset'2026-12-04T16%3A47%3A17.4066060Z'\""
+                },
+                "SalesOrder": "643",
+                "SalesOrderType": "OR",
+                "SalesOrderTypeInternalCode": "TA",
+                "SalesOrganization": "VD01",
+                "DistributionChannel": "00",
+                "OrganizationDivision": "00",
+                "SalesGroup": "B01",
+                "SalesOffice": "001",
+                "SalesDistrict": "IT0001",
+                "SoldToParty": "1000076",
+                "CreationDate": "/Date(1796342400000)/",
+                "CreatedByUser": "CB9980000033",
+                "LastChangeDate": "/Date(1796342400000)/",
+                "SenderBusinessSystemName": "",
+                "ExternalDocumentID": "",
+                "LastChangeDateTime": "/Date(1796402837406+0000)/",
+                "ExternalDocLastChangeDateTime": null,
+                "PurchaseOrderByCustomer": "www11",
+                "PurchaseOrderByShipToParty": "",
+                "CustomerPurchaseOrderType": "",
+                "CustomerPurchaseOrderDate": null,
+                "SalesOrderDate": "/Date(1796342400000)/",
+                "TotalNetAmount": "200.00",
+                "OverallDeliveryStatus": "C",
+                "TotalBlockStatus": "",
+                "OverallOrdReltdBillgStatus": "",
+                "OverallSDDocReferenceStatus": "",
+                "TransactionCurrency": "EUR",
+                "SDDocumentReason": "Z00",
+                "PricingDate": "/Date(1796342400000)/",
+                "PriceDetnExchangeRate": "1.00000",
+                "BillingPlan": "",
+                "RequestedDeliveryDate": "/Date(1796342400000)/",
+                "ShippingCondition": "06",
+                "CompleteDeliveryIsDefined": false,
+                "ShippingType": "01",
+                "HeaderBillingBlockReason": "",
+                "DeliveryBlockReason": "",
+                "DeliveryDateTypeRule": "",
+                "IncotermsClassification": "DAP",
+                "IncotermsTransferLocation": "FERENTINO",
+                "IncotermsLocation1": "FERENTINO",
+                "IncotermsLocation2": "",
+                "IncotermsVersion": "",
+                "CustomerPriceGroup": "",
+                "PriceListType": "",
+                "CustomerPaymentTerms": "C033",
+                "PaymentMethod": "",
+                "FixedValueDate": null,
+                "AssignmentReference": "",
+                "ReferenceSDDocument": "",
+                "ReferenceSDDocumentCategory": "",
+                "AccountingDocExternalReference": "",
+                "CustomerAccountAssignmentGroup": "01",
+                "AccountingExchangeRate": "0.00000",
+                "CustomerGroup": "",
+                "AdditionalCustomerGroup1": "",
+                "AdditionalCustomerGroup2": "",
+                "AdditionalCustomerGroup3": "",
+                "AdditionalCustomerGroup4": "",
+                "AdditionalCustomerGroup5": "",
+                "SlsDocIsRlvtForProofOfDeliv": false,
+                "CustomerTaxClassification1": "",
+                "CustomerTaxClassification2": "",
+                "CustomerTaxClassification3": "",
+                "CustomerTaxClassification4": "",
+                "CustomerTaxClassification5": "",
+                "CustomerTaxClassification6": "",
+                "CustomerTaxClassification7": "",
+                "CustomerTaxClassification8": "",
+                "CustomerTaxClassification9": "",
+                "TaxDepartureCountry": "",
+                "VATRegistrationCountry": "",
+                "SalesOrderApprovalReason": "",
+                "SalesDocApprovalStatus": "",
+                "OverallSDProcessStatus": "C",
+                "TotalCreditCheckStatus": "",
+                "OverallTotalDeliveryStatus": "C",
+                "OverallSDDocumentRejectionSts": "A",
+                "BillingDocumentDate": "/Date(1796342400000)/",
+                "ContractAccount": "",
+                "AdditionalValueDays": "0",
+                "CustomerPurchaseOrderSuplmnt": "",
+                "ServicesRenderedDate": null,
+                "to_BillingPlan": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('643')/to_BillingPlan"
+                    }
+                },
+                "to_Item": {
+                    "results": [
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='643',SalesOrderItem='10')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='643',SalesOrderItem='10')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderItemType"
+                            },
+                            "SalesOrder": "643",
+                            "SalesOrderItem": "10",
+                            "HigherLevelItem": "0",
+                            "HigherLevelItemUsage": "",
+                            "SalesOrderItemCategory": "TAN",
+                            "SalesOrderItemText": "1120 FT 662/HC2 [M44]",
+                            "PurchaseOrderByCustomer": "www11",
+                            "PurchaseOrderByShipToParty": "",
+                            "UnderlyingPurchaseOrderItem": "",
+                            "ExternalItemID": "",
+                            "Material": "A62915",
+                            "MaterialByCustomer": "",
+                            "PricingDate": "/Date(1796342400000)/",
+                            "PricingReferenceMaterial": "",
+                            "BillingPlan": "",
+                            "RequestedQuantity": "200.000",
+                            "RequestedQuantityUnit": "KG",
+                            "RequestedQuantitySAPUnit": "KG",
+                            "RequestedQuantityISOUnit": "KGM",
+                            "OrderQuantityUnit": "KG",
+                            "OrderQuantitySAPUnit": "KG",
+                            "OrderQuantityISOUnit": "KGM",
+                            "ConfdDelivQtyInOrderQtyUnit": "200.000",
+                            "ItemGrossWeight": "220.000",
+                            "ItemNetWeight": "200.000",
+                            "ItemWeightUnit": "KG",
+                            "ItemWeightSAPUnit": "KG",
+                            "ItemWeightISOUnit": "KGM",
+                            "ItemVolume": "352.000",
+                            "ItemVolumeUnit": "M3",
+                            "ItemVolumeSAPUnit": "M3",
+                            "ItemVolumeISOUnit": "MTQ",
+                            "OriginallyRequestedMaterial": "A62915",
+                            "TransactionCurrency": "EUR",
+                            "NetAmount": "200.00",
+                            "TotalSDDocReferenceStatus": "",
+                            "SDDocReferenceStatus": "",
+                            "MaterialSubstitutionReason": "",
+                            "MaterialGroup": "SYNT1",
+                            "MaterialPricingGroup": "",
+                            "AdditionalMaterialGroup1": "MTO",
+                            "AdditionalMaterialGroup2": "",
+                            "AdditionalMaterialGroup3": "",
+                            "AdditionalMaterialGroup4": "",
+                            "AdditionalMaterialGroup5": "",
+                            "BillingDocumentDate": "/Date(1796342400000)/",
+                            "ContractAccount": "",
+                            "AdditionalValueDays": "0",
+                            "ServicesRenderedDate": null,
+                            "Batch": "",
+                            "ProductionPlant": "PL01",
+                            "OriginalPlant": "",
+                            "AltvBsdConfSubstitutionStatus": "",
+                            "StorageLocation": "",
+                            "DeliveryGroup": "0",
+                            "ShippingPoint": "SP01",
+                            "ShippingType": "01",
+                            "DeliveryPriority": "0",
+                            "DeliveryDateQuantityIsFixed": false,
+                            "DeliveryDateTypeRule": "",
+                            "IncotermsClassification": "DAP",
+                            "IncotermsTransferLocation": "FERENTINO",
+                            "IncotermsLocation1": "FERENTINO",
+                            "IncotermsLocation2": "",
+                            "TaxAmount": "44.00",
+                            "ProductTaxClassification1": "1",
+                            "ProductTaxClassification2": "0",
+                            "ProductTaxClassification3": "1",
+                            "ProductTaxClassification4": "",
+                            "ProductTaxClassification5": "",
+                            "ProductTaxClassification6": "",
+                            "ProductTaxClassification7": "",
+                            "ProductTaxClassification8": "",
+                            "ProductTaxClassification9": "",
+                            "MatlAccountAssignmentGroup": "03",
+                            "CostAmount": "18176.00",
+                            "CustomerPaymentTerms": "C033",
+                            "FixedValueDate": null,
+                            "CustomerGroup": "",
+                            "SalesDocumentRjcnReason": "",
+                            "ItemBillingBlockReason": "",
+                            "SlsDocIsRlvtForProofOfDeliv": false,
+                            "WBSElement": "",
+                            "ProfitCenter": "YB900",
+                            "AccountingExchangeRate": "0.00000",
+                            "ReferenceSDDocument": "",
+                            "ReferenceSDDocumentItem": "0",
+                            "SDProcessStatus": "C",
+                            "DeliveryStatus": "C",
+                            "OrderRelatedBillingStatus": "",
+                            "Subtotal1Amount": "200.00",
+                            "Subtotal2Amount": "200.00",
+                            "Subtotal3Amount": "200.00",
+                            "Subtotal4Amount": "0.00",
+                            "Subtotal5Amount": "0.00",
+                            "Subtotal6Amount": "0.00",
+                            "to_BillingPlan": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='643',SalesOrderItem='10')/to_BillingPlan"
+                                }
+                            },
+                            "to_Partner": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='643',SalesOrderItem='10')/to_Partner"
+                                }
+                            },
+                            "to_PrecedingProcFlowDocItem": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='643',SalesOrderItem='10')/to_PrecedingProcFlowDocItem"
+                                }
+                            },
+                            "to_PricingElement": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='643',SalesOrderItem='10')/to_PricingElement"
+                                }
+                            },
+                            "to_RelatedObject": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='643',SalesOrderItem='10')/to_RelatedObject"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='643',SalesOrderItem='10')/to_SalesOrder"
+                                }
+                            },
+                            "to_ScheduleLine": {
+                                "results": [
+                                    {
+                                        "__metadata": {
+                                            "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='643',SalesOrderItem='10',ScheduleLine='1')",
+                                            "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='643',SalesOrderItem='10',ScheduleLine='1')",
+                                            "type": "API_SALES_ORDER_SRV.A_SalesOrderScheduleLineType"
+                                        },
+                                        "SalesOrder": "643",
+                                        "SalesOrderItem": "10",
+                                        "ScheduleLine": "1",
+                                        "RequestedDeliveryDate": "/Date(1796342400000)/",
+                                        "ConfirmedDeliveryDate": null,
+                                        "OrderQuantityUnit": "KG",
+                                        "OrderQuantitySAPUnit": "KG",
+                                        "OrderQuantityISOUnit": "KGM",
+                                        "ScheduleLineOrderQuantity": "200.000",
+                                        "ConfdOrderQtyByMatlAvailCheck": "0.000",
+                                        "DeliveredQtyInOrderQtyUnit": "0.000",
+                                        "OpenConfdDelivQtyInOrdQtyUnit": "0.000",
+                                        "CorrectedQtyInOrderQtyUnit": "200.000",
+                                        "DelivBlockReasonForSchedLine": ""
+                                    },
+                                    {
+                                        "__metadata": {
+                                            "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='643',SalesOrderItem='10',ScheduleLine='2')",
+                                            "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='643',SalesOrderItem='10',ScheduleLine='2')",
+                                            "type": "API_SALES_ORDER_SRV.A_SalesOrderScheduleLineType"
+                                        },
+                                        "SalesOrder": "643",
+                                        "SalesOrderItem": "10",
+                                        "ScheduleLine": "2",
+                                        "RequestedDeliveryDate": null,
+                                        "ConfirmedDeliveryDate": "/Date(1796774400000)/",
+                                        "OrderQuantityUnit": "KG",
+                                        "OrderQuantitySAPUnit": "KG",
+                                        "OrderQuantityISOUnit": "KGM",
+                                        "ScheduleLineOrderQuantity": "0.000",
+                                        "ConfdOrderQtyByMatlAvailCheck": "200.000",
+                                        "DeliveredQtyInOrderQtyUnit": "200.000",
+                                        "OpenConfdDelivQtyInOrdQtyUnit": "0.000",
+                                        "CorrectedQtyInOrderQtyUnit": "0.000",
+                                        "DelivBlockReasonForSchedLine": ""
+                                    }
+                                ]
+                            },
+                            "to_SubsequentProcFlowDocItem": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='643',SalesOrderItem='10')/to_SubsequentProcFlowDocItem"
+                                }
+                            },
+                            "to_Text": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='643',SalesOrderItem='10')/to_Text"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "to_Partner": {
+                    "results": [
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='SP')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='SP')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "643",
+                            "PartnerFunction": "SP",
+                            "PartnerFunctionInternalCode": "AG",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='SP')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='SP')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='BP')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='BP')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "643",
+                            "PartnerFunction": "BP",
+                            "PartnerFunctionInternalCode": "RE",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='BP')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='BP')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='PY')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='PY')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "643",
+                            "PartnerFunction": "PY",
+                            "PartnerFunctionInternalCode": "RG",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='PY')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='PY')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='SH')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='SH')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "643",
+                            "PartnerFunction": "SH",
+                            "PartnerFunctionInternalCode": "WE",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='SH')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='643',PartnerFunction='SH')/to_SalesOrder"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "to_PaymentPlanItemDetails": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('643')/to_PaymentPlanItemDetails"
+                    }
+                },
+                "to_PrecedingProcFlowDoc": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('643')/to_PrecedingProcFlowDoc"
+                    }
+                },
+                "to_PricingElement": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('643')/to_PricingElement"
+                    }
+                },
+                "to_RelatedObject": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('643')/to_RelatedObject"
+                    }
+                },
+                "to_SubsequentProcFlowDoc": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('643')/to_SubsequentProcFlowDoc"
+                    }
+                },
+                "to_Text": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('643')/to_Text"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('642')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('642')",
+                    "type": "API_SALES_ORDER_SRV.A_SalesOrderType",
+                    "etag": "W/\"datetimeoffset'2026-12-04T16%3A42%3A39.4893500Z'\""
+                },
+                "SalesOrder": "642",
+                "SalesOrderType": "OR",
+                "SalesOrderTypeInternalCode": "TA",
+                "SalesOrganization": "VD01",
+                "DistributionChannel": "00",
+                "OrganizationDivision": "00",
+                "SalesGroup": "B01",
+                "SalesOffice": "001",
+                "SalesDistrict": "IT0001",
+                "SoldToParty": "1000076",
+                "CreationDate": "/Date(1796342400000)/",
+                "CreatedByUser": "CB9980000033",
+                "LastChangeDate": "/Date(1796342400000)/",
+                "SenderBusinessSystemName": "",
+                "ExternalDocumentID": "",
+                "LastChangeDateTime": "/Date(1796402559489+0000)/",
+                "ExternalDocLastChangeDateTime": null,
+                "PurchaseOrderByCustomer": "www10",
+                "PurchaseOrderByShipToParty": "",
+                "CustomerPurchaseOrderType": "",
+                "CustomerPurchaseOrderDate": null,
+                "SalesOrderDate": "/Date(1796342400000)/",
+                "TotalNetAmount": "200.00",
+                "OverallDeliveryStatus": "C",
+                "TotalBlockStatus": "",
+                "OverallOrdReltdBillgStatus": "",
+                "OverallSDDocReferenceStatus": "",
+                "TransactionCurrency": "EUR",
+                "SDDocumentReason": "Z00",
+                "PricingDate": "/Date(1796342400000)/",
+                "PriceDetnExchangeRate": "1.00000",
+                "BillingPlan": "",
+                "RequestedDeliveryDate": "/Date(1796342400000)/",
+                "ShippingCondition": "06",
+                "CompleteDeliveryIsDefined": false,
+                "ShippingType": "01",
+                "HeaderBillingBlockReason": "",
+                "DeliveryBlockReason": "",
+                "DeliveryDateTypeRule": "",
+                "IncotermsClassification": "DAP",
+                "IncotermsTransferLocation": "FERENTINO",
+                "IncotermsLocation1": "FERENTINO",
+                "IncotermsLocation2": "",
+                "IncotermsVersion": "",
+                "CustomerPriceGroup": "",
+                "PriceListType": "",
+                "CustomerPaymentTerms": "C033",
+                "PaymentMethod": "",
+                "FixedValueDate": null,
+                "AssignmentReference": "",
+                "ReferenceSDDocument": "",
+                "ReferenceSDDocumentCategory": "",
+                "AccountingDocExternalReference": "",
+                "CustomerAccountAssignmentGroup": "01",
+                "AccountingExchangeRate": "0.00000",
+                "CustomerGroup": "",
+                "AdditionalCustomerGroup1": "",
+                "AdditionalCustomerGroup2": "",
+                "AdditionalCustomerGroup3": "",
+                "AdditionalCustomerGroup4": "",
+                "AdditionalCustomerGroup5": "",
+                "SlsDocIsRlvtForProofOfDeliv": false,
+                "CustomerTaxClassification1": "",
+                "CustomerTaxClassification2": "",
+                "CustomerTaxClassification3": "",
+                "CustomerTaxClassification4": "",
+                "CustomerTaxClassification5": "",
+                "CustomerTaxClassification6": "",
+                "CustomerTaxClassification7": "",
+                "CustomerTaxClassification8": "",
+                "CustomerTaxClassification9": "",
+                "TaxDepartureCountry": "",
+                "VATRegistrationCountry": "",
+                "SalesOrderApprovalReason": "",
+                "SalesDocApprovalStatus": "",
+                "OverallSDProcessStatus": "C",
+                "TotalCreditCheckStatus": "",
+                "OverallTotalDeliveryStatus": "C",
+                "OverallSDDocumentRejectionSts": "A",
+                "BillingDocumentDate": "/Date(1796342400000)/",
+                "ContractAccount": "",
+                "AdditionalValueDays": "0",
+                "CustomerPurchaseOrderSuplmnt": "",
+                "ServicesRenderedDate": null,
+                "to_BillingPlan": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('642')/to_BillingPlan"
+                    }
+                },
+                "to_Item": {
+                    "results": [
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='642',SalesOrderItem='10')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='642',SalesOrderItem='10')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderItemType"
+                            },
+                            "SalesOrder": "642",
+                            "SalesOrderItem": "10",
+                            "HigherLevelItem": "0",
+                            "HigherLevelItemUsage": "",
+                            "SalesOrderItemCategory": "TAN",
+                            "SalesOrderItemText": "1120 FT 662/HC2 [M44]",
+                            "PurchaseOrderByCustomer": "www10",
+                            "PurchaseOrderByShipToParty": "",
+                            "UnderlyingPurchaseOrderItem": "",
+                            "ExternalItemID": "",
+                            "Material": "A62915",
+                            "MaterialByCustomer": "",
+                            "PricingDate": "/Date(1796342400000)/",
+                            "PricingReferenceMaterial": "",
+                            "BillingPlan": "",
+                            "RequestedQuantity": "200.000",
+                            "RequestedQuantityUnit": "KG",
+                            "RequestedQuantitySAPUnit": "KG",
+                            "RequestedQuantityISOUnit": "KGM",
+                            "OrderQuantityUnit": "KG",
+                            "OrderQuantitySAPUnit": "KG",
+                            "OrderQuantityISOUnit": "KGM",
+                            "ConfdDelivQtyInOrderQtyUnit": "200.000",
+                            "ItemGrossWeight": "220.000",
+                            "ItemNetWeight": "200.000",
+                            "ItemWeightUnit": "KG",
+                            "ItemWeightSAPUnit": "KG",
+                            "ItemWeightISOUnit": "KGM",
+                            "ItemVolume": "352.000",
+                            "ItemVolumeUnit": "M3",
+                            "ItemVolumeSAPUnit": "M3",
+                            "ItemVolumeISOUnit": "MTQ",
+                            "OriginallyRequestedMaterial": "A62915",
+                            "TransactionCurrency": "EUR",
+                            "NetAmount": "200.00",
+                            "TotalSDDocReferenceStatus": "",
+                            "SDDocReferenceStatus": "",
+                            "MaterialSubstitutionReason": "",
+                            "MaterialGroup": "SYNT1",
+                            "MaterialPricingGroup": "",
+                            "AdditionalMaterialGroup1": "MTO",
+                            "AdditionalMaterialGroup2": "",
+                            "AdditionalMaterialGroup3": "",
+                            "AdditionalMaterialGroup4": "",
+                            "AdditionalMaterialGroup5": "",
+                            "BillingDocumentDate": "/Date(1796342400000)/",
+                            "ContractAccount": "",
+                            "AdditionalValueDays": "0",
+                            "ServicesRenderedDate": null,
+                            "Batch": "",
+                            "ProductionPlant": "PL01",
+                            "OriginalPlant": "",
+                            "AltvBsdConfSubstitutionStatus": "",
+                            "StorageLocation": "",
+                            "DeliveryGroup": "0",
+                            "ShippingPoint": "SP01",
+                            "ShippingType": "01",
+                            "DeliveryPriority": "0",
+                            "DeliveryDateQuantityIsFixed": false,
+                            "DeliveryDateTypeRule": "",
+                            "IncotermsClassification": "DAP",
+                            "IncotermsTransferLocation": "FERENTINO",
+                            "IncotermsLocation1": "FERENTINO",
+                            "IncotermsLocation2": "",
+                            "TaxAmount": "44.00",
+                            "ProductTaxClassification1": "1",
+                            "ProductTaxClassification2": "0",
+                            "ProductTaxClassification3": "1",
+                            "ProductTaxClassification4": "",
+                            "ProductTaxClassification5": "",
+                            "ProductTaxClassification6": "",
+                            "ProductTaxClassification7": "",
+                            "ProductTaxClassification8": "",
+                            "ProductTaxClassification9": "",
+                            "MatlAccountAssignmentGroup": "03",
+                            "CostAmount": "18176.00",
+                            "CustomerPaymentTerms": "C033",
+                            "FixedValueDate": null,
+                            "CustomerGroup": "",
+                            "SalesDocumentRjcnReason": "",
+                            "ItemBillingBlockReason": "",
+                            "SlsDocIsRlvtForProofOfDeliv": false,
+                            "WBSElement": "",
+                            "ProfitCenter": "YB900",
+                            "AccountingExchangeRate": "0.00000",
+                            "ReferenceSDDocument": "",
+                            "ReferenceSDDocumentItem": "0",
+                            "SDProcessStatus": "C",
+                            "DeliveryStatus": "C",
+                            "OrderRelatedBillingStatus": "",
+                            "Subtotal1Amount": "200.00",
+                            "Subtotal2Amount": "200.00",
+                            "Subtotal3Amount": "200.00",
+                            "Subtotal4Amount": "0.00",
+                            "Subtotal5Amount": "0.00",
+                            "Subtotal6Amount": "0.00",
+                            "to_BillingPlan": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='642',SalesOrderItem='10')/to_BillingPlan"
+                                }
+                            },
+                            "to_Partner": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='642',SalesOrderItem='10')/to_Partner"
+                                }
+                            },
+                            "to_PrecedingProcFlowDocItem": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='642',SalesOrderItem='10')/to_PrecedingProcFlowDocItem"
+                                }
+                            },
+                            "to_PricingElement": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='642',SalesOrderItem='10')/to_PricingElement"
+                                }
+                            },
+                            "to_RelatedObject": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='642',SalesOrderItem='10')/to_RelatedObject"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='642',SalesOrderItem='10')/to_SalesOrder"
+                                }
+                            },
+                            "to_ScheduleLine": {
+                                "results": [
+                                    {
+                                        "__metadata": {
+                                            "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='642',SalesOrderItem='10',ScheduleLine='1')",
+                                            "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='642',SalesOrderItem='10',ScheduleLine='1')",
+                                            "type": "API_SALES_ORDER_SRV.A_SalesOrderScheduleLineType"
+                                        },
+                                        "SalesOrder": "642",
+                                        "SalesOrderItem": "10",
+                                        "ScheduleLine": "1",
+                                        "RequestedDeliveryDate": "/Date(1796342400000)/",
+                                        "ConfirmedDeliveryDate": null,
+                                        "OrderQuantityUnit": "KG",
+                                        "OrderQuantitySAPUnit": "KG",
+                                        "OrderQuantityISOUnit": "KGM",
+                                        "ScheduleLineOrderQuantity": "200.000",
+                                        "ConfdOrderQtyByMatlAvailCheck": "0.000",
+                                        "DeliveredQtyInOrderQtyUnit": "0.000",
+                                        "OpenConfdDelivQtyInOrdQtyUnit": "0.000",
+                                        "CorrectedQtyInOrderQtyUnit": "200.000",
+                                        "DelivBlockReasonForSchedLine": ""
+                                    },
+                                    {
+                                        "__metadata": {
+                                            "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='642',SalesOrderItem='10',ScheduleLine='2')",
+                                            "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='642',SalesOrderItem='10',ScheduleLine='2')",
+                                            "type": "API_SALES_ORDER_SRV.A_SalesOrderScheduleLineType"
+                                        },
+                                        "SalesOrder": "642",
+                                        "SalesOrderItem": "10",
+                                        "ScheduleLine": "2",
+                                        "RequestedDeliveryDate": null,
+                                        "ConfirmedDeliveryDate": "/Date(1796774400000)/",
+                                        "OrderQuantityUnit": "KG",
+                                        "OrderQuantitySAPUnit": "KG",
+                                        "OrderQuantityISOUnit": "KGM",
+                                        "ScheduleLineOrderQuantity": "0.000",
+                                        "ConfdOrderQtyByMatlAvailCheck": "200.000",
+                                        "DeliveredQtyInOrderQtyUnit": "200.000",
+                                        "OpenConfdDelivQtyInOrdQtyUnit": "0.000",
+                                        "CorrectedQtyInOrderQtyUnit": "0.000",
+                                        "DelivBlockReasonForSchedLine": ""
+                                    }
+                                ]
+                            },
+                            "to_SubsequentProcFlowDocItem": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='642',SalesOrderItem='10')/to_SubsequentProcFlowDocItem"
+                                }
+                            },
+                            "to_Text": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='642',SalesOrderItem='10')/to_Text"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "to_Partner": {
+                    "results": [
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='SP')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='SP')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "642",
+                            "PartnerFunction": "SP",
+                            "PartnerFunctionInternalCode": "AG",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='SP')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='SP')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='BP')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='BP')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "642",
+                            "PartnerFunction": "BP",
+                            "PartnerFunctionInternalCode": "RE",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='BP')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='BP')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='PY')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='PY')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "642",
+                            "PartnerFunction": "PY",
+                            "PartnerFunctionInternalCode": "RG",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='PY')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='PY')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='SH')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='SH')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "642",
+                            "PartnerFunction": "SH",
+                            "PartnerFunctionInternalCode": "WE",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='SH')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='642',PartnerFunction='SH')/to_SalesOrder"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "to_PaymentPlanItemDetails": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('642')/to_PaymentPlanItemDetails"
+                    }
+                },
+                "to_PrecedingProcFlowDoc": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('642')/to_PrecedingProcFlowDoc"
+                    }
+                },
+                "to_PricingElement": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('642')/to_PricingElement"
+                    }
+                },
+                "to_RelatedObject": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('642')/to_RelatedObject"
+                    }
+                },
+                "to_SubsequentProcFlowDoc": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('642')/to_SubsequentProcFlowDoc"
+                    }
+                },
+                "to_Text": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('642')/to_Text"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('641')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('641')",
+                    "type": "API_SALES_ORDER_SRV.A_SalesOrderType",
+                    "etag": "W/\"datetimeoffset'2026-12-04T16%3A28%3A49.9499800Z'\""
+                },
+                "SalesOrder": "641",
+                "SalesOrderType": "OR",
+                "SalesOrderTypeInternalCode": "TA",
+                "SalesOrganization": "VD01",
+                "DistributionChannel": "00",
+                "OrganizationDivision": "00",
+                "SalesGroup": "B01",
+                "SalesOffice": "001",
+                "SalesDistrict": "IT0001",
+                "SoldToParty": "1000076",
+                "CreationDate": "/Date(1796342400000)/",
+                "CreatedByUser": "CB9980000033",
+                "LastChangeDate": "/Date(1796342400000)/",
+                "SenderBusinessSystemName": "",
+                "ExternalDocumentID": "",
+                "LastChangeDateTime": "/Date(1796401729949+0000)/",
+                "ExternalDocLastChangeDateTime": null,
+                "PurchaseOrderByCustomer": "wwww9",
+                "PurchaseOrderByShipToParty": "",
+                "CustomerPurchaseOrderType": "",
+                "CustomerPurchaseOrderDate": null,
+                "SalesOrderDate": "/Date(1796342400000)/",
+                "TotalNetAmount": "200.00",
+                "OverallDeliveryStatus": "C",
+                "TotalBlockStatus": "",
+                "OverallOrdReltdBillgStatus": "",
+                "OverallSDDocReferenceStatus": "",
+                "TransactionCurrency": "EUR",
+                "SDDocumentReason": "Z00",
+                "PricingDate": "/Date(1796342400000)/",
+                "PriceDetnExchangeRate": "1.00000",
+                "BillingPlan": "",
+                "RequestedDeliveryDate": "/Date(1796342400000)/",
+                "ShippingCondition": "06",
+                "CompleteDeliveryIsDefined": false,
+                "ShippingType": "01",
+                "HeaderBillingBlockReason": "",
+                "DeliveryBlockReason": "",
+                "DeliveryDateTypeRule": "",
+                "IncotermsClassification": "DAP",
+                "IncotermsTransferLocation": "FERENTINO",
+                "IncotermsLocation1": "FERENTINO",
+                "IncotermsLocation2": "",
+                "IncotermsVersion": "",
+                "CustomerPriceGroup": "",
+                "PriceListType": "",
+                "CustomerPaymentTerms": "C033",
+                "PaymentMethod": "",
+                "FixedValueDate": null,
+                "AssignmentReference": "",
+                "ReferenceSDDocument": "",
+                "ReferenceSDDocumentCategory": "",
+                "AccountingDocExternalReference": "",
+                "CustomerAccountAssignmentGroup": "01",
+                "AccountingExchangeRate": "0.00000",
+                "CustomerGroup": "",
+                "AdditionalCustomerGroup1": "",
+                "AdditionalCustomerGroup2": "",
+                "AdditionalCustomerGroup3": "",
+                "AdditionalCustomerGroup4": "",
+                "AdditionalCustomerGroup5": "",
+                "SlsDocIsRlvtForProofOfDeliv": false,
+                "CustomerTaxClassification1": "",
+                "CustomerTaxClassification2": "",
+                "CustomerTaxClassification3": "",
+                "CustomerTaxClassification4": "",
+                "CustomerTaxClassification5": "",
+                "CustomerTaxClassification6": "",
+                "CustomerTaxClassification7": "",
+                "CustomerTaxClassification8": "",
+                "CustomerTaxClassification9": "",
+                "TaxDepartureCountry": "",
+                "VATRegistrationCountry": "",
+                "SalesOrderApprovalReason": "",
+                "SalesDocApprovalStatus": "",
+                "OverallSDProcessStatus": "C",
+                "TotalCreditCheckStatus": "",
+                "OverallTotalDeliveryStatus": "C",
+                "OverallSDDocumentRejectionSts": "A",
+                "BillingDocumentDate": "/Date(1796342400000)/",
+                "ContractAccount": "",
+                "AdditionalValueDays": "0",
+                "CustomerPurchaseOrderSuplmnt": "",
+                "ServicesRenderedDate": null,
+                "to_BillingPlan": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('641')/to_BillingPlan"
+                    }
+                },
+                "to_Item": {
+                    "results": [
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='641',SalesOrderItem='10')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='641',SalesOrderItem='10')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderItemType"
+                            },
+                            "SalesOrder": "641",
+                            "SalesOrderItem": "10",
+                            "HigherLevelItem": "0",
+                            "HigherLevelItemUsage": "",
+                            "SalesOrderItemCategory": "TAN",
+                            "SalesOrderItemText": "1120 FT 662/HC2 [M44]",
+                            "PurchaseOrderByCustomer": "wwww9",
+                            "PurchaseOrderByShipToParty": "",
+                            "UnderlyingPurchaseOrderItem": "",
+                            "ExternalItemID": "",
+                            "Material": "A62915",
+                            "MaterialByCustomer": "",
+                            "PricingDate": "/Date(1796342400000)/",
+                            "PricingReferenceMaterial": "",
+                            "BillingPlan": "",
+                            "RequestedQuantity": "200.000",
+                            "RequestedQuantityUnit": "KG",
+                            "RequestedQuantitySAPUnit": "KG",
+                            "RequestedQuantityISOUnit": "KGM",
+                            "OrderQuantityUnit": "KG",
+                            "OrderQuantitySAPUnit": "KG",
+                            "OrderQuantityISOUnit": "KGM",
+                            "ConfdDelivQtyInOrderQtyUnit": "200.000",
+                            "ItemGrossWeight": "220.000",
+                            "ItemNetWeight": "200.000",
+                            "ItemWeightUnit": "KG",
+                            "ItemWeightSAPUnit": "KG",
+                            "ItemWeightISOUnit": "KGM",
+                            "ItemVolume": "352.000",
+                            "ItemVolumeUnit": "M3",
+                            "ItemVolumeSAPUnit": "M3",
+                            "ItemVolumeISOUnit": "MTQ",
+                            "OriginallyRequestedMaterial": "A62915",
+                            "TransactionCurrency": "EUR",
+                            "NetAmount": "200.00",
+                            "TotalSDDocReferenceStatus": "",
+                            "SDDocReferenceStatus": "",
+                            "MaterialSubstitutionReason": "",
+                            "MaterialGroup": "SYNT1",
+                            "MaterialPricingGroup": "",
+                            "AdditionalMaterialGroup1": "MTO",
+                            "AdditionalMaterialGroup2": "",
+                            "AdditionalMaterialGroup3": "",
+                            "AdditionalMaterialGroup4": "",
+                            "AdditionalMaterialGroup5": "",
+                            "BillingDocumentDate": "/Date(1796342400000)/",
+                            "ContractAccount": "",
+                            "AdditionalValueDays": "0",
+                            "ServicesRenderedDate": null,
+                            "Batch": "",
+                            "ProductionPlant": "PL01",
+                            "OriginalPlant": "",
+                            "AltvBsdConfSubstitutionStatus": "",
+                            "StorageLocation": "",
+                            "DeliveryGroup": "0",
+                            "ShippingPoint": "SP01",
+                            "ShippingType": "01",
+                            "DeliveryPriority": "0",
+                            "DeliveryDateQuantityIsFixed": false,
+                            "DeliveryDateTypeRule": "",
+                            "IncotermsClassification": "DAP",
+                            "IncotermsTransferLocation": "FERENTINO",
+                            "IncotermsLocation1": "FERENTINO",
+                            "IncotermsLocation2": "",
+                            "TaxAmount": "44.00",
+                            "ProductTaxClassification1": "1",
+                            "ProductTaxClassification2": "0",
+                            "ProductTaxClassification3": "1",
+                            "ProductTaxClassification4": "",
+                            "ProductTaxClassification5": "",
+                            "ProductTaxClassification6": "",
+                            "ProductTaxClassification7": "",
+                            "ProductTaxClassification8": "",
+                            "ProductTaxClassification9": "",
+                            "MatlAccountAssignmentGroup": "03",
+                            "CostAmount": "18176.00",
+                            "CustomerPaymentTerms": "C033",
+                            "FixedValueDate": null,
+                            "CustomerGroup": "",
+                            "SalesDocumentRjcnReason": "",
+                            "ItemBillingBlockReason": "",
+                            "SlsDocIsRlvtForProofOfDeliv": false,
+                            "WBSElement": "",
+                            "ProfitCenter": "YB900",
+                            "AccountingExchangeRate": "0.00000",
+                            "ReferenceSDDocument": "",
+                            "ReferenceSDDocumentItem": "0",
+                            "SDProcessStatus": "C",
+                            "DeliveryStatus": "C",
+                            "OrderRelatedBillingStatus": "",
+                            "Subtotal1Amount": "200.00",
+                            "Subtotal2Amount": "200.00",
+                            "Subtotal3Amount": "200.00",
+                            "Subtotal4Amount": "0.00",
+                            "Subtotal5Amount": "0.00",
+                            "Subtotal6Amount": "0.00",
+                            "to_BillingPlan": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='641',SalesOrderItem='10')/to_BillingPlan"
+                                }
+                            },
+                            "to_Partner": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='641',SalesOrderItem='10')/to_Partner"
+                                }
+                            },
+                            "to_PrecedingProcFlowDocItem": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='641',SalesOrderItem='10')/to_PrecedingProcFlowDocItem"
+                                }
+                            },
+                            "to_PricingElement": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='641',SalesOrderItem='10')/to_PricingElement"
+                                }
+                            },
+                            "to_RelatedObject": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='641',SalesOrderItem='10')/to_RelatedObject"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='641',SalesOrderItem='10')/to_SalesOrder"
+                                }
+                            },
+                            "to_ScheduleLine": {
+                                "results": [
+                                    {
+                                        "__metadata": {
+                                            "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='641',SalesOrderItem='10',ScheduleLine='1')",
+                                            "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='641',SalesOrderItem='10',ScheduleLine='1')",
+                                            "type": "API_SALES_ORDER_SRV.A_SalesOrderScheduleLineType"
+                                        },
+                                        "SalesOrder": "641",
+                                        "SalesOrderItem": "10",
+                                        "ScheduleLine": "1",
+                                        "RequestedDeliveryDate": "/Date(1796342400000)/",
+                                        "ConfirmedDeliveryDate": null,
+                                        "OrderQuantityUnit": "KG",
+                                        "OrderQuantitySAPUnit": "KG",
+                                        "OrderQuantityISOUnit": "KGM",
+                                        "ScheduleLineOrderQuantity": "200.000",
+                                        "ConfdOrderQtyByMatlAvailCheck": "0.000",
+                                        "DeliveredQtyInOrderQtyUnit": "0.000",
+                                        "OpenConfdDelivQtyInOrdQtyUnit": "0.000",
+                                        "CorrectedQtyInOrderQtyUnit": "200.000",
+                                        "DelivBlockReasonForSchedLine": ""
+                                    },
+                                    {
+                                        "__metadata": {
+                                            "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='641',SalesOrderItem='10',ScheduleLine='2')",
+                                            "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine(SalesOrder='641',SalesOrderItem='10',ScheduleLine='2')",
+                                            "type": "API_SALES_ORDER_SRV.A_SalesOrderScheduleLineType"
+                                        },
+                                        "SalesOrder": "641",
+                                        "SalesOrderItem": "10",
+                                        "ScheduleLine": "2",
+                                        "RequestedDeliveryDate": null,
+                                        "ConfirmedDeliveryDate": "/Date(1796774400000)/",
+                                        "OrderQuantityUnit": "KG",
+                                        "OrderQuantitySAPUnit": "KG",
+                                        "OrderQuantityISOUnit": "KGM",
+                                        "ScheduleLineOrderQuantity": "0.000",
+                                        "ConfdOrderQtyByMatlAvailCheck": "200.000",
+                                        "DeliveredQtyInOrderQtyUnit": "200.000",
+                                        "OpenConfdDelivQtyInOrdQtyUnit": "0.000",
+                                        "CorrectedQtyInOrderQtyUnit": "0.000",
+                                        "DelivBlockReasonForSchedLine": ""
+                                    }
+                                ]
+                            },
+                            "to_SubsequentProcFlowDocItem": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='641',SalesOrderItem='10')/to_SubsequentProcFlowDocItem"
+                                }
+                            },
+                            "to_Text": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderItem(SalesOrder='641',SalesOrderItem='10')/to_Text"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "to_Partner": {
+                    "results": [
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='SP')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='SP')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "641",
+                            "PartnerFunction": "SP",
+                            "PartnerFunctionInternalCode": "AG",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='SP')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='SP')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='BP')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='BP')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "641",
+                            "PartnerFunction": "BP",
+                            "PartnerFunctionInternalCode": "RE",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='BP')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='BP')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='PY')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='PY')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "641",
+                            "PartnerFunction": "PY",
+                            "PartnerFunctionInternalCode": "RG",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='PY')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='PY')/to_SalesOrder"
+                                }
+                            }
+                        },
+                        {
+                            "__metadata": {
+                                "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='SH')",
+                                "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='SH')",
+                                "type": "API_SALES_ORDER_SRV.A_SalesOrderHeaderPartnerType"
+                            },
+                            "SalesOrder": "641",
+                            "PartnerFunction": "SH",
+                            "PartnerFunctionInternalCode": "WE",
+                            "Customer": "1000076",
+                            "Supplier": "",
+                            "Personnel": "0",
+                            "ContactPerson": "0",
+                            "WorkAssignmentExternalID": "",
+                            "ReferenceBusinessPartner": "1000076",
+                            "AddressID": "4226",
+                            "VATRegistration": "",
+                            "to_Address": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='SH')/to_Address"
+                                }
+                            },
+                            "to_SalesOrder": {
+                                "__deferred": {
+                                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrderHeaderPartner(SalesOrder='641',PartnerFunction='SH')/to_SalesOrder"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "to_PaymentPlanItemDetails": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('641')/to_PaymentPlanItemDetails"
+                    }
+                },
+                "to_PrecedingProcFlowDoc": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('641')/to_PrecedingProcFlowDoc"
+                    }
+                },
+                "to_PricingElement": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('641')/to_PricingElement"
+                    }
+                },
+                "to_RelatedObject": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('641')/to_RelatedObject"
+                    }
+                },
+                "to_SubsequentProcFlowDoc": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('641')/to_SubsequentProcFlowDoc"
+                    }
+                },
+                "to_Text": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('641')/to_Text"
+                    }
+                }
+            }
+        ]
+    }
+}

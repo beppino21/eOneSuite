@@ -1,0 +1,18 @@
+{
+  "d": {
+    "results": [
+      {
+        "Material": "A62915",
+        "Plant": "PL01",
+        "StorageLocation": "01",
+        "Batch": "TEST003",
+        "SDDocument": "",
+        "SDDocumentItem": "0",
+        "InventorySpecialStockType": "",
+        "InventoryStockType": "01",
+        "MaterialBaseUnit": "KG",
+        "MatlWrhsStkQtyInMatlBaseUnit": "1234.000"
+      }
+    ]
+  }
+}

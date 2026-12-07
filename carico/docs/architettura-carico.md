@@ -316,10 +316,43 @@ Il codice ABAP di R/3 serve a capire la regola, non a replicarla: era stato scri
 - **Altri flussi in uscita citati da Lamplast:** resi a fornitori, conto deposito cliente, conto lavoro (rinviati,
   vedi sopra).
 
+## Cruscotto di approntamento
+
+Deciso il 7/12: flusso standard ordine → consegna → trasporto; la consegna nasce a carico del BPM avvenuto (vale
+anche per il mockup eTile). Il cruscotto compone i Viaggi dalle schedulazioni aperte.
+
+- **Quantita' aperta** (confermata il 7/12): conta la schedulazione richiesta (quantita' e data dell'MRP); SAP mette
+  conferme e consegnato su una riga sola, quindi il consegnato della posizione si scala dalle schedulazioni piu'
+  vecchie. Posizioni consegnate del tutto o rifiutate: escluse.
+- **Itinerario:** l'API dell'ordine non lo espone (si determina in consegna). Si raggruppa per **zona di trasporto**
+  del destinatario (business partner): ZI004 per 1000076, coerente con l'itinerario ZI3004 della consegna 80000304.
+- **Filtri** (`FiltroSchedulazioni`): stabilimento o punto di spedizione, intervallo di date di consegna, committente,
+  destinatario, itinerario, zona. Itinerari e zone vanno chiariti dal cliente con i funzionali.
+- **Righe** (`CruscottoService.righe`): schedulazioni aperte non ancora in un Viaggio non spedito, con:
+  - copertura dallo stock E (`CalcoloCopertura`), al netto delle partite gia' proposte su altri Viaggi;
+  - stock libero del materiale nello stabilimento (la sovraproduzione svincolata dallo stock E).
+  Anche le righe scoperte compaiono e si possono aggregare: la produzione, sollecitata, puo' completarle prima del carico.
+- **Aggregazioni automatiche** (`Aggregazioni`, bottoni della griglia): per destinatario, per destinatario e data, per
+  itinerario, per zona. Propongono gruppi; resta la selezione manuale riga per riga.
+- **Composizione** (`CruscottoService.componiViaggio`): un BPM per committente e destinatario, partita proposta dove c'e',
+  stato 0/1 calcolato. Le regole del cliente si verificano prima di scrivere (niente Viaggi a meta'); se nel frattempo un
+  altro operatore ha composto una delle righe, la composizione si ferma.
+- **Da fare:**
+  - ~~connettore: lettura delle schedulazioni aperte~~ fatta il 7/12 sulle risposte registrate: una lettura degli
+    ordini non consegnati con partner, posizioni e schedulazioni; zona dal business partner; stock libero verificato
+    (stock speciale vuoto, 1.234 kg di TEST003). Filtro `OverallDeliveryStatus ne 'C'` verificato (20 ordini aperti di
+    1000076, 27 schedulazioni aperte); da misurare i tempi con i volumi veri (oggi `$top=500` senza paginazione);
+  - `PreparazioneCaricoService.aggiornaDaStock` mette ancora tutto lo stock E sulla riga: va allineato alla regola di
+    copertura;
+  - interfaccia CaptainCasa del cruscotto.
+- **Trasporto a valle:** la FU nasce dalla consegna se la configurazione la rende rilevante per TM; il Freight Order resta
+  dell'app (S10), perche' solo il Viaggio sa quali consegne viaggiano sullo stesso camion.
+
 ## Registro delle decisioni
 
 | Data | Decisione | Motivo |
 |---|---|---|
+| 7 dic 2026 | Cruscotto di approntamento: filtri, righe con copertura e stock libero, aggregazioni automatiche come bottoni con selezione manuale, righe scoperte ammesse | Flusso standard ordine → consegna → trasporto; la consegna resta a carico avvenuto |
 | 6 dic 2026 | Copertura delle schedulazioni: per data promessa, partita minima che copre da sola; più partite = attenzione senza proposta | Logica semplice e spiegabile all'operatore; la logica R/3 non si replica |
 | 4 dic 2026 (sera) | Il Freight Order del Viaggio lo crea l'app e gli assegna le FU delle consegne; torna una piccola integrazione TM (creazione FO, assegnazione FU, riga veicolo), senza pesi (registro della suite, S10) | Il camion lo conosce solo il carico; verificato sul tenant di test (FO 6600000305) |
 | 4 dic 2026 (sera) | Il peso lordo si scrive sulla posizione di consegna via API, non con HU né BAdI | Verificato: accettato e ripreso da FU e FO. Le HU restano per i pallet |

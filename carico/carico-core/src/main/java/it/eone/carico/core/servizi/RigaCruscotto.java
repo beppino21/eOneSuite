@@ -1,0 +1,45 @@
+package it.eone.carico.core.servizi;
+
+import it.eone.carico.core.modello.StimaCarico;
+import it.eone.carico.core.porte.ConnettoreSap.SchedulazioneAperta;
+import it.eone.carico.core.regole.CalcoloCopertura.Copertura;
+import it.eone.carico.core.regole.EsitoCopertura;
+
+import java.math.BigDecimal;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Riga del cruscotto di approntamento: una schedulazione aperta, la sua copertura con lo stock E
+ * lo stock libero del materiale nello stabilimento e la stima di imballi, pallet e peso lordo
+ * (vuota se l'imballo del materiale per quel cliente non e' definito).
+ *
+ * <p>Anche le righe scoperte si possono aggregare in un BPM: capita che la produzione, sollecitata,
+ * le completi prima del carico.</p>
+ */
+public record RigaCruscotto(SchedulazioneAperta schedulazione, Copertura copertura, BigDecimal stockLibero,
+                            Optional<StimaCarico> stima) {
+
+    public RigaCruscotto {
+        Objects.requireNonNull(schedulazione, "schedulazione");
+        Objects.requireNonNull(copertura, "copertura");
+        stockLibero = stockLibero == null ? BigDecimal.ZERO : stockLibero;
+        stima = stima == null ? Optional.empty() : stima;
+    }
+
+    public EsitoCopertura esito() {
+        return copertura.esito();
+    }
+
+    public Optional<Integer> pallet() {
+        return stima.map(StimaCarico::pallet);
+    }
+
+    public Optional<BigDecimal> pesoLordoStimatoKg() {
+        return stima.flatMap(StimaCarico::pesoLordoKg);
+    }
+
+    public BigDecimal quantita() {
+        return schedulazione.quantitaDaCaricare();
+    }
+}

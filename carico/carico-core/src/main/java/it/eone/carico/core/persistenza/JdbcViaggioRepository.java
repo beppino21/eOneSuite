@@ -322,6 +322,32 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         }
     }
 
+    @Override
+    public List<Impegno> impegniAperti(String societa) {
+        String sql = "SELECT v.id_viaggio, r.ordine, r.posizione, r.schedulazione, p.partita, p.quantita"
+                + " FROM carico_core.viaggio v"
+                + " JOIN carico_core.bpm b ON b.id_viaggio = v.id_viaggio"
+                + " JOIN carico_core.bpm_riga r ON r.id_bpm = b.id_bpm"
+                + " LEFT JOIN carico_core.bpm_partita p ON p.id_bpm = r.id_bpm AND p.riga = r.riga"
+                + " WHERE v.societa = ? AND v.stato <> ?"
+                + " ORDER BY v.id_viaggio, r.ordine, r.posizione, r.schedulazione, p.partita";
+        try (Connection c = dataSource.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, societa);
+            ps.setInt(2, StatoCarico.SPEDITO.codice());
+            List<Impegno> risultato = new ArrayList<>();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    risultato.add(new Impegno(rs.getLong(1),
+                            new RiferimentoSchedulazione(rs.getString(2), rs.getString(3), rs.getString(4)),
+                            rs.getString(5), rs.getBigDecimal(6)));
+                }
+            }
+            return risultato;
+        } catch (SQLException e) {
+            throw new PersistenzaException("Lettura impegni dei Viaggi aperti fallita", e);
+        }
+    }
+
     private Optional<Viaggio> leggiViaggio(Connection c, String societa, long idViaggio) throws SQLException {
         Viaggio v;
         try (PreparedStatement ps = c.prepareStatement(

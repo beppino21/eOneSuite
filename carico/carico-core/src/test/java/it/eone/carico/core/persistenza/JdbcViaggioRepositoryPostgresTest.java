@@ -229,6 +229,26 @@ class JdbcViaggioRepositoryPostgresTest {
     }
 
     @Test
+    void impegniApertiElencanoSchedulazioniEPartiteDeiViaggiNonSpediti() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio aperto = viaggioCompleto();
+        repo.salva(aperto);
+        Viaggio spedito = viaggioCompleto();
+        spedito.ripristinaStato(StatoCarico.SPEDITO);
+        repo.salva(spedito);
+
+        List<ViaggioRepository.Impegno> impegni = repo.impegniAperti(societa);
+
+        // riga 625/10/1 con due partite, 625/20/1 e 630/10/2 senza partite: 4 righe, solo dal Viaggio aperto
+        assertEquals(4, impegni.size());
+        assertTrue(impegni.stream().allMatch(i -> i.idViaggio() == aperto.id().get()));
+        assertEquals(0, new BigDecimal("1500").compareTo(impegni.stream()
+                .filter(i -> "L2611A".equals(i.partita())).findFirst().orElseThrow().quantita()));
+        assertEquals(2, impegni.stream().filter(i -> i.partita() == null).count());
+        assertTrue(repo.impegniAperti("NESSUNA").isEmpty());
+    }
+
+    @Test
     void salvataggioFallitoNonLasciaIdESiPuoRipetere() {
         JdbcViaggioRepository repo = repository();
         Viaggio v = viaggioCompleto();

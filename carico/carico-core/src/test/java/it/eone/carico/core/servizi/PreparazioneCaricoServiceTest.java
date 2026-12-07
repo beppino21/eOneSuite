@@ -10,6 +10,7 @@ import it.eone.carico.core.modello.StatoPreparazione;
 import it.eone.carico.core.modello.TransizioneNonAmmessa;
 import it.eone.carico.core.modello.Viaggio;
 import it.eone.carico.core.persistenza.ViaggioRepository;
+import it.eone.carico.core.persistenza.ViaggioRepository.Impegno;
 import it.eone.carico.core.porte.ConnettoreSap;
 import it.eone.carico.core.porte.RegoleCompatibilita;
 import it.eone.carico.core.porte.RisolutoreImballi;
@@ -61,14 +62,40 @@ class PreparazioneCaricoServiceTest {
         public List<Viaggio> perStato(String societa, StatoCarico stato) {
             return dati.values().stream().filter(v -> v.stato() == stato).toList();
         }
+
+        @Override
+        public List<Impegno> impegniAperti(String societa) {
+            List<Impegno> out = new ArrayList<>();
+            for (Viaggio v : dati.values()) {
+                if (v.stato() == StatoCarico.SPEDITO || !v.societa().equals(societa)) {
+                    continue;
+                }
+                for (Bpm b : v.bpm()) {
+                    for (RigaBpm r : b.righe()) {
+                        if (r.partite().isEmpty()) {
+                            out.add(new Impegno(v.id().get(), r.schedulazione(), null, null));
+                        }
+                        r.partite().forEach(p -> out.add(new Impegno(v.id().get(), r.schedulazione(), p.partita(), p.quantita())));
+                    }
+                }
+            }
+            return out;
+        }
     }
 
     static class SapFinto implements ConnettoreSap {
         final List<StockPartita> stock = new ArrayList<>();
+        final List<SchedulazioneAperta> aperte = new ArrayList<>();
+        final Map<String, BigDecimal> libero = new HashMap<>();
 
         @Override
         public List<SchedulazioneAperta> schedulazioniAperte(FiltroSchedulazioni filtro) {
-            return List.of();
+            return List.copyOf(aperte);
+        }
+
+        @Override
+        public BigDecimal stockLibero(String materiale, String stabilimento) {
+            return libero.getOrDefault(materiale, BigDecimal.ZERO);
         }
 
         @Override
@@ -113,7 +140,7 @@ class PreparazioneCaricoServiceTest {
     private static ConnettoreSap.SchedulazioneAperta schedulazione(String materiale, String destinatario) {
         return new ConnettoreSap.SchedulazioneAperta(new RiferimentoSchedulazione("625", "10", "1"),
                 "1000076", destinatario, materiale, "test", new BigDecimal("2000"), new BigDecimal("2000"),
-                "KG", LocalDate.now(), "ZOC");
+                "KG", LocalDate.now(), "ZOC", "PL01", "SP01", null, null, "06", null, null);
     }
 
     // ---------------------------------------------------------------- test

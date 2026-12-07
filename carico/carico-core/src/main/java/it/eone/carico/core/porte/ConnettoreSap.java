@@ -12,7 +12,14 @@ import java.util.List;
  */
 public interface ConnettoreSap {
 
-    /** Schedulazione d'ordine di vendita aperta, candidata al carico. */
+    /**
+     * Schedulazione d'ordine di vendita aperta, candidata al carico.
+     *
+     * @param quantitaConfermata quantita' confermata ancora da consegnare; se zero si usa {@code quantitaOrdinata}
+     * @param zona               zona di trasporto del destinatario (da chiarire con il cliente: puo' essere null)
+     * @param ordineCliente      numero d'ordine del cliente (riferimento d'acquisto)
+     * @param pesoLordoSapKg     peso lordo dall'anagrafica SAP, per la quantita' da caricare; null se non in kg
+     */
     record SchedulazioneAperta(
             RiferimentoSchedulazione riferimento,
             String committente,
@@ -23,12 +30,25 @@ public interface ConnettoreSap {
             BigDecimal quantitaConfermata,
             String unitaMisura,
             LocalDate dataConsegna,
-            String tipoOrdine) {
+            String tipoOrdine,
+            String stabilimento,
+            String puntoSpedizione,
+            String itinerario,
+            String zona,
+            String condizioneSpedizione,
+            String ordineCliente,
+            BigDecimal pesoLordoSapKg) {
+
+        /** Quantita' che il BPM prende per questa schedulazione. */
+        public BigDecimal quantitaDaCaricare() {
+            return quantitaConfermata != null && quantitaConfermata.signum() > 0 ? quantitaConfermata : quantitaOrdinata;
+        }
     }
 
-    /** Filtro per il cruscotto di composizione. Campi null = nessun filtro. */
-    record FiltroSchedulazioni(String societa, String destinatario, LocalDate dataDa, LocalDate dataA,
-                               String materiale) {
+    /** Filtro del cruscotto di approntamento. Campi null = nessun filtro. */
+    record FiltroSchedulazioni(String societa, String stabilimento, String puntoSpedizione,
+                               LocalDate dataDa, LocalDate dataA, String committente, String destinatario,
+                               String itinerario, String zona) {
     }
 
     /** Stock su ordine cliente (stock E) per partita. */
@@ -47,6 +67,12 @@ public interface ConnettoreSap {
 
     /** Stock E dell'ordine/posizione, per partita. */
     List<StockPartita> stockSuOrdine(String ordine, String posizione);
+
+    /**
+     * Stock libero utilizzabile del materiale nello stabilimento (non su ordine cliente).
+     * Serve all'ufficio spedizioni: la sovraproduzione svincolata dallo stock E finisce qui.
+     */
+    BigDecimal stockLibero(String materiale, String stabilimento);
 
     /** Porta la data della schedulazione alla data indicata (ex VA02 manuale). */
     void spostaDataSchedulazione(RiferimentoSchedulazione riferimento, LocalDate nuovaData);

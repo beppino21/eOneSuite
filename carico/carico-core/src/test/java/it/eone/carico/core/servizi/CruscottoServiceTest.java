@@ -1,0 +1,167 @@
+package it.eone.carico.core.servizi;
+
+import it.eone.carico.core.modello.Bpm;
+import it.eone.carico.core.modello.PartitaBpm;
+import it.eone.carico.core.modello.RiferimentoSchedulazione;
+import it.eone.carico.core.modello.RigaBpm;
+import it.eone.carico.core.modello.StatoPreparazione;
+import it.eone.carico.core.modello.TransizioneNonAmmessa;
+import it.eone.carico.core.modello.Viaggio;
+import it.eone.carico.core.porte.ConnettoreSap;
+import it.eone.carico.core.porte.ConnettoreSap.FiltroSchedulazioni;
+import it.eone.carico.core.porte.ConnettoreSap.SchedulazioneAperta;
+import it.eone.carico.core.regole.CalcoloStima;
+import it.eone.carico.core.regole.EsitoCopertura;
+import it.eone.carico.core.servizi.PreparazioneCaricoServiceTest.RepositoryInMemoria;
+import it.eone.carico.core.servizi.PreparazioneCaricoServiceTest.SapFinto;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CruscottoServiceTest {
+
+    private static final String SOC = "LAMP";
+    private static final FiltroSchedulazioni TUTTO = new FiltroSchedulazioni(SOC, null, null, null, null, null, null, null, null);
+
+    private final RepositoryInMemoria repo = new RepositoryInMemoria();
+    private final SapFinto sap = new SapFinto();
+    private final PreparazioneCaricoService preparazione = new PreparazioneCaricoService(repo, sap,
+            PreparazioneCaricoServiceTest.IMBALLI, PreparazioneCaricoServiceTest.UN_DESTINATARIO, new CalcoloStima());
+    private final CruscottoService cruscotto = new CruscottoService(repo, sap, preparazione,
+            PreparazioneCaricoServiceTest.UN_DESTINATARIO);
+
+    private static SchedulazioneAperta sched(String ordine, String sched, String dest, String data, String qta) {
+        return new SchedulazioneAperta(new RiferimentoSchedulazione(ordine, "10", sched), "1000076", dest, "A62915",
+                "1120 FT 662", new BigDecimal(qta), new BigDecimal(qta), "KG", LocalDate.parse(data), "ZOC",
+                "PL01", "SP01", "ZE3", "Z1", "06", "PO-" + ordine, null);
+    }
+
+    private void stockE(String ordine, String partita, String qta) {
+        sap.stock.add(new ConnettoreSap.StockPartita(new RiferimentoSchedulazione(ordine, "10", "0"), "A62915", partita,
+                new BigDecimal(qta), "KG"));
+    }
+
+    @Test
+    void copreLeSchedulazioniConLoStockEEMostraLoStockLibero() {
+        sap.aperte.add(sched("645", "2", "1000076", "2026-12-15", "500"));
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
+        stockE("645", "TEST001", "1100");
+        stockE("645", "TEST002", "600");
+        sap.libero.put("A62915", new BigDecimal("2500"));
+
+        List<RigaCruscotto> righe = cruscotto.righe(TUTTO);
+
+        assertEquals(2, righe.size());
+        assertEquals("1", righe.get(0).schedulazione().riferimento().schedulazione());
+        assertEquals("TEST001", righe.get(0).copertura().proposta().orElseThrow().partita());
+        assertEquals("TEST002", righe.get(1).copertura().proposta().orElseThrow().partita());
+        assertEquals(new BigDecimal("2500"), righe.get(0).stockLibero());
+        assertEquals("PO-645", righe.get(0).schedulazione().ordineCliente());
+        // A62915 ha un imballo di prova (sacchi da 25 kg, 40 per pallet): 1000 kg = 40 sacchi su 1 pallet
+        assertEquals(Integer.valueOf(1), righe.get(0).pallet().orElseThrow());
+        assertTrue(righe.get(0).pesoLordoStimatoKg().orElseThrow().compareTo(new BigDecimal("1000")) > 0);
+    }
+
+    @Test
+    void senzaImballoDefinitoLaStimaEVuotaMaLaRigaCompare() {
+        SchedulazioneAperta s = new SchedulazioneAperta(new RiferimentoSchedulazione("800", "10", "1"), "1000076", "1000076",
+                "A99999", "", new BigDecimal("100"), new BigDecimal("100"), "KG", LocalDate.parse("2026-12-10"), "ZOC",
+                "PL01", "SP01", null, null, "06", null, null);
+        sap.aperte.add(s);
+
+        List<RigaCruscotto> righe = cruscotto.righe(TUTTO);
+
+        assertEquals(1, righe.size());
+        assertTrue(righe.get(0).stima().isEmpty());
+    }
+
+    @Test
+    void anchelERigheScoperteCompaiono() {
+        sap.aperte.add(sched("700", "1", "1000076", "2026-12-10", "800"));
+
+        List<RigaCruscotto> righe = cruscotto.righe(TUTTO);
+
+        assertEquals(1, righe.size());
+        assertEquals(EsitoCopertura.SCOPERTA, righe.get(0).esito());
+    }
+
+    @Test
+    void escludeLeSchedulazioniGiaInUnViaggioETogliendoLeLoroPartiteDalloStock() {
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
+        sap.aperte.add(sched("645", "2", "1000076", "2026-12-15", "500"));
+        stockE("645", "TEST001", "1100");
+        stockE("645", "TEST002", "600");
+        // la schedulazione 1 e' gia' in un Viaggio aperto, con TEST002 per 400 kg (scelta dell'operatore)
+        Viaggio v = preparazione.nuovoViaggio(SOC, LocalDate.parse("2026-12-10"), "1000076", "1000076");
+        RigaBpm r = preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("645", "1", "1000076", "2026-12-10", "1000"));
+        r.partite().add(new PartitaBpm("TEST002", new BigDecimal("400"), true));
+        repo.salva(v);
+
+        List<RigaCruscotto> righe = cruscotto.righe(TUTTO);
+
+        assertEquals(1, righe.size());
+        assertEquals("2", righe.get(0).schedulazione().riferimento().schedulazione());
+        // TEST001 intera (1100) copre i 500: resta la minima che copre, TEST002 ha solo 200 liberi
+        assertEquals("TEST001", righe.get(0).copertura().proposta().orElseThrow().partita());
+        assertEquals(new BigDecimal("1300"), righe.get(0).copertura().disponibile());
+    }
+
+    @Test
+    void componeUnViaggioConUnBpmPerDestinatarioELePartiteProposte() {
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
+        sap.aperte.add(sched("700", "1", "1000099", "2026-12-10", "800"));
+        stockE("645", "TEST001", "1100");
+
+        List<RigaCruscotto> righe = cruscotto.righe(TUTTO);
+        Viaggio v = cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), righe);
+
+        assertEquals(2, v.bpm().size());
+        Bpm coperto = v.bpm().get(0);
+        Bpm scoperto = v.bpm().get(1);
+        assertEquals("1000076", coperto.destinatario());
+        assertEquals("TEST001", coperto.righe().get(0).partite().get(0).partita());
+        assertEquals(StatoPreparazione.COMPLETO, coperto.statoPreparazione());
+        assertTrue(scoperto.righe().get(0).partite().isEmpty());
+        assertEquals(StatoPreparazione.INCOMPLETO, scoperto.statoPreparazione());
+        assertTrue(cruscotto.righe(TUTTO).isEmpty(), "le righe composte spariscono dal cruscotto");
+    }
+
+    @Test
+    void unaRigaGiaCompostaDaUnAltroOperatoreBloccaLaComposizione() {
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
+        List<RigaCruscotto> righe = cruscotto.righe(TUTTO);
+        cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), righe);
+
+        assertThrows(TransizioneNonAmmessa.class,
+                () -> cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), righe));
+        assertEquals(1, repo.dati.size());
+    }
+
+    @Test
+    void seUnaRegolaRifiutaUnaRigaNonNasceNessunViaggio() {
+        // la regola di prova vuole un solo destinatario per BPM: forziamo una riga con destinatario diverso nello stesso BPM
+        CruscottoService rigido = new CruscottoService(repo, sap, preparazione, new it.eone.carico.core.porte.RegoleCompatibilita() {
+            @Override
+            public List<String> verificaRigaNelBpm(Bpm bpm, SchedulazioneAperta s) {
+                return "700".equals(s.riferimento().ordine()) ? List.of("ordine bloccato") : List.of();
+            }
+
+            @Override
+            public List<String> verificaBpmNelViaggio(Viaggio viaggio, Bpm bpm) {
+                return List.of();
+            }
+        });
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
+        sap.aperte.add(sched("700", "1", "1000099", "2026-12-10", "800"));
+
+        assertThrows(TransizioneNonAmmessa.class,
+                () -> rigido.componiViaggio(SOC, LocalDate.parse("2026-12-10"), rigido.righe(TUTTO)));
+        assertTrue(repo.dati.isEmpty());
+    }
+}

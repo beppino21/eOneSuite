@@ -1,0 +1,100 @@
+{
+    "d": {
+        "results": [
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='1000076',AddressID='4225')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='1000076',AddressID='4225')",
+                    "type": "API_BUSINESS_PARTNER.A_BusinessPartnerAddressType"
+                },
+                "BusinessPartner": "1000076",
+                "AddressID": "4225",
+                "ValidityStartDate": "/Date(1777939200000+0000)/",
+                "ValidityEndDate": "/Date(253402300799000+0000)/",
+                "AuthorizationGroup": "",
+                "AddressUUID": "fa163e80-4af6-1fe1-9292-a8157496107d",
+                "AdditionalStreetPrefixName": "",
+                "AdditionalStreetSuffixName": "",
+                "AddressTimeZone": "CET",
+                "CareOfName": "",
+                "CityCode": "",
+                "CityName": "BERNATE TICINO (MI)",
+                "CompanyPostalCode": "",
+                "Country": "IT",
+                "County": "",
+                "DeliveryServiceNumber": "",
+                "DeliveryServiceTypeCode": "",
+                "District": "",
+                "FormOfAddress": "",
+                "FullName": "CCI CABLE SERVICE SRL",
+                "HomeCityName": "",
+                "HouseNumber": "",
+                "HouseNumberSupplementText": "",
+                "Language": "IT",
+                "POBox": "20162",
+                "POBoxDeviatingCityName": "",
+                "POBoxDeviatingCountry": "",
+                "POBoxDeviatingRegion": "",
+                "POBoxIsWithoutNumber": false,
+                "POBoxLobbyName": "",
+                "POBoxPostalCode": "20162",
+                "Person": "",
+                "PostalCode": "20010",
+                "PrfrdCommMediumType": "",
+                "Region": "MI",
+                "StreetName": "VIA LOC. EX CASELLO AUTOSTRADA 4",
+                "StreetPrefixName": "",
+                "StreetSuffixName": "",
+                "TaxJurisdiction": "",
+                "TransportZone": "ZI004",
+                "AddressIDByExternalSystem": "",
+                "CountyCode": "",
+                "TownshipCode": "",
+                "TownshipName": "",
+                "Building": "",
+                "Floor": "",
+                "RoomNumber": "",
+                "to_AddressUsage": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='1000076',AddressID='4225')/to_AddressUsage"
+                    }
+                },
+                "to_BPAddrDepdntIntlLocNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='1000076',AddressID='4225')/to_BPAddrDepdntIntlLocNumber"
+                    }
+                },
+                "to_BPIntlAddressVersion": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='1000076',AddressID='4225')/to_BPIntlAddressVersion"
+                    }
+                },
+                "to_EmailAddress": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='1000076',AddressID='4225')/to_EmailAddress"
+                    }
+                },
+                "to_FaxNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='1000076',AddressID='4225')/to_FaxNumber"
+                    }
+                },
+                "to_MobilePhoneNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='1000076',AddressID='4225')/to_MobilePhoneNumber"
+                    }
+                },
+                "to_PhoneNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='1000076',AddressID='4225')/to_PhoneNumber"
+                    }
+                },
+                "to_URLAddress": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='1000076',AddressID='4225')/to_URLAddress"
+                    }
+                }
+            }
+        ]
+    }
+}

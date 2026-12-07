@@ -1,0 +1,936 @@
+{
+    "d": {
+        "results": [
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S25',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='534',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S25',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='534',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "S25",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "534",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "2.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S25',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='534',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S25',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='534',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S21',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='533',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S21',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='533',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "S21",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "533",
+                "SDDocumentItem": "20",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "2.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S21',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='533',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S21',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='533',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A04',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A04',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A04",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "588",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "1000.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A04',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A04',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='640',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='640',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A01",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "640",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "200.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='640',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='640',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='Z01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='Z01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "Z01",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "588",
+                "SDDocumentItem": "20",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "1000.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='Z01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='Z01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A08',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='598',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A08',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='598',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A08",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "598",
+                "SDDocumentItem": "20",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A08',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='598',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A08',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='598',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A07',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='598',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A07',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='598',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A07",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "598",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A07',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='598',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A07',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='598',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A05',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A05',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A05",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "589",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "1000.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A05',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A05',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='Z10',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='Z10',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "Z10",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "589",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "1000.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='Z10',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='Z10',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S45',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='533',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S45',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='533',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "S45",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "533",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "2.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S45',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='533',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='S45',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='533',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='O5A50220',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='29',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='O5A50220',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='29',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "O5A50220",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "29",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "1000.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='O5A50220',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='29',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='O5A50220',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='29',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A10',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='599',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A10',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='599',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A10",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "599",
+                "SDDocumentItem": "20",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A10',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='599',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A10',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='599',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A09',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='599',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A09',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='599',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A09",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "599",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A09',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='599',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A09',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='599',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='0000000011',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='33',SDDocumentItem='40',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='0000000011',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='33',SDDocumentItem='40',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "0000000011",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "33",
+                "SDDocumentItem": "40",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "1.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='0000000011',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='33',SDDocumentItem='40',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='0000000011',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='33',SDDocumentItem='40',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A452',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='603',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A452',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='603',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A452",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "603",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "10.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A452',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='603',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A452',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='603',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='587',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='587',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A01",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "587",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='587',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='587',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A06',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A06',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A06",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "589",
+                "SDDocumentItem": "20",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "500.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A06',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A06',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A03',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A03',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A03",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "588",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A03',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A03',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A02',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='587',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A02',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='587',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A02",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "587",
+                "SDDocumentItem": "20",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A02',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='587',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A02',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='587',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='V01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='V01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "V01",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "589",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='V01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='V01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='589',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='641',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='641',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A01",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "641",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "200.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='641',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='641',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A11',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='600',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A11',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='600',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A11",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "600",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A11',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='600',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A11',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='600',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A03',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A03',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A03",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "588",
+                "SDDocumentItem": "20",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A03',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A03',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='588',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A12',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='600',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A12',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='600',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A12",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "600",
+                "SDDocumentItem": "20",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "0.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A12',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='600',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A12',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='600',SDDocumentItem='20',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='639',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='639',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A01",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "639",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "200.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='639',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='639',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='TEST001',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='645',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='TEST001',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='645',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "TEST001",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "645",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "400.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='TEST001',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='645',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='TEST001',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='645',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='642',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='642',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A01",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "642",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "200.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='642',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='642',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='643',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='643',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A01",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "643",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "200.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='643',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='643',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='TEST002',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='645',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='TEST002',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='645',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "TEST002",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "645",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "300.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='TEST002',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='645',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='TEST002',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='645',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            },
+            {
+                "__metadata": {
+                    "id": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='644',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='644',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')",
+                    "type": "API_MATERIAL_STOCK_SRV.A_MatlStkInAcctModType"
+                },
+                "Material": "A62915",
+                "Plant": "PL01",
+                "StorageLocation": "01",
+                "Batch": "A01",
+                "Supplier": "",
+                "Customer": "",
+                "WBSElementInternalID": "0",
+                "SDDocument": "644",
+                "SDDocumentItem": "10",
+                "InventorySpecialStockType": "E",
+                "InventoryStockType": "01",
+                "WBSElementExternalID": "",
+                "MaterialBaseUnit": "KG",
+                "MatlWrhsStkQtyInMatlBaseUnit": "200.000",
+                "to_MaterialSerialNumber": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='644',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialSerialNumber"
+                    }
+                },
+                "to_MaterialStock": {
+                    "__deferred": {
+                        "uri": "https://my434383-api.s4hana.cloud.sap/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod(Material='A62915',Plant='PL01',StorageLocation='01',Batch='A01',Supplier='',Customer='',WBSElementInternalID='0',SDDocument='644',SDDocumentItem='10',InventorySpecialStockType='E',InventoryStockType='01')/to_MaterialStock"
+                    }
+                }
+            }
+        ]
+    }
+}

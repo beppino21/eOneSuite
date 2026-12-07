@@ -17,9 +17,11 @@ import it.eone.carico.core.porte.RegoleCompatibilita;
 import it.eone.carico.core.porte.RisolutoreImballi;
 import it.eone.carico.core.regole.CalcoloStima;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Casi d'uso dell'ufficio spedizioni: comporre Viaggi e BPM, risolvere imballi, preparare il prelievo.
@@ -74,8 +76,7 @@ public class PreparazioneCaricoService {
             throw new TransizioneNonAmmessa(String.join("; ", motivi));
         }
         RigaBpm r = new RigaBpm(bpm.prossimaRiga(), s.riferimento(), s.materiale(), s.descrizione(),
-                s.quantitaConfermata().signum() > 0 ? s.quantitaConfermata() : s.quantitaOrdinata(),
-                s.unitaMisura());
+                s.quantitaDaCaricare(), s.unitaMisura());
         risolviImballo(bpm, r);
         bpm.righe().add(r);
         viaggi.salva(v);
@@ -90,6 +91,20 @@ public class PreparazioneCaricoService {
             }
         }
         viaggi.salva(v);
+    }
+
+    /**
+     * Stima di imballi, pallet e pesi per una quantita' di materiale destinata a un cliente, senza BPM:
+     * serve al cruscotto per mostrarla prima di comporre il Viaggio. Vuota se l'imballo non e' definito.
+     */
+    public Optional<StimaCarico> stima(String societa, String destinatario, String materiale, BigDecimal quantitaKg) {
+        if (materiale == null || quantitaKg == null) {
+            return Optional.empty();
+        }
+        EsitoImballo esito = imballi.risolvi(societa, destinatario, materiale);
+        return esito instanceof EsitoImballo.Risolto ris
+                ? Optional.of(calcoloStima.stima(ris.imballo(), quantitaKg))
+                : Optional.empty();
     }
 
     private void risolviImballo(Bpm bpm, RigaBpm r) {
