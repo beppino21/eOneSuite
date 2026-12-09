@@ -1,4 +1,4 @@
--- carico: permessi dell'utente applicativo carico_app (schema 0.1).
+-- carico: permessi dell'utente applicativo carico_app (schema 0.2).
 --
 -- Script UNICO e COMPLETO: si esegue come carico_owner (proprietario delle tabelle) in ogni ambiente,
 -- dopo l'installazione o dopo una migrazione. Si puo' rieseguire quante volte si vuole.
@@ -18,16 +18,19 @@ GRANT USAGE ON SCHEMA carico_core TO carico_app;
 -- Lettura: tutto
 GRANT SELECT ON ALL TABLES IN SCHEMA carico_core TO carico_app;
 
--- Viaggi: si creano e si aggiornano, non si cancellano (si chiudono con lo stato).
--- Societa' e data di creazione non cambiano dopo l'inserimento.
--- DELETE sul Viaggio (7/12): annullamento di un Viaggio in composizione; BPM, righe e colli cadono in cascata
+-- Viaggi: si creano, si aggiornano e si chiudono con lo stato. Si cancellano solo per annullare un Viaggio
+-- ancora in composizione (dal 7/12; il servizio lo vieta negli altri stati): BPM, righe, partite e colli cadono
+-- in cascata. Societa' e data di creazione non cambiano dopo l'inserimento.
 GRANT INSERT, DELETE ON carico_core.viaggio TO carico_app;
 GRANT UPDATE (data_carico, vettore, vettore2, mezzo, mezzo_portata_kg, mezzo_posti_pallet,
-              targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato, modificato_il) ON carico_core.viaggio TO carico_app;
+              targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato, conduzione, modificato_il)
+    ON carico_core.viaggio TO carico_app;
 
 -- BPM: il salvataggio del Viaggio toglie quelli rimossi. Societa' e Viaggio di appartenenza non cambiano.
 GRANT INSERT, DELETE ON carico_core.bpm TO carico_app;
-GRANT UPDATE (committente, destinatario, stato_composizione, stato_preparazione, nota1, nota2)
+-- Consegna e uscita merci si annotano alla spedizione (0.2).
+GRANT UPDATE (committente, destinatario, stato_composizione, stato_preparazione, nota1, nota2,
+              consegna, uscita_merci)
     ON carico_core.bpm TO carico_app;
 
 -- Righe e colli: il salvataggio li riscrive (cancella e reinserisce), non li modifica.

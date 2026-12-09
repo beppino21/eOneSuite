@@ -14,9 +14,16 @@ import java.util.Objects;
  * @param quantita       quantita' di prodotto nel collo
  * @param pesoLordoKg    peso lordo effettivo in kg
  * @param caricatoIl     istante del carico
+ * @param pesoDichiarato vero se il peso non e' stato pesato da FCS ma dichiarato a mano (carico manuale)
  */
 public record Collo(String idCollo, long idBpm, int riga, String partita, BigDecimal quantita,
-                    BigDecimal pesoLordoKg, Instant caricatoIl) {
+                    BigDecimal pesoLordoKg, Instant caricatoIl, boolean pesoDichiarato) {
+
+    /** Collo pesato (da FCS). */
+    public Collo(String idCollo, long idBpm, int riga, String partita, BigDecimal quantita,
+                 BigDecimal pesoLordoKg, Instant caricatoIl) {
+        this(idCollo, idBpm, riga, partita, quantita, pesoLordoKg, caricatoIl, false);
+    }
 
     public Collo {
         Objects.requireNonNull(idCollo, "idCollo");

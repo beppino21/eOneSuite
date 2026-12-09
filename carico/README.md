@@ -10,14 +10,14 @@ ceramico (carico camion, percorsi, costi).
 | `carico-core` | modello (Viaggio → BPM → righe → partite/colli), macchina a stati, stima imballi, pallet e lordo, saturazione, servizi, persistenza JDBC, schema SQL | solo JDK |
 | `carico-connector-s4public` | `ConnettoreSapPe` (schedulazioni, stock E, consegne, uscita merci) | core, `platform/eone-connector-s4public` |
 | `carico-wms-rest` | servlet REST JSON per il magazzino (`/api/carico/*`) | core |
-| `carico-ui` | schermate standard (cruscotto, Gestione Viaggi) e cornice web comune (pagina principale, menu, login, avvio `AvvioWebCarico`); logica degli schermi nei `*Modello`, provata senza server | core, `platform/eone-web`, CaptainCasa (provided) |
-| `carico-web` | webapp STANDARD (war): solo nome e assemblaggio neutro; sviluppo, collaudo e demo sul tenant di test; non va dai clienti (R28) | carico-ui, connettore |
+| `carico-ui` | logica degli schermi senza pagine (`*Modello`, provati senza server) e avvio comune delle webapp (`AvvioWebCarico`, configurazione, sessione) | core, `platform/eone-web`, CaptainCasa (provided) |
+| `carico-web` | webapp STANDARD (war): pagine CaptainCasa e loro classi; qui si disegnano nel Toolset e si provano. Le webapp dei clienti si costruiscono sopra (overlay) | carico-ui, connettore |
 
 **Regole**
 
 - Il core non importa mai classi degli adattatori.
-- Le schermate standard stanno in `carico-ui`; la webapp del cliente le monta e sostituisce solo il pezzo
-  che cambia (regola R27 della suite).
+- Le schermate standard stanno nella webapp `carico-web`; la webapp del cliente si costruisce sopra (overlay
+  Maven del war) e contiene solo i file che sostituisce (regola R27 della suite).
 - Il codice di un cliente non entra qui. Il cliente ha un suo progetto, per esempio `lamplast-carico`, che
   implementa le interfacce di `it.eone.carico.core.porte`. Le principali sono `RisolutoreImballi` e
   `RegoleCompatibilita`.
@@ -48,10 +48,13 @@ Gli script sono in `carico-core/src/main/resources/db/postgres` e si eseguono co
 # 1. una volta, da superutente (le password dalle variabili d'ambiente, mai nel file)
 psql -d eone -U postgres -v owner_pwd="$CARICO_OWNER_PASSWD" -v app_pwd="$CARICO_APP_PASSWD" -f carico_roles.sql
 # 2. schema completo, come proprietario
-psql -d eone -U carico_owner -f carico_schema_v0.1.sql
+psql -d eone -U carico_owner -f carico_schema_v0.2.sql
 # 3. permessi dell'applicazione (anche dopo ogni migrazione)
 psql -d eone -U carico_owner -f carico_grants_app.sql
 ```
+
+Database già alla 0.1 (prima del 9/12): `carico_migrate_0.1_to_0.2.sql` come `carico_owner` (si può
+rieseguire; non contiene `\set`, va bene anche da pgAdmin), poi di nuovo `carico_grants_app.sql`.
 
 La prova su PostgreSQL (`JdbcViaggioRepositoryPostgresTest`) gira solo con le variabili
 `EONE_CARICO_TEST_DB_URL`, `EONE_CARICO_TEST_DB_USER` (= `carico_app`) e `EONE_CARICO_TEST_DB_PASSWD`,
@@ -68,11 +71,16 @@ L'autenticazione avviene con l'header `X-Api-Key`.
 | POST | `/api/carico/viaggi/{id}/inizio` | 4 → 5 |
 | POST | `/api/carico/viaggi/{id}/colli` | registra un pallet (idempotente su `idCollo`) |
 | PUT | `/api/carico/viaggi/{id}/camion` | targa, rimorchio, container, sigilli, VGM |
-| POST | `/api/carico/viaggi/{id}/chiusura` | 5 → 6, con pesi effettivi verso TM se attivo |
+| POST | `/api/carico/viaggi/{id}/chiusura` | 5 → 6 |
+| POST | `/api/carico/viaggi/{id}/spedizione` | 6 → 7: una consegna per BPM in SAP e uscita merci; risponde `{consegne, viaggio}`. Ripetibile: riparte dal BPM non finito |
+
+I Viaggi presi in mano dall'ufficio (carico manuale, `conduzione: MANUALE`) non compaiono nell'elenco e ogni
+scrittura su di loro risponde 409.
 
 Codici di errore:
 
-- 409: transizione non ammessa;
+- 409: transizione non ammessa (anche: Viaggio in carico manuale);
+- 502: SAP ha rifiutato la consegna o l'uscita merci (il messaggio dice cosa controllare);
 - 400: JSON non valido;
 - 401: chiave errata.
 

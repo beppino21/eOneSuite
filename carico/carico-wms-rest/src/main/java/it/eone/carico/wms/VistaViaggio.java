@@ -15,11 +15,12 @@ import java.util.List;
 /**
  * Contratto JSON verso FCS. Volutamente separato dal modello: il modello puo' cambiare, il contratto no.
  */
-public record VistaViaggio(long idViaggio, String stato, LocalDate dataCarico, String vettore,
+public record VistaViaggio(long idViaggio, String stato, String conduzione, LocalDate dataCarico, String vettore,
                            DatiCamion camion, List<VistaBpm> bpm, List<Collo> colli,
                            Integer palletStimati, BigDecimal pesoStimatoKg, BigDecimal pesoEffettivoKg) {
 
-    public record VistaBpm(long idBpm, String destinatario, String statoPreparazione, List<VistaRiga> righe) {
+    public record VistaBpm(long idBpm, String destinatario, String statoPreparazione, String consegna,
+                           List<VistaRiga> righe) {
     }
 
     public record VistaRiga(int riga, String ordine, String posizione, String materiale, String descrizione,
@@ -29,13 +30,13 @@ public record VistaViaggio(long idViaggio, String stato, LocalDate dataCarico, S
 
     static VistaViaggio da(Viaggio v) {
         StimaCarico tot = v.stimaTotale();
-        return new VistaViaggio(v.id().orElse(0L), v.stato().name(), v.dataCarico().orElse(null),
+        return new VistaViaggio(v.id().orElse(0L), v.stato().name(), v.conduzione().name(), v.dataCarico().orElse(null),
                 v.vettore().orElse(null), v.datiCamion(), v.bpm().stream().map(VistaViaggio::da).toList(),
                 v.colli(), tot.pallet(), tot.pesoLordoKg().orElse(tot.pesoNettoKg()), v.pesoEffettivoKg());
     }
 
     private static VistaBpm da(Bpm b) {
-        return new VistaBpm(b.id().orElse(0L), b.destinatario(), b.statoPreparazione().name(),
+        return new VistaBpm(b.id().orElse(0L), b.destinatario(), b.statoPreparazione().name(), b.consegna().orElse(null),
                 b.righe().stream().map(VistaViaggio::da).toList());
     }
 

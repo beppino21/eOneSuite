@@ -42,6 +42,7 @@ class ConnettoreSapPeTest {
     @Test
     void uscitaMerciRespintaDiventaErrore() {
         RecordedTransport t = new RecordedTransport().csrf("t")
+                .on("GET", "A_OutbDeliveryHeader('80000001')", 200, "{\"d\":{\"DeliveryDocument\":\"80000001\"}}")
                 .on("POST", "PostGoodsIssue", 400, "{\"error\":{\"code\":\"VL\",\"message\":\"Prelievo incompleto\"}}");
         ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), null);
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> c.registraUscitaMerci("80000001"));

@@ -24,6 +24,16 @@ public interface ViaggioRepository {
     boolean elimina(String societa, long idViaggio);
 
     /**
+     * Viaggi spediti con almeno una consegna senza uscita merci: la lista di lavoro del backoffice.
+     * Implementazione di base sui Viaggi spediti; quella JDBC interroga direttamente i BPM.
+     */
+    default List<Viaggio> conUscitaMerciDaRegistrare(String societa) {
+        return perStato(societa, StatoCarico.SPEDITO).stream()
+                .filter(v -> v.bpm().stream().anyMatch(b -> b.consegna().isPresent() && !b.uscitaMerci()))
+                .toList();
+    }
+
+    /**
      * Schedulazione gia' in un BPM di un Viaggio non ancora spedito, con la partita proposta (se c'e').
      * Una riga per partita; {@code partita} e {@code quantita} null se la riga non ha partite.
      */

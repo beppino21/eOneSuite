@@ -21,6 +21,6 @@ public class AvvioCaricoWeb extends AvvioWebCarico {
     @Override
     protected Servizi assembla(ConfigurazioneWeb config, DataSource dataSource, ServletContext ctx) {
         ModuloCaricoStandard m = new ModuloCaricoStandard(config, dataSource, System::getenv);
-        return new Servizi(m.cruscotto(), m.viaggi());
+        return new Servizi(m.cruscotto(), m.viaggi(), m.operazioni());
     }
 }

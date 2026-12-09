@@ -1,6 +1,9 @@
 package it.eone.carico.ui;
 
 import it.eone.carico.core.servizi.GestioneViaggiService;
+import it.eone.carico.core.servizi.OperazioniCaricoService;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import java.util.Objects;
 
@@ -16,14 +19,59 @@ import java.util.Objects;
  */
 public final class CaricoUi {
 
-    /** Configurazione delle schermate per l'installazione. */
+    /**
+     * Configurazione delle schermate per l'installazione.
+     *
+     * @param operazioni          carico e spedizione (per il carico manuale); null se la webapp non li offre
+     * @param caricoManuale       quali utenti possono prendere in mano il carico quando FCS non e' disponibile
+     * @param utenteCollegato     login dell'utente della sessione, per il registro delle operazioni
+     */
     public record Installazione(FonteCruscotto fonte, GestioneViaggiService viaggi, String societa,
-                                String stabilimentoPredefinito, Runnable verificaAccesso) {
+                                String stabilimentoPredefinito, Runnable verificaAccesso,
+                                OperazioniCaricoService operazioni, Predicate<String> caricoManuale,
+                                Supplier<String> utenteCollegato, String linkConsegna) {
         public Installazione {
             Objects.requireNonNull(fonte, "fonte");
             Objects.requireNonNull(viaggi, "viaggi");
             Objects.requireNonNull(societa, "societa");
             Objects.requireNonNull(verificaAccesso, "verificaAccesso");
+            caricoManuale = caricoManuale == null ? u -> false : caricoManuale;
+            utenteCollegato = utenteCollegato == null ? () -> null : utenteCollegato;
+        }
+
+        /** Senza carico manuale. */
+        public Installazione(FonteCruscotto fonte, GestioneViaggiService viaggi, String societa,
+                             String stabilimentoPredefinito, Runnable verificaAccesso) {
+            this(fonte, viaggi, societa, stabilimentoPredefinito, verificaAccesso, null, null, null, null);
+        }
+
+        /**
+         * Indirizzo della consegna nel Launchpad SAP, dal modello di configurazione ({consegna} sostituito);
+         * null se non configurato.
+         */
+        public String linkConsegna(String consegna) {
+            return linkConsegna == null || linkConsegna.isBlank() || consegna == null ? null
+                    : linkConsegna.replace("{consegna}", java.net.URLEncoder.encode(consegna, java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        /**
+         * Allinea il Viaggio a SAP (uscite merci registrate o consegne cancellate dal backoffice). Un errore di
+         * collegamento non blocca la schermata: si lavora con quello che si sa e lo si dice.
+         */
+        public String allineaConSap(long idViaggio) {
+            if (operazioni == null) return null;
+            try {
+                operazioni.allineaConSap(societa, idViaggio, utenteCollegato.get());
+                return null;
+            } catch (RuntimeException e) {
+                return "Stato delle consegne in SAP non verificato: " + e.getMessage();
+            }
+        }
+
+        /** Vero se l'utente collegato puo' condurre il carico a mano (e la webapp lo offre). */
+        public boolean caricoManualeAmmesso() {
+            String u = utenteCollegato.get();
+            return operazioni != null && u != null && caricoManuale.test(u);
         }
     }
 

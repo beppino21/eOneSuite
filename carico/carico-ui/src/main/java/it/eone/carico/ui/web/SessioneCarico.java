@@ -40,6 +40,16 @@ public final class SessioneCarico implements Serializable {
         return utente != null;
     }
 
+    /** Login dell'utente della sessione corrente, per il registro; null fuori da una richiesta o se non entrato. */
+    public static String loginCollegato() {
+        try {
+            Utente u = instance().utente();
+            return u == null ? null : u.login();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /** Secondo livello di difesa, chiamato dal costruttore di ogni schermata (vedi CaricoUi). */
     public static void verifica() {
         boolean ok;

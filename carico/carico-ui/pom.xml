@@ -8,9 +8,10 @@
   <artifactId>carico-ui</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>jar</packaging>
-  <name>Preparazione carico - Schermate CaptainCasa</name>
-  <description>Schermate standard del carico (cruscotto, Viaggi) e cornice web comune (pagina principale, menu,
-    login, avvio), uguali per ogni cliente. La webapp del cliente le monta con una piccola classe di avvio.</description>
+  <name>Preparazione carico - Logica degli schermi e avvio web</name>
+  <description>Logica degli schermi del carico senza pagine (modelli provati senza server, formati) e avvio comune
+    delle webapp (configurazione, database, login, sessione). Le pagine CaptainCasa e le loro classi stanno nella
+    webapp standard carico-web; le webapp dei clienti la usano come overlay (R27).</description>
 
   <repositories>
     <repository>

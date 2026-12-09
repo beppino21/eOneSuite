@@ -121,6 +121,11 @@ class PreparazioneCaricoServiceTest {
         @Override
         public void registraUscitaMerci(String consegna) {
         }
+
+        @Override
+        public StatoConsegna statoConsegna(String consegna) {
+            return StatoConsegna.USCITA_MERCI_DA_REGISTRARE;
+        }
     }
 
     /** Imballo solo per il materiale A62915; per gli altri nessun ripiego. */

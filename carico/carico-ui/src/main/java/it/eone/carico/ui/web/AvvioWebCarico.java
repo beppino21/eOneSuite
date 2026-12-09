@@ -4,6 +4,7 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import it.eone.carico.core.servizi.CruscottoService;
 import it.eone.carico.core.servizi.GestioneViaggiService;
+import it.eone.carico.core.servizi.OperazioniCaricoService;
 import it.eone.carico.ui.CaricoUi;
 import it.eone.carico.ui.FonteCruscotto;
 import it.eone.web.AccessoOidc;
@@ -38,10 +39,15 @@ public abstract class AvvioWebCarico implements ServletContextListener {
     private static final String ATTR_CONFIG = ConfigurazioneWeb.class.getName();
 
     /** Quello che la webapp mette a disposizione delle schermate. */
-    public record Servizi(CruscottoService cruscotto, GestioneViaggiService viaggi) {
+    public record Servizi(CruscottoService cruscotto, GestioneViaggiService viaggi, OperazioniCaricoService operazioni) {
         public Servizi {
             Objects.requireNonNull(cruscotto, "cruscotto");
             Objects.requireNonNull(viaggi, "viaggi");
+        }
+
+        /** Senza operazioni di carico: niente carico manuale dalle schermate. */
+        public Servizi(CruscottoService cruscotto, GestioneViaggiService viaggi) {
+            this(cruscotto, viaggi, null);
         }
     }
 
@@ -65,7 +71,13 @@ public abstract class AvvioWebCarico implements ServletContextListener {
             pool = pool(config);
             Servizi s = assembla(config, pool, ctx);
             CaricoUi.installa(new CaricoUi.Installazione(FonteCruscotto.di(s.cruscotto()), s.viaggi(),
-                    config.societa(), config.stabilimento(), SessioneCarico::verifica));
+                    config.societa(), config.stabilimento(), SessioneCarico::verifica,
+                    s.operazioni(), config::caricoManualeAmmesso, SessioneCarico::loginCollegato,
+                    config.valore(ConfigurazioneWeb.LINK_CONSEGNA)));
+            if (s.operazioni() != null) {
+                ctx.log("Carico manuale (FCS non disponibile): " + (config.valore(ConfigurazioneWeb.CARICO_MANUALE) == null
+                        ? "disattivato" : "ammesso per " + config.valore(ConfigurazioneWeb.CARICO_MANUALE)));
+            }
             if (config.conOidc()) {
                 AccessoOidc.crea(config.oidcIssuer(), config.oidcClient() == null ? nome() : config.oidcClient(),
                         System.getenv(envOidcSecret()), config.appBaseUrl(), "/Outest.risc").installa(ctx);

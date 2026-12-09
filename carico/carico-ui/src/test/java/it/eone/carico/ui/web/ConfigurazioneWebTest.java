@@ -55,4 +55,18 @@ class ConfigurazioneWebTest {
         var e = assertThrows(IllegalStateException.class, () -> ConfigurazioneWeb.da(p));
         assertEquals("Parametro di configurazione mancante: db.url", e.getMessage());
     }
+
+    @Test
+    void caricoManualeSoloPerGliUtentiIndicati() {
+        Properties p = base();
+        assertFalse(ConfigurazioneWeb.da(p).caricoManualeAmmesso("beppe"), "senza chiave nessuno");
+        p.setProperty(ConfigurazioneWeb.CARICO_MANUALE, " Beppe , mario ");
+        var c = ConfigurazioneWeb.da(p);
+        assertTrue(c.caricoManualeAmmesso("beppe"));
+        assertTrue(c.caricoManualeAmmesso("MARIO"));
+        assertFalse(c.caricoManualeAmmesso("luca"));
+        assertFalse(c.caricoManualeAmmesso(null));
+        p.setProperty(ConfigurazioneWeb.CARICO_MANUALE, "*");
+        assertTrue(ConfigurazioneWeb.da(p).caricoManualeAmmesso("luca"));
+    }
 }

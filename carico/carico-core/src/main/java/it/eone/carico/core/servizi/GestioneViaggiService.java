@@ -70,9 +70,22 @@ public class GestioneViaggiService {
                 }
             }
         }
+        // Spediti con uscita merci ancora da registrare: restano nella lista finche' il backoffice non la registra
+        if (!f.stati().contains(StatoCarico.SPEDITO)) {
+            for (Viaggio v : viaggi.conUscitaMerciDaRegistrare(f.societa())) {
+                if (corrisponde(v, f)) {
+                    out.add(v);
+                }
+            }
+        }
         out.sort(Comparator.comparing((Viaggio v) -> v.dataCarico().orElse(LocalDate.MAX))
                 .thenComparing(v -> v.id().orElse(Long.MAX_VALUE)));
         return out;
+    }
+
+    /** Lista di lavoro del backoffice: Viaggi spediti con uscite merci da registrare, a qualunque data. */
+    public List<Viaggio> conUscitaMerciDaRegistrare(String societa) {
+        return viaggi.conUscitaMerciDaRegistrare(societa);
     }
 
     private static boolean corrisponde(Viaggio v, FiltroViaggi f) {
@@ -218,13 +231,25 @@ public class GestioneViaggiService {
     // ------------------------------------------------------------------ utilita'
 
     /** Testo dello stato del Viaggio per le schermate e i messaggi. */
+    /** Il Viaggio ha consegne in SAP senza uscita merci registrata (lavoro del backoffice). */
+    public static boolean uscitaMerciDaRegistrare(Viaggio v) {
+        return v.bpm().stream().anyMatch(b -> b.consegna().isPresent() && !b.uscitaMerci());
+    }
+
+    /** "80000313 (UM da registrare), 80000314 (UM registrata)": le consegne del Viaggio con lo stato. */
+    public static String consegne(Viaggio v) {
+        return String.join(", ", v.bpm().stream().filter(b -> b.consegna().isPresent())
+                .map(b -> b.consegna().get() + (b.uscitaMerci() ? " (UM registrata)" : " (UM da registrare)"))
+                .toList());
+    }
+
     public static String descrivi(StatoCarico s) {
         return switch (s) {
             case IN_COMPOSIZIONE -> "in composizione";
             case DISPONIBILE -> "4 disponibile per il carico";
             case IN_CARICO -> "5 carico in corso";
             case CHIUSO -> "6 camion chiuso";
-            case SPEDITO -> "7 spedito";
+            case SPEDITO -> "7 consegne create";
         };
     }
 

@@ -130,6 +130,25 @@ public final class MacchinaStati {
         v.impostaStato(StatoCarico.CHIUSO);
     }
 
+    /**
+     * Riapre il camion chiuso (6 -> 5) per correggere il carico. Solo finche' nessuna consegna e' stata creata:
+     * dopo, il carico e' gia' in SAP e si corregge li'.
+     */
+    public static void riapriCamion(Viaggio v) {
+        richiedi(v, StatoCarico.CHIUSO, "riapertura camion");
+        if (v.bpm().stream().anyMatch(b -> b.consegna().isPresent())) {
+            throw new TransizioneNonAmmessa("Camion non riapribile: consegne gia' create in SAP ("
+                    + String.join(", ", v.bpm().stream().flatMap(b -> b.consegna().stream()).toList()) + ")");
+        }
+        v.impostaStato(StatoCarico.IN_CARICO);
+    }
+
+    /** Le consegne sono state cancellate in SAP: il Viaggio torna a camion chiuso (7 -> 6). */
+    public static void annullaSpedizione(Viaggio v) {
+        richiedi(v, StatoCarico.SPEDITO, "annullamento spedizione");
+        v.impostaStato(StatoCarico.CHIUSO);
+    }
+
     public static void segnaSpedito(Viaggio v) {
         richiedi(v, StatoCarico.CHIUSO, "spedizione");
         v.impostaStato(StatoCarico.SPEDITO);

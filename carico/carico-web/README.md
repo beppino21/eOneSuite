@@ -3,14 +3,19 @@
 Qui si disegnano, si provano e si mostrano le schermate standard del carico (`carico-ui`) sul **tenant di test**.
 Non si installa dai clienti: ogni cliente ha la sua webapp che monta gli stessi jar (regole R27 e R28 della suite).
 
-Contiene solo il nome e l'assemblaggio (`AvvioCaricoWeb`, `ModuloCaricoStandard`) e i file di configurazione
-della webapp. Pagina principale, menu, login e avvio sono la cornice comune del jar `carico-ui`
-(`it.eone.carico.ui.web`), la stessa che usa la webapp Lamplast. `Outest` è l'unica pagina avviabile (system.xml).
+Contiene **le pagine standard e le loro classi** (`Outest`, `Menu`, cruscotto, Viaggi) e la configurazione
+CaptainCasa: si aprono normalmente nel Toolset. L'avvio comune (configurazione, database, login) sta nel jar
+`carico-ui`; qui ci sono solo il nome e l'assemblaggio neutro (`AvvioCaricoWeb`, `ModuloCaricoStandard`).
+`Outest` è l'unica pagina avviabile (system.xml).
+
+Le webapp dei clienti si costruiscono **sopra** questa (overlay Maven del war, regola R27): ereditano tutto e
+contengono solo i file che sostituiscono. Ogni modifica qui arriva ai clienti alla loro build successiva, tranne
+le pagine che hanno sostituito.
 
 ## Avvio sul PC di sviluppo
 
 1. **Database** (una volta): con psql, come superutente, gli script di
-   `carico/carico-core/src/main/resources/db/postgres`, in ordine `carico_roles.sql`, `carico_schema_v0.1.sql`,
+   `carico/carico-core/src/main/resources/db/postgres`, in ordine `carico_roles.sql`, `carico_schema_v0.2.sql`,
    `carico_grants_app.sql` (istruzioni in testa a ogni file; le password come variabili psql, mai nel file).
 2. **Configurazione**: copiare `carico-web.properties.esempio` in `C:\eone\carico\carico-web.properties`
    (come `C:\eone\ewf\config.properties` di eWF) e adattarlo. Per cominciare basta l'ingresso senza login (`accesso.sviluppo=...`).

@@ -19,6 +19,8 @@ public class Bpm {
     private StatoPreparazione statoPreparazione = StatoPreparazione.INCOMPLETO;
     private String nota1;
     private String nota2;
+    private String consegna;
+    private boolean uscitaMerci;
     private final List<RigaBpm> righe = new ArrayList<>();
 
     public Bpm(String societa, String committente, String destinatario) {
@@ -44,6 +46,37 @@ public class Bpm {
     public Optional<String> nota1() { return Optional.ofNullable(nota1); }
     public Optional<String> nota2() { return Optional.ofNullable(nota2); }
     public List<RigaBpm> righe() { return righe; }
+    /** Consegna SAP creata alla spedizione (vuota prima). */
+    public Optional<String> consegna() { return Optional.ofNullable(consegna); }
+    /** Vero quando in SAP e' registrata l'uscita merci della consegna. */
+    public boolean uscitaMerci() { return uscitaMerci; }
+
+    /** Annota la consegna creata in SAP: se la spedizione si interrompe, non la si ricrea. */
+    public void registraConsegna(String numero) {
+        if (consegna != null && !consegna.equals(numero)) {
+            throw new IllegalStateException("BPM " + id + " ha gia' la consegna " + consegna);
+        }
+        this.consegna = Objects.requireNonNull(numero, "consegna");
+    }
+
+    public void registraUscitaMerci() {
+        if (consegna == null) {
+            throw new IllegalStateException("Uscita merci senza consegna sul BPM " + id);
+        }
+        this.uscitaMerci = true;
+    }
+
+    /** La consegna e' stata cancellata in SAP: il BPM torna senza consegna. */
+    public void dimenticaConsegna() {
+        this.consegna = null;
+        this.uscitaMerci = false;
+    }
+
+    /** Solo per la persistenza. */
+    public void ripristinaConsegna(String consegna, boolean uscitaMerci) {
+        this.consegna = consegna;
+        this.uscitaMerci = uscitaMerci;
+    }
 
     public void assegnaViaggio(Long idViaggio) { this.idViaggio = idViaggio; }
     public void impostaStatoComposizione(StatoComposizione stato) { this.statoComposizione = Objects.requireNonNull(stato); }

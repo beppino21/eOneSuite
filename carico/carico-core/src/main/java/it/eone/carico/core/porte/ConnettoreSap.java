@@ -80,6 +80,19 @@ public interface ConnettoreSap {
     /** Crea la consegna in uscita con riferimento agli ordini; restituisce il numero consegna. */
     String creaConsegna(List<RigaConsegna> righe);
 
+    /** Stato di una consegna in SAP, per allineare il Viaggio a quello che fa il backoffice. */
+    enum StatoConsegna {
+        /** cancellata (o mai esistita) */
+        INESISTENTE,
+        /** esiste, uscita merci non registrata */
+        USCITA_MERCI_DA_REGISTRARE,
+        /** uscita merci registrata */
+        USCITA_MERCI_REGISTRATA
+    }
+
+    /** Legge lo stato della consegna in SAP. */
+    StatoConsegna statoConsegna(String consegna);
+
     /** Registra l'uscita merci della consegna. */
     void registraUscitaMerci(String consegna);
 }

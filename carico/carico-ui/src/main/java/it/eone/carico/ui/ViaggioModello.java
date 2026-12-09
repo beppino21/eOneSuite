@@ -1,6 +1,7 @@
 package it.eone.carico.ui;
 
 import it.eone.carico.core.modello.Bpm;
+import it.eone.carico.core.modello.Conduzione;
 import it.eone.carico.core.modello.DatiCamion;
 import it.eone.carico.core.modello.Mezzo;
 import it.eone.carico.core.modello.RiferimentoSchedulazione;
@@ -13,6 +14,7 @@ import it.eone.carico.core.modello.Viaggio;
 import it.eone.carico.core.regole.EsitoCopertura;
 import it.eone.carico.core.servizi.GestioneViaggiService;
 import it.eone.carico.core.servizi.GestioneViaggiService.Testata;
+import it.eone.carico.core.servizi.OperazioniCaricoService;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -43,6 +45,7 @@ public class ViaggioModello implements Serializable {
     private Viaggio viaggio;
     private Map<RiferimentoSchedulazione, EsitoCopertura> esiti = new HashMap<>();
     private boolean confermaAnnullamento;
+    private boolean confermaCaricoManuale;
 
     // testata in modifica (testi come li scrive l'operatore)
     private LocalDate dataCarico;
@@ -69,6 +72,7 @@ public class ViaggioModello implements Serializable {
         }
         copiaTestata();
         confermaAnnullamento = false;
+        confermaCaricoManuale = false;
     }
 
     private void copiaTestata() {
@@ -178,12 +182,41 @@ public class ViaggioModello implements Serializable {
 
     public void lasciaStareAnnullamento() { confermaAnnullamento = false; }
 
+    /**
+     * Presa in mano del carico da parte dell'ufficio (FCS non disponibile). Primo clic: chiede conferma, perche'
+     * da quel momento FCS non puo' piu' scrivere sul Viaggio; secondo clic: avvia. true = carico manuale avviato.
+     */
+    public boolean avviaCaricoManuale(OperazioniCaricoService operazioni, String utente) {
+        if (!confermaCaricoManuale) {
+            confermaCaricoManuale = true;
+            return false;
+        }
+        confermaCaricoManuale = false;
+        viaggio = operazioni.avviaCaricoManuale(societa, idViaggio, utente);
+        return true;
+    }
+
+    public void lasciaStareCaricoManuale() { confermaCaricoManuale = false; }
+
     // ------------------------------------------------------------------ cosa si puo' fare adesso
 
     public boolean isInComposizione() { return viaggio.stato() == StatoCarico.IN_COMPOSIZIONE; }
     public boolean isTestataModificabile() { return viaggio.stato() != StatoCarico.CHIUSO && viaggio.stato() != StatoCarico.SPEDITO; }
     public boolean isDisponibile() { return viaggio.stato() == StatoCarico.DISPONIBILE; }
     public boolean isConfermaAnnullamento() { return confermaAnnullamento; }
+    public boolean isConfermaCaricoManuale() { return confermaCaricoManuale; }
+
+    /** FCS conduce il Viaggio, pronto o gia' in carico: l'ufficio puo' prenderlo in mano. */
+    public boolean isCaricoManualePossibile() {
+        return viaggio.conduzione() == Conduzione.FCS
+                && (viaggio.stato() == StatoCarico.DISPONIBILE || viaggio.stato() == StatoCarico.IN_CARICO);
+    }
+
+    /** Il Viaggio e' condotto a mano e non ancora spedito: si apre la schermata del carico manuale. */
+    public boolean isInCaricoManuale() {
+        return viaggio.conduzione() == Conduzione.MANUALE
+                && (viaggio.stato() == StatoCarico.IN_CARICO || viaggio.stato() == StatoCarico.CHIUSO);
+    }
 
     public static boolean righeModificabili(Bpm b) {
         return b.statoComposizione() != StatoComposizione.C

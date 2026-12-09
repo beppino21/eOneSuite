@@ -8,6 +8,7 @@ import it.eone.carico.core.modello.Collo;
 import it.eone.carico.core.modello.DatiCamion;
 import it.eone.carico.core.modello.TransizioneNonAmmessa;
 import it.eone.carico.core.modello.Viaggio;
+import it.eone.carico.core.persistenza.Registro;
 import it.eone.carico.core.servizi.OperazioniCaricoService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
@@ -32,7 +33,13 @@ import java.util.regex.Pattern;
  * POST /viaggi/{id}/colli         registra un pallet caricato  {idCollo, idBpm, riga, partita, quantita, pesoLordoKg, caricatoIl}
  * PUT  /viaggi/{id}/camion        targa, rimorchio, container, sigilli, VGM
  * POST /viaggi/{id}/chiusura      stato 5 -> 6
+ * POST /viaggi/{id}/spedizione    stato 6 -> 7: consegne in SAP -> {consegne:[...], avvisi:[...], viaggio:{...}}
+ *                                 (uscita merci solo se configurata automatica, altrimenti la registra l'ufficio)
  * </pre>
+ *
+ * <p>Viaggi in carico manuale (conduzione MANUALE, presi in mano dall'ufficio quando FCS non e' disponibile):
+ * non compaiono nell'elenco e ogni scrittura risponde 409. Errori di SAP alla spedizione: 502, con il messaggio
+ * che dice cosa controllare; la spedizione si puo' ripetere e riparte dal BPM non finito.</p>
  *
  * <p>Autenticazione: header {@code X-Api-Key} confrontato con la variabile d'ambiente indicata dall'init-param
  * {@code apiKeyEnv} (default {@value #ENV_API_KEY}): la chiave non sta mai in web.xml, WAR o Git (R16).
@@ -43,7 +50,7 @@ public class CaricoWmsServlet extends HttpServlet {
     public static final String ATTR_SERVIZIO = "eone.carico.operazioni";
     public static final String ENV_API_KEY = "EONE_CARICO_WMS_APIKEY";
 
-    private static final Pattern VIAGGIO = Pattern.compile("^/viaggi/(\\d+)(/(inizio|colli|camion|chiusura))?/?$");
+    private static final Pattern VIAGGIO = Pattern.compile("^/viaggi/(\\d+)(/(inizio|colli|camion|chiusura|spedizione))?/?$");
 
     private transient OperazioniCaricoService servizio;
     private transient ObjectMapper json;
@@ -114,6 +121,14 @@ public class CaricoWmsServlet extends HttpServlet {
             }
             long id = Long.parseLong(m.group(1));
             String azione = m.group(3);
+            if ("POST".equals(metodo) && "spedizione".equals(azione)) {
+                // consegne in SAP + uscita merci; ripetibile se SAP si ferma a meta' (riprende dal BPM non finito)
+                OperazioniCaricoService.EsitoSpedizione esito = servizio.spedisci(societa, id,
+                        OperazioniCaricoService.UTENTE_FCS, Registro.Origine.WMS);
+                scrivi(resp, 200, Map.of("consegne", esito.consegne(), "avvisi", esito.avvisi(),
+                        "viaggio", VistaViaggio.da(servizio.dettaglio(societa, id))));
+                return;
+            }
             Viaggio v = switch (metodo + " " + (azione == null ? "" : azione)) {
                 case "GET " -> servizio.dettaglio(societa, id);
                 case "POST inizio" -> servizio.iniziaCarico(societa, id);
@@ -132,6 +147,10 @@ public class CaricoWmsServlet extends HttpServlet {
             scrivi(resp, 409, Map.of("errore", e.getMessage()));
         } catch (IllegalArgumentException | NullPointerException | com.fasterxml.jackson.core.JacksonException e) {
             scrivi(resp, 400, Map.of("errore", "Richiesta non valida: " + e.getMessage()));
+        } catch (IllegalStateException e) {
+            // errore SAP alla spedizione (consegna rifiutata, esito incerto): il messaggio dice cosa controllare
+            log("Errore SAP " + metodo + " " + path, e);
+            scrivi(resp, 502, Map.of("errore", e.getMessage()));
         } catch (RuntimeException e) {
             log("Errore API carico " + metodo + " " + path, e);
             scrivi(resp, 500, Map.of("errore", "Errore interno: " + e.getMessage()));

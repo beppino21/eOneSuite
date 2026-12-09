@@ -2,6 +2,7 @@ package it.eone.carico.core.persistenza;
 
 import it.eone.carico.core.modello.Bpm;
 import it.eone.carico.core.modello.Collo;
+import it.eone.carico.core.modello.Conduzione;
 import it.eone.carico.core.modello.DatiCamion;
 import it.eone.carico.core.modello.EsitoImballo;
 import it.eone.carico.core.modello.Imballo;
@@ -246,6 +247,42 @@ class JdbcViaggioRepositoryPostgresTest {
                 .filter(i -> "L2611A".equals(i.partita())).findFirst().orElseThrow().quantita()));
         assertEquals(2, impegni.stream().filter(i -> i.partita() == null).count());
         assertTrue(repo.impegniAperti("NESSUNA").isEmpty());
+    }
+
+    /** Schema 0.2: conduzione, consegna e uscita merci sul BPM, peso dichiarato sul collo; e il registro. */
+    @Test
+    void conduzioneConsegnaEPesoDichiaratoSiConservano() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio v = viaggioCompleto();
+        repo.salva(v);
+        long id = v.id().get();
+        long idBpm1 = v.bpm().get(0).id().get();
+        v.impostaConduzione(Conduzione.MANUALE);
+        v.colli().add(new Collo("MAN-" + idBpm1 + "-1-L2611A", idBpm1, 1, "L2611A", new BigDecimal("1000"),
+                new BigDecimal("1043.5"), Instant.parse("2026-12-09T10:00:00Z"), true));
+        v.bpm().get(0).registraConsegna("80000305");
+        v.bpm().get(0).registraUscitaMerci();
+        repo.salva(v);
+
+        Viaggio l = repo.trova(societa, id).orElseThrow();
+        assertEquals(Conduzione.MANUALE, l.conduzione());
+        assertEquals(Optional.of("80000305"), l.bpm().get(0).consegna());
+        assertTrue(l.bpm().get(0).uscitaMerci());
+        assertEquals(Optional.empty(), l.bpm().get(1).consegna());
+        assertTrue(l.colli().get(0).pesoDichiarato());
+
+        // lista di lavoro del backoffice: spedito, una consegna senza uscita merci
+        l.ripristinaStato(StatoCarico.SPEDITO);
+        l.bpm().get(1).registraConsegna("80000306");
+        repo.salva(l);
+        assertTrue(repo.conUscitaMerciDaRegistrare(societa).stream().anyMatch(x -> x.id().get() == id));
+        l.bpm().get(1).registraUscitaMerci();
+        repo.salva(l);
+        assertTrue(repo.conUscitaMerciDaRegistrare(societa).stream().noneMatch(x -> x.id().get() == id));
+
+        new JdbcRegistro(new DataSourceSemplice(URL, System.getenv("EONE_CARICO_TEST_DB_USER"),
+                System.getenv("EONE_CARICO_TEST_DB_PASSWD")))
+                .annota(societa, id, idBpm1, "CONSEGNA_CREATA", "80000305", "beppe", Registro.Origine.UI);
     }
 
     @Test

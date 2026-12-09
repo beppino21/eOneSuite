@@ -153,9 +153,9 @@ per conto suo, ma si carica un camion. Come in R/3 si può tornare indietro fino
 | 2 | BPM | BPM da preparare: avviato il prelievo (R/3: "2.Preparare il prelievo") | Utente spedizioni |
 | 3 | BPM | Prelievo effettuato | Utente spedizioni |
 | 4 | Viaggio | Disponibile per il carico: tutti i BPM allo stato 3 | Sistema |
-| 5 | Viaggio | Carico in corso | FCS (inizio carico) |
-| 6 | Viaggio | Camion chiuso: colli e pesi effettivi registrati | FCS (fine carico) |
-| 7 | Viaggio | Consegne create e uscita merci registrata | App (dopo PostGoodsIssue) |
+| 5 | Viaggio | Carico in corso | FCS (inizio carico), oppure l'ufficio con il carico manuale |
+| 6 | Viaggio | Camion chiuso: colli e pesi registrati (pesati da FCS o dichiarati) | FCS (fine carico) o ufficio |
+| 7 | Viaggio | Consegne create e uscita merci registrata | App (API `spedizione` di FCS o pulsante dell'ufficio) |
 
 Un BPM senza imballo risolto resta in errore e blocca il passaggio del suo Viaggio allo stato 4.
 
@@ -253,6 +253,52 @@ Regole tecniche già emerse, oggi implementate nel connettore comune `eone-conne
   schedulazione 0001. Da confermare con un ordine a due schedulazioni.
 - **Numeri:** i pesi TM si leggono come `BigDecimal` arrotondati a 3 decimali, perché TM restituisce valori
   come `780000.0000000195`.
+
+## Continuità operativa: carico manuale (9/12)
+
+Se FCS si ferma, il camion parte lo stesso: l'ufficio prende in mano il Viaggio dall'applicazione.
+
+- **Conduzione** (`viaggio.conduzione`): `FCS` o `MANUALE`, una per volta. Dal dettaglio Viaggio, stato 4 o 5,
+  pulsante "Carico manuale (FCS non disponibile)" con conferma al secondo clic. Da quel momento le API di FCS
+  non vedono più il Viaggio tra i caricabili e rispondono 409 a ogni scrittura. Da stato 5 (FCS fermo a metà)
+  i colli già pesati da FCS restano. "Restituisci a FCS" solo se nessuna riga è stata confermata a mano.
+- **Righe**: per ogni riga BPM la schermata `/carico/CaricoManuale.xml` propone partita (quella proposta dallo
+  stock E), quantità e **peso lordo stimato** ripartito sulla quantità; l'operatore conferma o corregge, anche
+  tutte insieme. Il collo nasce con `peso_dichiarato = true` e id `MAN-<bpm>-<riga>-<partita>` (riservato:
+  FCS non può usarlo).
+- **Chi può**: per ora la chiave `carico.manuale.utenti` nel file di configurazione (login separati da virgola,
+  `*` = tutti; senza chiave nessuno). Con i ruoli di eone-org (R03) diventerà un ruolo.
+- **Registro**: ogni passo (presa in mano, conferme con quantità e peso dichiarato, chiusura, consegne, uscita
+  merci) va in `carico_core.registro` con utente e origine (`UI` o `WMS`). Prima versione in cui il registro
+  si scrive davvero (`JdbcRegistro`).
+- **Spedizione ripetibile**: la consegna creata e l'uscita merci si annotano sul BPM (`bpm.consegna`,
+  `bpm.uscita_merci`) appena fatte; se SAP si ferma a metà, un nuovo tentativo riparte dal BPM non finito senza
+  consegne doppie. Stessa logica per FCS, che ora ha la rotta `POST /api/carico/viaggi/{id}/spedizione`
+  (errore SAP: HTTP 502 con il motivo).
+- **Consegna in SAP** (`ConnettoreSapPe.creaConsegna`, sequenza della prova del 6/12): una posizione per
+  posizione d'ordine (le schedulazioni si sommano), `CreateBatchSplitItem` per partita, peso lordo e
+  **magazzino** sulle sottoposizioni (mai sulla principale), `PickAllItems`; poi `PostGoodsIssue` con l'ETag
+  della testata. Il magazzino è quello dove sta lo stock E della partita: il materiale è approntato in
+  un'unica area di prelievo (decisione 9/12). Se un passo fallisce dopo la creazione, l'errore riporta il
+  numero della consegna da completare o cancellare (VL02N); esito incerto alla creazione: si controlla in SAP
+  prima di ripetere.
+
+**Uscita merci al backoffice (9/12, dopo la prima prova sul tenant).** "Spedisci" crea le consegne e si ferma:
+lo stato 7 diventa "consegne create". L'uscita merci, fiscalmente rilevante, la registra il backoffice con le
+transazioni standard quando consegna i documenti al trasportatore (il DDT Lamplast si stampa dalla consegna). L'app
+la legge da SAP (`OverallGoodsMovementStatus` = C) aprendo il Viaggio o con "Verifica consegne in SAP" nella
+lista; la lista ha il filtro "solo uscita merci da registrare" (lista di lavoro del backoffice, senza date). Una
+consegna cancellata in SAP (404) si toglie dal BPM e il Viaggio spedito torna a camion chiuso, per correggere
+("Riapri camion") e rispedire. L'uscita merci automatica resta un'opzione (`spedizione.uscitaMerci=automatica`):
+un suo errore diventa un avviso, la spedizione resta. Motivo, oltre al controllo: alla prima prova
+`PostGoodsIssue` subito dopo la creazione è fallito con `LE_SHP_ODATA_API_OD/026` (consegna 80000313),
+probabilmente perché la consegna era ancora in elaborazione (FU di TM).
+
+Schema 0.2: `carico_schema_v0.2.sql` per i database nuovi, `carico_migrate_0.1_to_0.2.sql` per quelli
+esistenti, poi `carico_grants_app.sql`.
+
+Da provare sul tenant: la sequenza completa da applicazione con più partite e con due ordini nello stesso BPM;
+la consegna non ancora provata con posizioni senza partita.
 
 ## Consegna, TM e verifiche aperte
 
@@ -411,6 +457,9 @@ anche per il mockup eTile). Il cruscotto compone i Viaggi dalle schedulazioni ap
 
 | Data | Decisione | Motivo |
 |---|---|---|
+| 9 dic 2026 | **Uscita merci al backoffice**: la spedizione crea solo le consegne; l'uscita merci si registra in SAP con le transazioni standard e l'app la legge (lista di lavoro, link alla consegna configurabile). Automatica solo come opzione | L'uscita merci è un movimento contabile e fiscale: la decide chi controlla i documenti, non il piazzale. In R/3 lo stato 7 era manuale. Registrarla subito dopo la creazione è anche il passo più fragile (80000313) |
+| 9 dic 2026 | **Continuità operativa**: carico manuale dall'ufficio (conduzione FCS/MANUALE, una per volta; pesi dichiarati proposti dalla stima e registrati con l'utente; abilitazione da configurazione), spedizione ripetibile con consegna annotata sul BPM, API `spedizione` per FCS, magazzino della consegna = magazzino dello stock E della partita. Schema 0.2 | FCS può fermarsi e il camion deve partire; due conduttori insieme sullo stesso Viaggio non si sa chi ha caricato cosa. Il materiale si appronta in un'unica area: la partita sta dove sta il suo stock |
+| 9 dic 2026 | **Overlay**: pagine e classi delle pagine tornano nella webapp standard `carico-web`; `lamplast-carico` si costruisce sopra il suo war (overlay Maven) e contiene solo adattatori, avvio, `web.xml` e pagine sostituite (prova: `Menu.xml`). `carico-ui` resta jar con i modelli degli schermi e l'avvio comune. Tolto il percorso `../carico-ui` dal `.ccproject` | Con le pagine nel jar il painter funzionava solo con un trucco e la sostituzione di una pagina dipendeva dall'ordine del classloader; con l'overlay la regola e' di Maven (i file del progetto vincono) e il war del cliente contiene gia' tutto |
 | 7 dic 2026 (sera) | Verificato: la webapp Lamplast parte con le pagine e la cornice del jar `carico-ui`; pallet e lordo stimato dagli imballi ZIMBAL corretti a una prima occhiata. Il Toolset apre le pagine standard dal progetto `carico-web`, il cui `.ccproject` punta a `carico-ui/src/main/resources` e `src/main/java` (provato: 2 + 4 pagine visibili, Outest avviabile). `index.html` in ogni webapp per l'indirizzo breve. Il Deploy del Toolset per `lamplast-carico` non copiava la build Maven: per ora `deploy_lamplast_carico.bat` | Le pagine standard devono restare disegnabili nel Layout Editor (R28) senza tornare a copiarle nelle webapp |
 | 7 dic 2026 | Webapp Lamplast: `lamplast-carico` diventa war. La cornice web (pagina principale, menu, sessione, configurazione, avvio con pool e login) passa da `carico-web` a `carico-ui` (`it.eone.carico.ui.web`, `AvvioWebCarico`), cosi' le due webapp hanno solo nome e assemblaggio. Configurazione in `C:\eone\carico\<webapp>.properties`, segreti con il prefisso della webapp. Tolti `ConfigurazioneLamplast`, il DataSource JNDI e i frammenti di web.xml | R27: copiare la cornice nella webapp Lamplast avrebbe creato la prima copia da mantenere a mano |
 | 7 dic 2026 | Gestione Viaggi, prima versione; l'aggiornamento da stock del Viaggio usa la stessa regola di copertura del cruscotto (una partita per riga, al netto degli altri Viaggi) | Prima ogni riga riceveva tutto lo stock E della posizione: due schedulazioni della stessa posizione si contendevano le stesse partite |

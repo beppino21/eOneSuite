@@ -29,7 +29,7 @@ public class ViaggiModello implements Serializable {
     public record Sintesi(long id, LocalDate dataCarico, StatoCarico stato, int bpm, String destinatari, int righe,
                           long righeCoperte, BigDecimal kg, int pallet, Optional<BigDecimal> lordoStimatoKg,
                           Optional<BigDecimal> saturazionePerc, boolean oltreCapacita, String vettore, String targa,
-                          List<String> avvisi) implements Serializable {
+                          List<String> avvisi, String consegne, boolean uscitaMerciDaRegistrare) implements Serializable {
     }
 
     private transient GestioneViaggiService servizio;
@@ -37,6 +37,7 @@ public class ViaggiModello implements Serializable {
     private LocalDate dataDa;
     private LocalDate dataA;
     private boolean ancheSpediti;
+    private boolean soloUscitaMerci;
     private String destinatario;
     private String vettore;
     private List<Sintesi> righe = List.of();
@@ -56,6 +57,12 @@ public class ViaggiModello implements Serializable {
     public void carica() {
         Set<StatoCarico> stati = ancheSpediti ? EnumSet.allOf(StatoCarico.class) : null;
         List<Sintesi> out = new ArrayList<>();
+        if (soloUscitaMerci) {
+            // lista di lavoro del backoffice: senza filtri di data, finche' l'uscita merci non e' registrata
+            servizio().conUscitaMerciDaRegistrare(societa).forEach(v -> out.add(sintesi(v)));
+            righe = List.copyOf(out);
+            return;
+        }
         for (Viaggio v : servizio().elenco(new FiltroViaggi(societa, dataDa, dataA, stati, pulito(vettore),
                 pulito(destinatario)))) {
             out.add(sintesi(v));
@@ -95,9 +102,14 @@ public class ViaggiModello implements Serializable {
         if (oltre) {
             avvisi.add("oltre la capacita' del mezzo");
         }
+        boolean umDaRegistrare = GestioneViaggiService.uscitaMerciDaRegistrare(v);
+        if (umDaRegistrare) {
+            avvisi.add("uscita merci da registrare");
+        }
         return new Sintesi(v.id().orElse(0L), v.dataCarico().orElse(null), v.stato(), v.bpm().size(),
                 String.join(", ", dest), righe, coperte, kg, stima.pallet(), stima.pesoLordoKg(), perc, oltre,
-                v.vettore().orElse(""), v.datiCamion().targa() == null ? "" : v.datiCamion().targa(), avvisi);
+                v.vettore().orElse(""), v.datiCamion().targa() == null ? "" : v.datiCamion().targa(), avvisi,
+                GestioneViaggiService.consegne(v), umDaRegistrare);
     }
 
     private static String pulito(String s) {
@@ -110,6 +122,8 @@ public class ViaggiModello implements Serializable {
     public void setDataDa(LocalDate v) { dataDa = v; }
     public LocalDate getDataA() { return dataA; }
     public void setDataA(LocalDate v) { dataA = v; }
+    public boolean isSoloUscitaMerci() { return soloUscitaMerci; }
+    public void setSoloUscitaMerci(boolean v) { soloUscitaMerci = v; }
     public boolean isAncheSpediti() { return ancheSpediti; }
     public void setAncheSpediti(boolean v) { ancheSpediti = v; }
     public String getDestinatario() { return destinatario; }

@@ -60,6 +60,40 @@ public record ConfigurazioneWeb(
                 p);
     }
 
+    /**
+     * Chiave del file: indirizzo per aprire una consegna nel Launchpad SAP, con {consegna} al posto del numero
+     * (es. l'URL dell'app di modifica della consegna). Senza la chiave il numero si vede ma non si apre.
+     */
+    public static final String LINK_CONSEGNA = "sap.link.consegna";
+
+    /** Chiave del file: {@code automatica} se la spedizione registra anche l'uscita merci; default: la fa l'ufficio. */
+    public static final String USCITA_MERCI = "spedizione.uscitaMerci";
+
+    public boolean uscitaMerciAutomatica() {
+        return "automatica".equalsIgnoreCase(valore(USCITA_MERCI));
+    }
+
+    /** Chiave del file: login (separati da virgola) che possono condurre il carico a mano; {@code *} = tutti. */
+    public static final String CARICO_MANUALE = "carico.manuale.utenti";
+
+    /**
+     * Vero se l'utente puo' prendere in mano il carico quando FCS non e' disponibile. Per ora un elenco nel file
+     * di configurazione (senza la chiave nessuno puo'); con i ruoli di eone-org (R03) diventera' un ruolo.
+     */
+    public boolean caricoManualeAmmesso(String login) {
+        String elenco = valore(CARICO_MANUALE);
+        if (elenco == null || login == null) {
+            return false;
+        }
+        for (String u : elenco.split(",")) {
+            String t = u.trim();
+            if (t.equals("*") || t.equalsIgnoreCase(login)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean conOidc() {
         return oidcIssuer != null;
     }

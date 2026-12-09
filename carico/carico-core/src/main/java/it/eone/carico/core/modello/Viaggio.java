@@ -20,6 +20,7 @@ public class Viaggio {
     private Mezzo mezzo;
     private DatiCamion datiCamion = DatiCamion.VUOTI;
     private StatoCarico stato = StatoCarico.IN_COMPOSIZIONE;
+    private Conduzione conduzione = Conduzione.FCS;
     private final List<Bpm> bpm = new ArrayList<>();
     private final List<Collo> colli = new ArrayList<>();
 
@@ -43,6 +44,8 @@ public class Viaggio {
     public Optional<Mezzo> mezzo() { return Optional.ofNullable(mezzo); }
     public DatiCamion datiCamion() { return datiCamion; }
     public StatoCarico stato() { return stato; }
+    public Conduzione conduzione() { return conduzione; }
+    public void impostaConduzione(Conduzione conduzione) { this.conduzione = Objects.requireNonNull(conduzione); }
     public List<Bpm> bpm() { return bpm; }
     public List<Collo> colli() { return colli; }
 

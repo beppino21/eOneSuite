@@ -2,7 +2,9 @@ package it.eone.carico.connector.s4public;
 
 import it.eone.carico.core.modello.RiferimentoSchedulazione;
 import it.eone.carico.core.porte.ConnettoreSap;
+import it.eone.connector.s4public.S4Exception;
 import it.eone.connector.s4public.S4System;
+import it.eone.connector.s4public.S4System.Entity;
 import it.eone.connector.s4public.WriteResult;
 
 import java.math.BigDecimal;
@@ -259,16 +261,308 @@ public class ConnettoreSapPe implements ConnettoreSap {
         throw new UnsupportedOperationException("spostaDataSchedulazione: da definire dopo il test su PE");
     }
 
+    /**
+     * Crea UNA consegna per le righe date (in pratica un BPM: stesso committente e destinatario), con la sequenza
+     * verificata sul tenant il 6/12 (consegna 80000305):
+     * <ol>
+     *   <li>legge dalla posizione d'ordine punto di spedizione e unita' di misura (tutte le righe nello stesso punto);</li>
+     *   <li>POST della testata con una posizione per posizione d'ordine (piu' schedulazioni della stessa posizione si
+     *       sommano: la consegna fa riferimento alla posizione, non alla schedulazione);</li>
+     *   <li>per ogni partita caricata, {@code CreateBatchSplitItem}: la quantita' passa dalla posizione principale alla
+     *       sottoposizione (la principale finisce a zero);</li>
+     *   <li>magazzino sulla posizione principale, prima della divisione: la disponibilita' della partita si verifica
+     *       li' (VL/198 il 9/12 senza). E' quello dove sta lo stock E delle partite, un'unica area per posizione;
+     *       se manca o le partite sono in magazzini diversi la consegna non si crea;</li>
+     *   <li>su ogni sottoposizione il peso lordo effettivo. MAI sulla principale: la testata somma il lordo di tutte
+     *       le posizioni, principale compresa (1845 invece di 1085 il 6/12);</li>
+     *   <li>prelievo di tutte le posizioni ({@code PickAllItems}).</li>
+     * </ol>
+     * L'uscita merci la fa {@link #registraUscitaMerci}, a parte.
+     *
+     * <p>Se un passo fallisce dopo la creazione della testata, la consegna resta in SAP a meta': l'errore riporta il
+     * numero, da completare o cancellare in SAP (VL02N) prima di riprovare. Se la creazione stessa ha esito INCERTO
+     * (nessuna risposta), la consegna potrebbe esistere: l'errore lo dice, e non si riprova alla cieca.</p>
+     */
     @Override
     public String creaConsegna(List<RigaConsegna> righe) {
-        // TODO: POST A_OutbDeliveryHeader con to_DeliveryDocumentItem (ReferenceSDDocument/Item), split partite.
-        //  Esito INCERTO: prima di ritentare cercare la consegna per riferimento all'ordine (idempotenza).
-        throw new UnsupportedOperationException("creaConsegna: da implementare dopo i test Postman");
+        if (righe == null || righe.isEmpty()) {
+            throw new IllegalArgumentException("Nessuna riga da consegnare");
+        }
+        // 1. posizioni d'ordine (somma delle schedulazioni) con le loro partite
+        Map<String, PosizioneDaConsegnare> posizioni = new java.util.LinkedHashMap<>();
+        for (RigaConsegna r : righe) {
+            PosizioneDaConsegnare p = posizioni.computeIfAbsent(
+                    r.riferimento().ordine() + "|" + r.riferimento().posizione(),
+                    k -> new PosizioneDaConsegnare(r.riferimento().ordine(), r.riferimento().posizione()));
+            for (QuantitaPartita qp : r.partite()) {
+                p.aggiungi(qp);
+            }
+        }
+        String puntoSpedizione = null;
+        for (PosizioneDaConsegnare p : posizioni.values()) {
+            Map<String, Object> pos = s4.getJson(SO + "A_SalesOrderItem(SalesOrder=" + lit(p.ordine)
+                    + ",SalesOrderItem=" + lit(p.posizione) + ")?$format=json&$select=ShippingPoint,OrderQuantityUnit");
+            String ps = text(pos, "ShippingPoint");
+            p.unita = text(pos, "OrderQuantityUnit");
+            if (puntoSpedizione == null) {
+                puntoSpedizione = ps;
+            } else if (!puntoSpedizione.equals(ps)) {
+                throw new IllegalStateException("Ordine " + p.ordine + "/" + p.posizione + " con punto di spedizione "
+                        + ps + " diverso da " + puntoSpedizione + ": una consegna ha un solo punto di spedizione");
+            }
+        }
+
+        // magazzino di prelievo: quello dove sta lo stock E delle partite (un'unica area per posizione).
+        // Va deciso PRIMA di creare la consegna: se manca, meglio non creare nulla.
+        for (PosizioneDaConsegnare p : posizioni.values()) {
+            Map<String, PartitaInStock> stock = stockE(p.ordine, p.posizione);
+            verificaQuantita(p, stock);
+            p.magazzino = magazzinoDiPrelievo(p, stock);
+        }
+
+        // 2. testata con le posizioni
+        List<Map<String, Object>> voci = new ArrayList<>();
+        for (PosizioneDaConsegnare p : posizioni.values()) {
+            voci.add(Map.of("ReferenceSDDocument", p.ordine, "ReferenceSDDocumentItem", p.posizione,
+                    "ActualDeliveryQuantity", p.quantita().toPlainString(), "DeliveryQuantityUnit", p.unita));
+        }
+        Map<String, Object> corpo = new java.util.LinkedHashMap<>();
+        if (puntoSpedizione != null && !puntoSpedizione.isEmpty()) {
+            corpo.put("ShippingPoint", puntoSpedizione);
+        }
+        corpo.put("to_DeliveryDocumentItem", Map.of("results", voci));
+        WriteResult creata = s4.post(DLV + "A_OutbDeliveryHeader", corpo);
+        String ordini = String.join(", ", posizioni.values().stream().map(p -> p.ordine + "/" + p.posizione).toList());
+        if (creata.outcome() == WriteResult.Outcome.UNCERTAIN) {
+            throw new IllegalStateException("Creazione consegna per " + ordini + " con esito INCERTO (" + creata.message()
+                    + "): controllare in SAP se la consegna esiste prima di ripetere");
+        }
+        if (!creata.done()) {
+            throw new IllegalStateException("Consegna per " + ordini + " rifiutata da SAP: " + creata.message());
+        }
+        String consegna = text(creata.data(), "DeliveryDocument");
+        if (consegna.isEmpty()) {
+            throw new IllegalStateException("Consegna per " + ordini + " creata ma SAP non ha restituito il numero:"
+                    + " controllare in SAP prima di ripetere");
+        }
+        try {
+            completaConsegna(consegna, posizioni.values());
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("Consegna " + consegna + " creata ma non completata (" + e.getMessage()
+                    + "): completarla o cancellarla in SAP (VL02N) prima di riprovare", e);
+        }
+        return consegna;
     }
 
+    private void completaConsegna(String consegna, java.util.Collection<PosizioneDaConsegnare> posizioni) {
+        // posizione della consegna per ciascuna posizione d'ordine
+        Map<String, String> vocePerRiferimento = new HashMap<>();
+        for (Map<String, Object> v : s4.getCollection(DLV + "A_OutbDeliveryHeader(" + lit(consegna)
+                + ")/to_DeliveryDocumentItem?$format=json")) {
+            vocePerRiferimento.put(senzaZeri(text(v, "ReferenceSDDocument")) + "|"
+                    + senzaZeri(text(v, "ReferenceSDDocumentItem")), text(v, "DeliveryDocumentItem"));
+        }
+        for (PosizioneDaConsegnare p : posizioni) {
+            String voce = vocePerRiferimento.get(senzaZeri(p.ordine) + "|" + senzaZeri(p.posizione));
+            if (voce == null) {
+                throw new IllegalStateException("posizione per l'ordine " + p.ordine + "/" + p.posizione + " non trovata");
+            }
+            // Magazzino sulla posizione principale PRIMA della divisione: la verifica di disponibilita' della
+            // partita si fa nel magazzino della posizione (9/12, consegna 80000309: senza, SAP ha cercato la
+            // partita altrove e ha risposto VL/198 "disponibili solo 2 KG"). Le sottoposizioni lo ereditano.
+            if (p.magazzino != null) {
+                aggiornaVoce(consegna, voce, null, p.magazzino);
+            }
+            for (QuantitaPartita qp : p.partite.values()) {
+                if (qp.partita() == null || qp.partita().isEmpty()) {
+                    // senza partita niente split: il peso va sulla posizione stessa (non ci sono sottoposizioni)
+                    aggiornaVoce(consegna, voce, qp.pesoLordoKg(), null);
+                    continue;
+                }
+                WriteResult split = s4.action(DLV + "CreateBatchSplitItem?DeliveryDocument=" + enc(lit(consegna))
+                        + "&DeliveryDocumentItem=" + enc(lit(voce)) + "&Batch=" + enc(lit(qp.partita()))
+                        + "&ActualDeliveryQuantity=" + qp.quantita().toPlainString() + "M"
+                        + "&DeliveryQuantityUnit=" + enc(lit(p.unita)) + "&PickQuantityInSalesUOM=0M", "*", null);
+                if (!split.done()) {
+                    throw new IllegalStateException("divisione per la partita " + qp.partita() + " " + split.outcome()
+                            + ": " + split.message());
+                }
+                String sotto = sottoposizione(split.data());
+                if (sotto.isEmpty()) {
+                    throw new IllegalStateException("SAP non ha restituito la sottoposizione della partita " + qp.partita());
+                }
+                aggiornaVoce(consegna, sotto, qp.pesoLordoKg(), null);
+            }
+        }
+        Entity testata = s4.read(DLV + "A_OutbDeliveryHeader(" + lit(consegna) + ")?$format=json");
+        WriteResult prelievo = s4.action(DLV + "PickAllItems?DeliveryDocument=" + enc(lit(consegna)),
+                etagO(testata.etag()), null);
+        if (!prelievo.done()) {
+            throw new IllegalStateException("prelievo " + prelievo.outcome() + ": " + prelievo.message());
+        }
+    }
+
+    /** Peso lordo (kg) e, se dato, magazzino di una posizione della consegna; legge prima l'ETag. */
+    private void aggiornaVoce(String consegna, String voce, BigDecimal pesoKg, String magazzino) {
+        String path = DLV + "A_OutbDeliveryItem(DeliveryDocument=" + lit(consegna) + ",DeliveryDocumentItem="
+                + lit(voce) + ")";
+        Map<String, Object> campi = new java.util.LinkedHashMap<>();
+        if (pesoKg != null && pesoKg.signum() > 0) {
+            campi.put("ItemGrossWeight", pesoKg.setScale(3, java.math.RoundingMode.HALF_UP).toPlainString());
+            campi.put("ItemWeightUnit", "KG");
+        }
+        if (magazzino != null && !magazzino.isEmpty()) {
+            campi.put("StorageLocation", magazzino);
+        }
+        if (campi.isEmpty()) {
+            return;
+        }
+        Entity e = s4.read(path + "?$format=json");
+        WriteResult r = s4.patch(path, etagO(e.etag()), campi);
+        if (!r.done()) {
+            throw new IllegalStateException("posizione " + voce + ": peso/magazzino " + r.outcome() + ": " + r.message());
+        }
+    }
+
+    /**
+     * Il magazzino da cui si preleva la posizione: quello dello stock E delle sue partite. Il materiale e'
+     * approntato in un'unica area (decisione 9/12): partite in magazzini diversi sono un errore da sistemare in
+     * SAP (trasferimento) prima di spedire. Null se la posizione non ha partite (nessuno split).
+     */
+    private static String magazzinoDiPrelievo(PosizioneDaConsegnare p, Map<String, PartitaInStock> stock) {
+        java.util.TreeSet<String> trovati = new java.util.TreeSet<>();
+        for (QuantitaPartita qp : p.partite.values()) {
+            if (qp.partita() == null || qp.partita().isEmpty()) {
+                continue;
+            }
+            String m = stock.containsKey(qp.partita()) ? stock.get(qp.partita()).magazzino() : null;
+            if (m == null || m.isEmpty()) {
+                throw new IllegalStateException("Partita " + qp.partita() + " non in stock E per l'ordine "
+                        + p.ordine + "/" + p.posizione + ": consegna non creata");
+            }
+            trovati.add(m);
+        }
+        if (trovati.size() > 1) {
+            throw new IllegalStateException("Partite dell'ordine " + p.ordine + "/" + p.posizione
+                    + " in magazzini diversi " + trovati + ": vanno approntate in un'unica area. Consegna non creata");
+        }
+        return trovati.isEmpty() ? null : trovati.first();
+    }
+
+    /** Una partita in stock E: dove sta e quanta ce n'e'. */
+    private record PartitaInStock(String magazzino, BigDecimal quantita) {
+    }
+
+    /** Stock E (utilizzo libero) di ogni partita della posizione d'ordine, con il magazzino. */
+    private Map<String, PartitaInStock> stockE(String ordine, String posizione) {
+        String filtro = "InventorySpecialStockType eq 'E' and SDDocument eq " + lit(ordine)
+                + " and SDDocumentItem eq " + lit(posizione);
+        Map<String, PartitaInStock> out = new HashMap<>();
+        for (Map<String, Object> n : s4.getCollection(STOCK + "A_MatlStkInAcctMod?$format=json&$filter=" + enc(filtro))) {
+            BigDecimal qta = S4System.decimal(n.get("MatlWrhsStkQtyInMatlBaseUnit"));
+            if (qta != null && qta.signum() > 0) {
+                out.merge(text(n, "Batch"), new PartitaInStock(text(n, "StorageLocation"), qta),
+                        (a, b) -> new PartitaInStock(a.magazzino(), a.quantita().add(b.quantita())));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Prima di creare la consegna: nessuna partita oltre il suo stock E. SAP lo controlla solo alla divisione,
+     * a consegna gia' creata (VL/198, consegna 80000312 del 9/12: 2100 KG chiesti, 2000 in stock).
+     */
+    private static void verificaQuantita(PosizioneDaConsegnare p, Map<String, PartitaInStock> stock) {
+        for (QuantitaPartita qp : p.partite.values()) {
+            if (qp.partita() == null || qp.partita().isEmpty()) {
+                continue;
+            }
+            PartitaInStock s = stock.get(qp.partita());
+            BigDecimal disponibile = s == null ? BigDecimal.ZERO : s.quantita();
+            if (qp.quantita().compareTo(disponibile) > 0) {
+                throw new IllegalStateException("Partita " + qp.partita() + " dell'ordine " + p.ordine + "/" + p.posizione
+                        + ": richiesti " + qp.quantita().stripTrailingZeros().toPlainString() + ", in stock E "
+                        + disponibile.stripTrailingZeros().toPlainString() + ". Consegna non creata");
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String sottoposizione(Map<String, Object> data) {
+        Object r = data.get("CreateBatchSplitItem");
+        if (r instanceof Map<?, ?> m) {
+            return text((Map<String, Object>) m, "DeliveryDocumentItem");
+        }
+        return text(data, "DeliveryDocumentItem");
+    }
+
+    /** ETag letto, oppure "*" se il servizio non lo fornisce (le function import V2 lo accettano). */
+    private static String etagO(String etag) {
+        return etag == null || etag.isEmpty() ? "*" : etag;
+    }
+
+    /** "000010" e "10" sono la stessa posizione. */
+    static String senzaZeri(String s) {
+        String t = s == null ? "" : s.trim();
+        return t.chars().allMatch(Character::isDigit) && !t.isEmpty() ? t.replaceFirst("^0+(?=.)", "") : t;
+    }
+
+    /** Una posizione d'ordine da consegnare: quantita' e partite sommate dalle sue schedulazioni. */
+    private static final class PosizioneDaConsegnare {
+        final String ordine;
+        final String posizione;
+        final Map<String, QuantitaPartita> partite = new java.util.LinkedHashMap<>();
+        String unita;
+        String magazzino;
+
+        PosizioneDaConsegnare(String ordine, String posizione) {
+            this.ordine = ordine;
+            this.posizione = posizione;
+        }
+
+        void aggiungi(QuantitaPartita qp) {
+            String k = qp.partita() == null ? "" : qp.partita();
+            partite.merge(k, qp, (a, b) -> new QuantitaPartita(k, a.quantita().add(b.quantita()),
+                    somma(a.pesoLordoKg(), b.pesoLordoKg())));
+        }
+
+        BigDecimal quantita() {
+            return partite.values().stream().map(QuantitaPartita::quantita).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        private static BigDecimal somma(BigDecimal a, BigDecimal b) {
+            return a == null ? b : b == null ? a : a.add(b);
+        }
+    }
+
+    /**
+     * Stato della consegna dal campo {@code OverallGoodsMovementStatus} della testata: C = uscita merci registrata.
+     * 404 = consegna cancellata.
+     */
+    @Override
+    public StatoConsegna statoConsegna(String consegna) {
+        try {
+            Map<String, Object> t = s4.getJson(DLV + "A_OutbDeliveryHeader(" + lit(consegna)
+                    + ")?$format=json&$select=DeliveryDocument,OverallGoodsMovementStatus");
+            return "C".equals(text(t, "OverallGoodsMovementStatus"))
+                    ? StatoConsegna.USCITA_MERCI_REGISTRATA : StatoConsegna.USCITA_MERCI_DA_REGISTRARE;
+        } catch (S4Exception e) {
+            if (e.kind() == S4Exception.Kind.NOT_FOUND) {
+                return StatoConsegna.INESISTENTE;
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * Uscita merci (601). Con l'ETag della testata, come nella prova del 6/12: la function import lo richiede
+     * quando il documento e' stato modificato.
+     */
     @Override
     public void registraUscitaMerci(String consegna) {
-        WriteResult r = s4.action(DLV + "PostGoodsIssue?DeliveryDocument=" + enc(lit(consegna)), null, null);
+        Entity testata = s4.read(DLV + "A_OutbDeliveryHeader(" + lit(consegna) + ")?$format=json");
+        WriteResult r = s4.action(DLV + "PostGoodsIssue?DeliveryDocument=" + enc(lit(consegna)),
+                etagO(testata.etag()), null);
         if (!r.done()) {
             throw new IllegalStateException("Uscita merci consegna " + consegna + " " + r.outcome() + ": " + r.message());
         }

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="vl_0" beanbinding="#{d.ViaggiUI}" />
+<t:rowtitlebar id="vl_1" text="Gestione Viaggi" />
+
+<t:rowheader id="vl_2" coldistance="6" >
+<t:button id="vl_2m" actionListener="#{d.ViaggiUI.onMenu}" text="« Menu" width="80" />
+<t:coldistance id="vl_2md" width="12" />
+<t:calendarfield id="vl_2da" format="date" formatmask="dd/MM/yyyy" labeltext="Carico dal" timezone="LOCAL" value="#{d.ViaggiUI.filtri.dataDa}" width="110" />
+<t:calendarfield id="vl_2a" format="date" formatmask="dd/MM/yyyy" labeltext="al" timezone="LOCAL" value="#{d.ViaggiUI.filtri.dataA}" width="110" />
+<t:field id="vl_2de" labeltext="Destinatario" text="#{d.ViaggiUI.filtri.destinatario}" width="80" />
+<t:field id="vl_2ve" labeltext="Vettore" text="#{d.ViaggiUI.filtri.vettore}" width="80" />
+<t:checkbox id="vl_2sp" selected="#{d.ViaggiUI.filtri.ancheSpediti}" text="anche spediti" />
+<t:checkbox id="vl_2um" selected="#{d.ViaggiUI.filtri.soloUscitaMerci}" text="solo uscita merci da registrare" />
+<t:button id="vl_2c" actionListener="#{d.ViaggiUI.onCerca}" text="Cerca" width="70" />
+<t:coldistance id="vl_2e" width="100%" />
+<t:button id="vl_2v" actionListener="#{d.ViaggiUI.onVerificaSap}" rendered="#{d.ViaggiUI.verificaSapPossibile}" text="Verifica consegne in SAP" width="170" />
+</t:rowheader>
+<t:rowdistance id="vl_3" height="8" />
+
+<t:rowbodypane id="vl_4" >
+<t:row id="vl_5" >
+<t:label id="vl_5l" font="weight:bold" text="#{d.ViaggiUI.stato}" />
+<t:coldistance id="vl_5c" width="100%" />
+<t:label id="vl_5h" text="Doppio clic o Apri per il dettaglio" />
+<t:coldistance id="vl_5c2" width="12" />
+<t:link id="vl_5x" actionListener="#{d.ViaggiUI.griglia.onOpenGridExportFunctions}" text="Export" />
+</t:row>
+<t:rowdistance id="vl_6" height="6" />
+<t:row id="vl_7" >
+<t:fixgrid id="vl_g" avoidrowstretching="true" height="100%" objectbinding="#{d.ViaggiUI.griglia}" sbvisibleamount="25" width="100%" >
+<t:gridcol id="vl_c0" text="" width="60" >
+<t:button id="vl_c0b" actionListener=".{onApri}" text="Apri" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c1" align="right" sortreference=".{numeroOrdinamento}" text="Viaggio" width="70" >
+<t:label id="vl_c1l" align="right" font="weight:bold" text=".{numero}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c2" sortreference=".{dataOrdinamento}" text="Carico" width="90" >
+<t:label id="vl_c2l" text=".{data}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c3" text="Stato" width="170" >
+<t:label id="vl_c3l" text=".{statoViaggio}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c4" align="right" text="BPM" width="45" >
+<t:label id="vl_c4l" align="right" text=".{bpm}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c5" text="Destinatari" width="180" >
+<t:label id="vl_c5l" text=".{destinatari}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c6" align="center" text="Righe coperte" width="95" >
+<t:label id="vl_c6l" align="center" background=".{coloreRighe}" text=".{righe}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c7" align="right" text="Kg" width="80" >
+<t:label id="vl_c7l" align="right" text=".{kg}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c8" align="right" text="Pallet" width="55" >
+<t:label id="vl_c8l" align="right" text=".{pallet}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c9" align="right" text="Lordo stimato" width="95" >
+<t:label id="vl_c9l" align="right" text=".{lordo}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c10" align="right" text="Saturazione" width="85" >
+<t:label id="vl_c10l" align="right" background=".{coloreSaturazione}" text=".{saturazione}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c11" text="Vettore" width="90" >
+<t:label id="vl_c11l" text=".{vettore}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c12" text="Targa" width="80" >
+<t:label id="vl_c12l" text=".{targa}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c12c" text="Consegne" width="220" >
+<t:label id="vl_c12cl" background=".{coloreConsegne}" text=".{consegne}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c13" text="Avvisi" width="100%" >
+<t:label id="vl_c13l" foreground="#B00020" text=".{avvisi}" width="100%" />
+</t:gridcol>
+</t:fixgrid>
+</t:row>
+</t:rowbodypane>
+
+</t:layoutdefinition>

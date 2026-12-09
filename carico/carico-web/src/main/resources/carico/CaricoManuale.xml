@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="cm_0" beanbinding="#{d.CaricoManualeUI}" />
+<t:rowtitlebar id="cm_1" text="#{d.CaricoManualeUI.titolo}" />
+
+<!-- Azioni sul carico -->
+<t:rowheader id="cm_2" coldistance="6" >
+<t:button id="cm_2v" actionListener="#{d.CaricoManualeUI.onViaggio}" text="« Viaggio" width="90" />
+<t:button id="cm_2r" actionListener="#{d.CaricoManualeUI.onRileggi}" text="Rileggi" width="80" />
+<t:coldistance id="cm_2d" width="12" />
+<t:button id="cm_2t" actionListener="#{d.CaricoManualeUI.onConfermaTutte}" enabled="#{d.CaricoManualeUI.inCarico}" text="Conferma tutte come proposte" width="200" />
+<t:button id="cm_2c" actionListener="#{d.CaricoManualeUI.onChiudiCamion}" enabled="#{d.CaricoManualeUI.inCarico}" text="Chiudi camion" width="120" />
+<t:button id="cm_2ra" actionListener="#{d.CaricoManualeUI.onRiapriCamion}" enabled="#{d.CaricoManualeUI.chiuso}" text="Riapri camion" width="110" />
+<t:button id="cm_2no" actionListener="#{d.CaricoManualeUI.onNonSpedire}" rendered="#{d.CaricoManualeUI.chiediConfermaSpedizione}" text="No" width="50" />
+<t:button id="cm_2s" actionListener="#{d.CaricoManualeUI.onSpedisci}" enabled="#{d.CaricoManualeUI.chiuso}" font="weight:bold" text="#{d.CaricoManualeUI.testoSpedisci}" width="230" />
+<t:coldistance id="cm_2e" width="100%" />
+<t:button id="cm_2f" actionListener="#{d.CaricoManualeUI.onRestituisci}" enabled="#{d.CaricoManualeUI.inCarico}" text="Restituisci a FCS" width="140" />
+</t:rowheader>
+<t:row id="cm_2avv" rendered="#{d.CaricoManualeUI.chiediConfermaSpedizione}" >
+<t:label id="cm_2avvl" background="#FFE0B2" foreground="#E65100" font="weight:bold" text="Confermi? Si crea in SAP una consegna per BPM con partite, magazzino e pesi confermati. L'uscita merci la registra il backoffice in SAP." width="100%" />
+</t:row>
+<t:rowdistance id="cm_3" height="8" />
+
+<t:rowbodypane id="cm_4" rowdistance="6" >
+<t:row id="cm_5" >
+<t:label id="cm_5l" font="weight:bold" text="#{d.CaricoManualeUI.riepilogo}" />
+</t:row>
+<t:row id="cm_5a" rendered="#{d.CaricoManualeUI.conAvvisi}" >
+<t:label id="cm_5al" foreground="#B00020" text="#{d.CaricoManualeUI.avvisi}" width="100%" />
+</t:row>
+<t:row id="cm_6" >
+<t:label id="cm_6l" foreground="#616161" text="Partita e peso lordo sono proposti dallo stock E e dalla stima: correggerli se il carico e' diverso. Il peso confermato e' quello che va sulla consegna." />
+</t:row>
+
+<t:row id="cm_7" >
+<t:fixgrid id="cm_g" avoidrowstretching="true" height="100%" objectbinding="#{d.CaricoManualeUI.griglia}" sbvisibleamount="20" width="100%" >
+<t:gridcol id="cm_c1" text="BPM / ordine/pos/sched" width="250" >
+<t:label id="cm_c1l" text=".{chi}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cm_c2" text="Materiale" width="85" >
+<t:label id="cm_c2l" text=".{materiale}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cm_c3" text="Descrizione" width="170" >
+<t:label id="cm_c3l" text=".{descrizione}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cm_c4" text="Partita" width="110" >
+<t:field id="cm_c4f" enabled=".{modificabile}" text=".{partita}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cm_c5" align="right" text="Quantita'" width="90" >
+<t:field id="cm_c5f" align="right" enabled=".{modificabile}" text=".{quantita}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cm_c6" text="UM" width="40" >
+<t:label id="cm_c6l" text=".{um}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cm_c7" align="right" text="Peso lordo kg" width="100" >
+<t:field id="cm_c7f" align="right" enabled=".{modificabile}" text=".{pesoKg}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cm_c8" text="Stato" width="190" >
+<t:label id="cm_c8l" background=".{coloreStato}" text=".{stato}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cm_c9" text="Azioni" width="100%" >
+<t:pane id="cm_c9p" width="100%" >
+<t:row id="cm_c9r" coldistance="4" >
+<t:button id="cm_bc" actionListener=".{onConferma}" rendered=".{puoConfermare}" text=".{testoConferma}" width="90" />
+<t:button id="cm_ba" actionListener=".{onAnnulla}" rendered=".{puoAnnullare}" text="Togli" width="60" />
+</t:row>
+</t:pane>
+</t:gridcol>
+</t:fixgrid>
+</t:row>
+</t:rowbodypane>
+
+</t:layoutdefinition>

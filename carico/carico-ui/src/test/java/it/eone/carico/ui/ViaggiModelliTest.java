@@ -1,5 +1,6 @@
 package it.eone.carico.ui;
 
+import it.eone.carico.core.servizi.OperazioniCaricoService;
 import it.eone.carico.core.modello.Bpm;
 import it.eone.carico.core.modello.RiferimentoSchedulazione;
 import it.eone.carico.core.modello.RigaBpm;
@@ -69,6 +70,7 @@ class ViaggiModelliTest {
         @Override public void spostaDataSchedulazione(RiferimentoSchedulazione r, LocalDate d) { }
         @Override public String creaConsegna(List<RigaConsegna> righe) { return "80000001"; }
         @Override public void registraUscitaMerci(String c) { }
+        @Override public StatoConsegna statoConsegna(String c) { return StatoConsegna.USCITA_MERCI_DA_REGISTRARE; }
     }
 
     static final RegoleCompatibilita NESSUNA = new RegoleCompatibilita() {
@@ -158,5 +160,67 @@ class ViaggiModelliTest {
 
         assertTrue(m.annulla());
         assertTrue(repo.trova("LAMP", v.id().get()).isEmpty());
+    }
+
+    // ------------------------------------------------------------------ carico manuale (9/12)
+
+    /** Viaggio con riga coperta, portato a DISPONIBILE. */
+    private Viaggio disponibile() {
+        Viaggio v = viaggio("645", "200");
+        sap.stock.add(new ConnettoreSap.StockPartita(new RiferimentoSchedulazione("645", "10", "0"), "A62915",
+                "P300", new BigDecimal("300"), "KG"));
+        gestione.aggiornaDaStock(v);
+        long idBpm = v.bpm().get(0).id().orElseThrow();
+        gestione.avviaPreparazione("LAMP", v.id().get(), idBpm);
+        gestione.prelievoEffettuato("LAMP", v.id().get(), idBpm);
+        gestione.rendiDisponibile("LAMP", v.id().get());
+        return v;
+    }
+
+    @Test
+    void ilCaricoManualeChiedeConfermaPoiConfermaTuttoChiudeESpedisceInDueClic() {
+        Viaggio v = disponibile();
+        OperazioniCaricoService op = new OperazioniCaricoService(repo, sap);
+        ViaggioModello vm = new ViaggioModello(gestione, "LAMP", v.id().get());
+        vm.carica(false);
+        assertTrue(vm.isCaricoManualePossibile());
+
+        assertFalse(vm.avviaCaricoManuale(op, "beppe"), "il primo clic chiede conferma");
+        assertTrue(vm.isConfermaCaricoManuale());
+        assertTrue(vm.avviaCaricoManuale(op, "beppe"));
+        assertTrue(vm.isInCaricoManuale());
+
+        CaricoManualeModello m = new CaricoManualeModello(op, () -> "beppe", "LAMP", v.id().get());
+        m.carica();
+        assertEquals(1, m.righe().size());
+        CaricoManualeModello.Riga r = m.righe().get(0);
+        assertEquals("P300", r.getPartita());
+        assertEquals("200", r.getQuantita());
+        assertFalse(r.getPesoKg().isEmpty(), "peso proposto dalla stima");
+
+        r.setPesoKg("1.234,5");
+        m.conferma(r);
+        assertTrue(m.isTutteConfermate());
+        assertEquals(0, new BigDecimal("1234.5").compareTo(m.pesoConfermatoKg()));
+
+        m.chiudiCamion();
+        assertTrue(m.isChiuso());
+        assertFalse(m.spedisci(), "il primo clic chiede conferma");
+        assertTrue(m.spedisci());
+        assertEquals(List.of("80000001"), m.consegne());
+        assertEquals(StatoCarico.SPEDITO, m.viaggio().stato());
+    }
+
+    @Test
+    void unaQuantitaScrittaMaleNonArrivaAlNucleo() {
+        Viaggio v = disponibile();
+        OperazioniCaricoService op = new OperazioniCaricoService(repo, sap);
+        op.avviaCaricoManuale("LAMP", v.id().get(), "beppe");
+        CaricoManualeModello m = new CaricoManualeModello(op, () -> "beppe", "LAMP", v.id().get());
+        m.carica();
+        CaricoManualeModello.Riga r = m.righe().get(0);
+        r.setQuantita("duecento");
+        assertThrows(TransizioneNonAmmessa.class, () -> m.conferma(r));
+        assertTrue(m.viaggio().colli().isEmpty());
     }
 }

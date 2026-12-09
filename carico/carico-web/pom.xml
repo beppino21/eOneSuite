@@ -9,8 +9,9 @@
   <version>0.1.0-SNAPSHOT</version>
   <packaging>war</packaging>
   <name>Preparazione carico - Webapp standard</name>
-  <description>Webapp STANDARD del carico: dove si disegnano, si provano e si mostrano le schermate di carico-ui,
-    sul tenant di test. Non va dai clienti: ogni cliente ha la sua webapp, che monta gli stessi jar.</description>
+  <description>Webapp STANDARD del carico: pagine CaptainCasa e loro classi (cruscotto, Viaggi, pagina principale,
+    menu). Qui si disegnano e si provano sul tenant di test. Ogni cliente costruisce la sua webapp SOPRA questa
+    (overlay Maven del war) e sostituisce solo i file che cambia (R27).</description>
 
   <repositories>
     <repository>

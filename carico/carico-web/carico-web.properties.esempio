@@ -29,3 +29,17 @@ db.pool=5
 # 2) SOLO SVILUPPO sul proprio PC: si entra senza login con questo nome utente.
 #    Ignorato se e' impostato oidc.issuer.
 accesso.sviluppo=sviluppo
+
+# --- Carico manuale (FCS non disponibile) ---
+# Login che possono prendere in mano il carico dall'applicazione, separati da virgola; * = tutti gli utenti
+# collegati. Senza questa chiave il pulsante non compare. In sviluppo il login e' quello di accesso.sviluppo.
+carico.manuale.utenti=sviluppo
+
+# --- Spedizione ---
+# Uscita merci: di default la registra il backoffice in SAP (transazioni standard) quando consegna i documenti
+# al trasportatore; l'app la legge da SAP. "automatica" solo per chi non ha un backoffice.
+# spedizione.uscitaMerci=automatica
+#
+# Apertura della consegna nel Launchpad SAP dalla schermata del Viaggio: URL con {consegna} al posto del numero.
+# Da ricavare sul tenant aprendo una consegna dall'app di modifica (copiare l'indirizzo e sostituire il numero).
+# sap.link.consegna=https://<tenant>.s4hana.cloud.sap/ui#<oggetto>-<azione>?OutboundDelivery={consegna}
