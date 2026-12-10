@@ -85,6 +85,9 @@ class CreaConsegnaTest {
         assertTrue(patch.get(1).body().contains("\"ItemGrossWeight\":\"760.000\""), patch.get(1).body());
         assertFalse(patch.get(1).body().contains("StorageLocation"), "la sottoposizione eredita il magazzino");
         assertTrue(patch.get(2).body().contains("\"ItemGrossWeight\":\"325.500\""), patch.get(2).body());
+        assertTrue(patch.get(1).body().contains("\"ItemNetWeight\":\"700.000\""),
+                "netto = quantita' in KG, non quello proporzionato da SAP alla divisione: " + patch.get(1).body());
+        assertTrue(patch.get(2).body().contains("\"ItemNetWeight\":\"300.000\""), patch.get(2).body());
         assertEquals(ETAG, patch.get(1).headers().get("If-Match"));
 
         assertTrue(rq.stream().anyMatch(r -> r.url().contains("PickAllItems")), "prelievo di tutte le posizioni");

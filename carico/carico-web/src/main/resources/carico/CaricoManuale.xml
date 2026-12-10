@@ -59,7 +59,7 @@
 <t:gridcol id="cm_c8" text="Stato" width="190" >
 <t:label id="cm_c8l" background=".{coloreStato}" text=".{stato}" width="100%" />
 </t:gridcol>
-<t:gridcol id="cm_c9" text="Azioni" width="100%" >
+<t:gridcol id="cm_c9" text="Azioni" width="170" >
 <t:pane id="cm_c9p" width="100%" >
 <t:row id="cm_c9r" coldistance="4" >
 <t:button id="cm_bc" actionListener=".{onConferma}" rendered=".{puoConfermare}" text=".{testoConferma}" width="90" />

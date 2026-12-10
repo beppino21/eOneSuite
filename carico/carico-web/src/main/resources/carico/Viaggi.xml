@@ -72,7 +72,7 @@
 <t:gridcol id="vl_c12c" text="Consegne" width="220" >
 <t:label id="vl_c12cl" background=".{coloreConsegne}" text=".{consegne}" width="100%" />
 </t:gridcol>
-<t:gridcol id="vl_c13" text="Avvisi" width="100%" >
+<t:gridcol id="vl_c13" text="Avvisi" width="300" >
 <t:label id="vl_c13l" foreground="#B00020" text=".{avvisi}" width="100%" />
 </t:gridcol>
 </t:fixgrid>
