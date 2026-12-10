@@ -29,7 +29,8 @@ public final class CaricoUi {
     public record Installazione(FonteCruscotto fonte, GestioneViaggiService viaggi, String societa,
                                 String stabilimentoPredefinito, Runnable verificaAccesso,
                                 OperazioniCaricoService operazioni, Predicate<String> caricoManuale,
-                                Supplier<String> utenteCollegato, String linkConsegna) {
+                                Supplier<String> utenteCollegato, String linkConsegna,
+                                Integer giorniPrima, Integer giorniDopo) {
         public Installazione {
             Objects.requireNonNull(fonte, "fonte");
             Objects.requireNonNull(viaggi, "viaggi");
@@ -42,7 +43,7 @@ public final class CaricoUi {
         /** Senza carico manuale. */
         public Installazione(FonteCruscotto fonte, GestioneViaggiService viaggi, String societa,
                              String stabilimentoPredefinito, Runnable verificaAccesso) {
-            this(fonte, viaggi, societa, stabilimentoPredefinito, verificaAccesso, null, null, null, null);
+            this(fonte, viaggi, societa, stabilimentoPredefinito, verificaAccesso, null, null, null, null, null, null);
         }
 
         /**

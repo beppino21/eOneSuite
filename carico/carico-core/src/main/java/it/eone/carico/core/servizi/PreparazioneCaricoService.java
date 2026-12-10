@@ -106,11 +106,17 @@ public class PreparazioneCaricoService {
      * serve al cruscotto per mostrarla prima di comporre il Viaggio. Vuota se l'imballo non e' definito.
      */
     public Optional<StimaCarico> stima(String societa, String destinatario, String materiale, BigDecimal quantitaKg) {
-        if (materiale == null || quantitaKg == null) {
-            return Optional.empty();
-        }
-        EsitoImballo esito = imballi.risolvi(societa, destinatario, materiale);
-        return esito instanceof EsitoImballo.Risolto ris
+        return stima(imballo(societa, destinatario, materiale), quantitaKg);
+    }
+
+    /** Imballo per cliente e materiale (con la sua origine: specifico o generale); null senza materiale. */
+    public EsitoImballo imballo(String societa, String destinatario, String materiale) {
+        return materiale == null ? null : imballi.risolvi(societa, destinatario, materiale);
+    }
+
+    /** Stima con un imballo gia' risolto; vuota se l'imballo manca. */
+    public Optional<StimaCarico> stima(EsitoImballo esito, BigDecimal quantitaKg) {
+        return esito instanceof EsitoImballo.Risolto ris && quantitaKg != null
                 ? Optional.of(calcoloStima.stima(ris.imballo(), quantitaKg))
                 : Optional.empty();
     }

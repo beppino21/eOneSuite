@@ -59,7 +59,7 @@ public final class ModuloCaricoStandard {
     public ModuloCaricoStandard(ConfigurazioneWeb config, DataSource dataSource, Function<String, String> env) {
         S4System s4 = S4System.fromEnv(config.sapSistema(), env);
         ViaggioRepository repo = new JdbcViaggioRepository(dataSource);
-        ConnettoreSap sap = new ConnettoreSapPe(s4, config.stabilimento());
+        ConnettoreSap sap = new ConnettoreSapPe(s4, config.stabilimento(), config.tipiOrdine());
         PreparazioneCaricoService preparazione = new PreparazioneCaricoService(repo, sap, NESSUN_IMBALLO,
                 SENZA_VINCOLI, new CalcoloStima());
         this.cruscotto = new CruscottoService(repo, sap, preparazione, SENZA_VINCOLI);

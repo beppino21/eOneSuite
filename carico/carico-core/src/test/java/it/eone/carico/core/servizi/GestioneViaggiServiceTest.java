@@ -41,7 +41,7 @@ class GestioneViaggiServiceTest {
     private static SchedulazioneAperta sched(String ordine, String sched, String kg, String destinatario) {
         return new SchedulazioneAperta(new RiferimentoSchedulazione(ordine, "10", sched), "1000076", destinatario,
                 "A62915", "1120 FT 662", new BigDecimal(kg), new BigDecimal(kg), "KG", LocalDate.of(2026, 12, 10),
-                "OR", "PL01", "SP01", null, "ZI004", "06", null, null);
+                "OR", "PL01", "SP01", null, "ZI004", "06", null, null, null);
     }
 
     private void stockE(String ordine, String partita, String kg) {

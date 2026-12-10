@@ -93,18 +93,50 @@ public final class S4System {
     /** GET di una collezione: V4 ({@code value}) o V2 ({@code d.results}). */
     @SuppressWarnings("unchecked")
     public List<Map<String, Object>> getCollection(String path) {
-        Map<String, Object> data = parse(sendRead(path).body());
-        Object rows = data.get("value");
-        if (rows == null && data.get("d") instanceof Map<?, ?> d) {
-            rows = ((Map<String, Object>) d).get("results");
-        }
         List<Map<String, Object>> out = new ArrayList<>();
-        if (rows instanceof List<?> l) {
-            for (Object o : l) {
-                if (o instanceof Map<?, ?> m) out.add((Map<String, Object>) m);
+        String pagina = path;
+        for (int n = 0; pagina != null; n++) {
+            if (n == MAX_PAGINE) {
+                throw new S4Exception(S4Exception.Kind.INVALID_RESPONSE, 0, "S/4 " + name + ": oltre " + MAX_PAGINE
+                        + " pagine per " + path + " - restringere la selezione", null);
             }
+            Map<String, Object> data = parse(sendRead(pagina).body());
+            Object rows = data.get("value");
+            Object next = data.get("@odata.nextLink");
+            if (data.get("d") instanceof Map<?, ?> d) {
+                if (rows == null) rows = ((Map<String, Object>) d).get("results");
+                if (next == null) next = ((Map<String, Object>) d).get("__next");
+            }
+            if (rows instanceof List<?> l) {
+                for (Object o : l) {
+                    if (o instanceof Map<?, ?> m) out.add((Map<String, Object>) m);
+                }
+            }
+            pagina = next instanceof String s && !s.isBlank() ? paginaSuccessiva(pagina, s) : null;
         }
         return out;
+    }
+
+    /** Limite di sicurezza alle pagine di una lettura: oltre, la selezione e' sbagliata o troppo ampia. */
+    static final int MAX_PAGINE = 200;
+
+    /**
+     * Pagina successiva indicata dal servizio (paginazione lato server: {@code __next} in V2,
+     * {@code @odata.nextLink} in V4). Puo' essere assoluta o relativa alla raccolta letta: diventa un percorso
+     * relativo a questo sistema. Senza questo si perderebbero in silenzio le righe oltre la prima pagina.
+     */
+    String paginaSuccessiva(String corrente, String next) {
+        String p;
+        if (next.startsWith("http://") || next.startsWith("https://")) {
+            java.net.URI u = java.net.URI.create(next);
+            p = u.getRawPath() + (u.getRawQuery() == null ? "" : "?" + u.getRawQuery());
+        } else if (next.startsWith("/")) {
+            p = next;
+        } else {
+            String base = corrente.contains("?") ? corrente.substring(0, corrente.indexOf('?')) : corrente;
+            p = base.substring(0, base.lastIndexOf('/') + 1) + next;
+        }
+        return p.contains("$format=") || p.contains("%24format=") ? p : p + (p.contains("?") ? "&" : "?") + "$format=json";
     }
 
     /** Documento letto con il suo ETag (null se il servizio non lo fornisce). */

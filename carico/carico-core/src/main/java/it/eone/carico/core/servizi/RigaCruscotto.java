@@ -1,5 +1,6 @@
 package it.eone.carico.core.servizi;
 
+import it.eone.carico.core.modello.EsitoImballo;
 import it.eone.carico.core.modello.StimaCarico;
 import it.eone.carico.core.porte.ConnettoreSap.SchedulazioneAperta;
 import it.eone.carico.core.regole.CalcoloCopertura.Copertura;
@@ -18,7 +19,18 @@ import java.util.Optional;
  * le completi prima del carico.</p>
  */
 public record RigaCruscotto(SchedulazioneAperta schedulazione, Copertura copertura, BigDecimal stockLibero,
-                            Optional<StimaCarico> stima) {
+                            Optional<StimaCarico> stima, EsitoImballo imballo) {
+
+    /** Senza l'esito dell'imballo (test e dati gia' calcolati). */
+    public RigaCruscotto(SchedulazioneAperta schedulazione, Copertura copertura, BigDecimal stockLibero,
+                         Optional<StimaCarico> stima) {
+        this(schedulazione, copertura, stockLibero, stima, null);
+    }
+
+    /** Imballo risolto (codice e origine), se c'e'. */
+    public Optional<EsitoImballo.Risolto> imballoRisolto() {
+        return imballo instanceof EsitoImballo.Risolto r ? Optional.of(r) : Optional.empty();
+    }
 
     public RigaCruscotto {
         Objects.requireNonNull(schedulazione, "schedulazione");

@@ -150,7 +150,7 @@ class PreparazioneCaricoServiceTest {
     private static ConnettoreSap.SchedulazioneAperta schedulazione(String materiale, String destinatario) {
         return new ConnettoreSap.SchedulazioneAperta(new RiferimentoSchedulazione("625", "10", "1"),
                 "1000076", destinatario, materiale, "test", new BigDecimal("2000"), new BigDecimal("2000"),
-                "KG", LocalDate.now(), "ZOC", "PL01", "SP01", null, null, "06", null, null);
+                "KG", LocalDate.now(), "ZOC", "PL01", "SP01", null, null, "06", null, null, null);
     }
 
     // ---------------------------------------------------------------- test

@@ -69,6 +69,37 @@ public record ConfigurazioneWeb(
     /** Chiave del file: {@code automatica} se la spedizione registra anche l'uscita merci; default: la fa l'ufficio. */
     public static final String USCITA_MERCI = "spedizione.uscitaMerci";
 
+    /** Chiavi del cruscotto: giorni prima e dopo oggi proposti come date "da" e "a" (l'utente le cambia). */
+    public static final String GIORNI_PRIMA = "cruscotto.giorniPrima";
+    public static final String GIORNI_DOPO = "cruscotto.giorniDopo";
+    /** Tipi d'ordine da preparare, separati da virgola (es. OR,ZOR); senza chiave tutti. */
+    public static final String TIPI_ORDINE = "cruscotto.tipiOrdine";
+
+    public Integer giorniPrima() { return intero(GIORNI_PRIMA); }
+    public Integer giorniDopo() { return intero(GIORNI_DOPO); }
+
+    public java.util.Set<String> tipiOrdine() {
+        String v = valore(TIPI_ORDINE);
+        if (v == null) return java.util.Set.of();
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        for (String t : v.split(",")) {
+            if (!t.isBlank()) out.add(t.trim().toUpperCase());
+        }
+        return out;
+    }
+
+    private Integer intero(String chiave) {
+        String v = valore(chiave);
+        if (v == null) return null;
+        try {
+            int n = Integer.parseInt(v.trim());
+            if (n < 0) throw new NumberFormatException();
+            return n;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Configurazione: " + chiave + " deve essere un numero di giorni >= 0, non '" + v + "'");
+        }
+    }
+
     public boolean uscitaMerciAutomatica() {
         return "automatica".equalsIgnoreCase(valore(USCITA_MERCI));
     }

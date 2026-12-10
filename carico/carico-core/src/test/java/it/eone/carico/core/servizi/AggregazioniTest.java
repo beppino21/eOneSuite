@@ -26,7 +26,7 @@ class AggregazioniTest {
                                       String zona, EsitoCopertura esito) {
         SchedulazioneAperta s = new SchedulazioneAperta(new RiferimentoSchedulazione(ordine, "10", "1"), "1000076", dest,
                 "A62915", "", new BigDecimal(qta), new BigDecimal(qta), "KG", LocalDate.parse(data), "ZOC",
-                "PL01", "SP01", itinerario, zona, "06", null, null);
+                "PL01", "SP01", itinerario, zona, "06", null, null, null);
         Copertura c = new Copertura(new Schedulazione(s.riferimento(), s.dataConsegna(), s.quantitaDaCaricare()),
                 esito, Optional.empty(), List.of(), BigDecimal.ZERO);
         return new RigaCruscotto(s, c, BigDecimal.ZERO, Optional.empty());

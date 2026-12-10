@@ -19,6 +19,7 @@ public interface ConnettoreSap {
      * @param zona               zona di trasporto del destinatario (da chiarire con il cliente: puo' essere null)
      * @param ordineCliente      numero d'ordine del cliente (riferimento d'acquisto)
      * @param pesoLordoSapKg     peso lordo dall'anagrafica SAP, per la quantita' da caricare; null se non in kg
+     * @param blocco             perche' SAP non consegnera' (blocco di consegna, credito non approvato); null se libero
      */
     record SchedulazioneAperta(
             RiferimentoSchedulazione riferimento,
@@ -37,7 +38,13 @@ public interface ConnettoreSap {
             String zona,
             String condizioneSpedizione,
             String ordineCliente,
-            BigDecimal pesoLordoSapKg) {
+            BigDecimal pesoLordoSapKg,
+            String blocco) {
+
+        /** Vero se SAP rifiuterebbe la consegna: l'ordine si sblocca in SAP prima di caricarlo. */
+        public boolean bloccata() {
+            return blocco != null && !blocco.isBlank();
+        }
 
         /** Quantita' che il BPM prende per questa schedulazione. */
         public BigDecimal quantitaDaCaricare() {
@@ -69,10 +76,31 @@ public interface ConnettoreSap {
     List<StockPartita> stockSuOrdine(String ordine, String posizione);
 
     /**
+     * Stock E di piu' posizioni d'ordine (chiave: ordine + "/" + posizione). Di base una lettura per posizione;
+     * il connettore S/4 le raggruppa in poche richieste.
+     */
+    default java.util.Map<String, List<StockPartita>> stockSuOrdini(java.util.Collection<RiferimentoSchedulazione> posizioni) {
+        java.util.Map<String, List<StockPartita>> out = new java.util.HashMap<>();
+        for (RiferimentoSchedulazione p : posizioni) {
+            out.computeIfAbsent(p.ordine() + "/" + p.posizione(), k -> stockSuOrdine(p.ordine(), p.posizione()));
+        }
+        return out;
+    }
+
+    /**
      * Stock libero utilizzabile del materiale nello stabilimento (non su ordine cliente).
      * Serve all'ufficio spedizioni: la sovraproduzione svincolata dallo stock E finisce qui.
      */
     BigDecimal stockLibero(String materiale, String stabilimento);
+
+    /** Stock libero di piu' materiali dello stesso stabilimento. Di base uno per volta; il connettore S/4 raggruppa. */
+    default java.util.Map<String, BigDecimal> stockLiberoMateriali(java.util.Collection<String> materiali, String stabilimento) {
+        java.util.Map<String, BigDecimal> out = new java.util.HashMap<>();
+        for (String m : materiali) {
+            out.computeIfAbsent(m, k -> stockLibero(k, stabilimento));
+        }
+        return out;
+    }
 
     /** Porta la data della schedulazione alla data indicata (ex VA02 manuale). */
     void spostaDataSchedulazione(RiferimentoSchedulazione riferimento, LocalDate nuovaData);

@@ -31,6 +31,15 @@ public final class Formati {
         return v.map(Formati::kg).orElse("");
     }
 
+    /**
+     * Imballo con la sua origine: "ZIMB01 (S)" specifico per il cliente, "(G)" generale per il materiale;
+     * vuoto se manca.
+     */
+    public static String imballo(it.eone.carico.core.modello.EsitoImballo esito) {
+        if (!(esito instanceof it.eone.carico.core.modello.EsitoImballo.Risolto r)) return "";
+        return r.imballo().codice() + (r.origine() == it.eone.carico.core.modello.EsitoImballo.Origine.SPECIFICO ? " (S)" : " (G)");
+    }
+
     public static String data(LocalDate d) {
         return d == null ? "" : GIORNO.format(d);
     }

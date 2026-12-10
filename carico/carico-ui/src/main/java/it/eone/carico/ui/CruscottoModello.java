@@ -1,5 +1,6 @@
 package it.eone.carico.ui;
 
+import it.eone.carico.core.servizi.CruscottoService;
 import it.eone.carico.core.modello.RiferimentoSchedulazione;
 import it.eone.carico.core.modello.Viaggio;
 import it.eone.carico.core.porte.ConnettoreSap.FiltroSchedulazioni;
@@ -68,6 +69,8 @@ public class CruscottoModello implements Serializable {
     private String puntoSpedizione;
     private LocalDate dataDa;
     private LocalDate dataA;
+    private int arretrate;
+    private LocalDate piuVecchia;
     private String committente;
     private String destinatario;
     private String zona;
@@ -84,9 +87,26 @@ public class CruscottoModello implements Serializable {
 
     // ------------------------------------------------------------------ dati
 
+    /**
+     * Date proposte all'apertura: da oggi meno {@code giorniPrima} a oggi piu' {@code giorniDopo}.
+     * Null = nessun limite da quel lato. L'utente le cambia nei campi del filtro.
+     */
+    public void applicaFinestra(Integer giorniPrima, Integer giorniDopo, LocalDate oggi) {
+        dataDa = giorniPrima == null ? null : oggi.minusDays(giorniPrima);
+        dataA = giorniDopo == null ? null : oggi.plusDays(giorniDopo);
+    }
+
     /** Rilegge da SAP con i filtri correnti; la selezione resta solo sulle righe ancora presenti. */
     public void carica() {
-        righe = List.copyOf(fonte().righe(filtro()));
+        carica(it.eone.carico.core.servizi.Avanzamento.NESSUNO);
+    }
+
+    /** Come {@link #carica()}, con l'avanzamento per la barra della pagina. */
+    public void carica(it.eone.carico.core.servizi.Avanzamento avanzamento) {
+        CruscottoService.Estrazione e = fonte().estrai(filtro(), avanzamento);
+        arretrate = e.arretrate();
+        piuVecchia = e.piuVecchia();
+        righe = List.copyOf(e.righe());
         Set<RiferimentoSchedulazione> presenti = new LinkedHashSet<>();
         righe.forEach(r -> presenti.add(r.schedulazione().riferimento()));
         selezione.retainAll(presenti);
@@ -205,6 +225,14 @@ public class CruscottoModello implements Serializable {
     public void setStabilimento(String v) { stabilimento = v; }
     public String getPuntoSpedizione() { return puntoSpedizione; }
     public void setPuntoSpedizione(String v) { puntoSpedizione = v; }
+    /** "12 schedulazioni in ritardo prima del 10/11/2026 (la piu' vecchia del 03/09/2026)", o vuoto. */
+    public String avvisoArretrate() {
+        if (arretrate == 0) return "";
+        return arretrate + (arretrate == 1 ? " schedulazione in ritardo" : " schedulazioni in ritardo")
+                + " prima del " + Formati.data(dataDa) + " (la piu' vecchia del " + Formati.data(piuVecchia)
+                + "): allargare la data \"da\" per vederle";
+    }
+
     public LocalDate getDataDa() { return dataDa; }
     public void setDataDa(LocalDate v) { dataDa = v; }
     public LocalDate getDataA() { return dataA; }

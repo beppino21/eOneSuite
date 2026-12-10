@@ -91,7 +91,7 @@ class ViaggiModelliTest {
         prep.aggiungiSchedulazione(v, v.bpm().get(0), new ConnettoreSap.SchedulazioneAperta(
                 new RiferimentoSchedulazione(ordine, "10", "1"), "1000076", "1000076", "A62915", "1120 FT 662",
                 new BigDecimal(kg), new BigDecimal(kg), "KG", LocalDate.of(2026, 12, 10), "OR", "PL01", "SP01",
-                null, "ZI004", "06", null, null));
+                null, "ZI004", "06", null, null, null));
         repo.salva(v);
         return v;
     }

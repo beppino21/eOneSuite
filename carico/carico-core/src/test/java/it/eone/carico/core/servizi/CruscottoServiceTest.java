@@ -39,7 +39,7 @@ class CruscottoServiceTest {
     private static SchedulazioneAperta sched(String ordine, String sched, String dest, String data, String qta) {
         return new SchedulazioneAperta(new RiferimentoSchedulazione(ordine, "10", sched), "1000076", dest, "A62915",
                 "1120 FT 662", new BigDecimal(qta), new BigDecimal(qta), "KG", LocalDate.parse(data), "ZOC",
-                "PL01", "SP01", "ZE3", "Z1", "06", "PO-" + ordine, null);
+                "PL01", "SP01", "ZE3", "Z1", "06", "PO-" + ordine, null, null);
     }
 
     private void stockE(String ordine, String partita, String qta) {
@@ -72,7 +72,7 @@ class CruscottoServiceTest {
     void senzaImballoDefinitoLaStimaEVuotaMaLaRigaCompare() {
         SchedulazioneAperta s = new SchedulazioneAperta(new RiferimentoSchedulazione("800", "10", "1"), "1000076", "1000076",
                 "A99999", "", new BigDecimal("100"), new BigDecimal("100"), "KG", LocalDate.parse("2026-12-10"), "ZOC",
-                "PL01", "SP01", null, null, "06", null, null);
+                "PL01", "SP01", null, null, "06", null, null, null);
         sap.aperte.add(s);
 
         List<RigaCruscotto> righe = cruscotto.righe(TUTTO);
@@ -163,5 +163,63 @@ class CruscottoServiceTest {
         assertThrows(TransizioneNonAmmessa.class,
                 () -> rigido.componiViaggio(SOC, LocalDate.parse("2026-12-10"), rigido.righe(TUTTO)));
         assertTrue(repo.dati.isEmpty());
+    }
+
+    // ------------------------------------------------------------------ estrazione (10/12)
+
+    private static ConnettoreSap.FiltroSchedulazioni daIl(String data) {
+        return new ConnettoreSap.FiltroSchedulazioni("LAMP", null, null, LocalDate.parse(data), null, null, null, null, null);
+    }
+
+    @Test
+    void leSchedulazioniInRitardoFuoriFinestraSiContanoESiSegnalano() {
+        sap.aperte.add(sched("640", "1", "1000076", "2026-11-01", "100"));
+        sap.aperte.add(sched("641", "1", "1000076", "2026-11-20", "100"));
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "100"));
+
+        CruscottoService.Estrazione e = cruscotto.estrai(daIl("2026-12-01"));
+
+        assertEquals(1, e.righe().size());
+        assertEquals(2, e.arretrate());
+        assertEquals(LocalDate.parse("2026-11-01"), e.piuVecchia());
+    }
+
+    @Test
+    void lEstrazioneRaccontaLAvanzamentoFinoAlCento() {
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "100"));
+        sap.aperte.add(sched("646", "1", "1000076", "2026-12-11", "100"));
+        List<Integer> percentuali = new java.util.ArrayList<>();
+
+        cruscotto.estrai(daIl("2026-12-01"), (testo, percento) -> percentuali.add(percento));
+
+        assertTrue(percentuali.size() >= 4, percentuali.toString());
+        assertEquals(100, percentuali.get(percentuali.size() - 1).intValue());
+        for (int i = 1; i < percentuali.size(); i++) {
+            assertTrue(percentuali.get(i) >= percentuali.get(i - 1), "mai all'indietro: " + percentuali);
+        }
+    }
+
+    @Test
+    void lImballoArrivaNelCruscottoConLaSuaOrigine() {
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
+
+        RigaCruscotto r = cruscotto.righe(daIl("2026-12-01")).get(0);
+
+        assertEquals("SACCO25", r.imballoRisolto().orElseThrow().imballo().codice());
+        assertEquals(it.eone.carico.core.modello.EsitoImballo.Origine.GENERALE, r.imballoRisolto().get().origine());
+    }
+
+    @Test
+    void unOrdineBloccatoInSapNonEntraInUnViaggio() {
+        SchedulazioneAperta b = sched("645", "1", "1000076", "2026-12-10", "1000");
+        sap.aperte.add(new SchedulazioneAperta(b.riferimento(), b.committente(), b.destinatario(), b.materiale(),
+                b.descrizione(), b.quantitaOrdinata(), b.quantitaConfermata(), b.unitaMisura(), b.dataConsegna(),
+                b.tipoOrdine(), b.stabilimento(), b.puntoSpedizione(), b.itinerario(), b.zona(),
+                b.condizioneSpedizione(), b.ordineCliente(), b.pesoLordoSapKg(), "credito non approvato"));
+        List<RigaCruscotto> righe = cruscotto.righe(daIl("2026-12-01"));
+
+        TransizioneNonAmmessa ex = assertThrows(TransizioneNonAmmessa.class,
+                () -> cruscotto.componiViaggio("LAMP", LocalDate.parse("2026-12-10"), righe));
+        assertTrue(ex.getMessage().contains("credito non approvato"), ex.getMessage());
     }
 }

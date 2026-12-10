@@ -71,7 +71,7 @@ class CaricoManualeTest {
     private static SchedulazioneAperta sched(String ordine, String sched, String kg) {
         return new SchedulazioneAperta(new RiferimentoSchedulazione(ordine, "10", sched), "1000076", "1000076",
                 "A62915", "1120 FT 662", new BigDecimal(kg), new BigDecimal(kg), "KG", LocalDate.of(2026, 12, 10),
-                "OR", "PL01", "SP01", null, "ZI004", "06", null, null);
+                "OR", "PL01", "SP01", null, "ZI004", "06", null, null, null);
     }
 
     /** Viaggio disponibile per il carico: una riga da 200 kg coperta dalla partita P300. */

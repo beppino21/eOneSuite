@@ -44,6 +44,26 @@ class S4SystemTest {
         assertEquals(1, s4.getCollection("/sap/opu/odata4/sap/api_freightunit/srvd_a2x/sap/freightunit/0001/FreightUnit").size());
     }
 
+    /** Paginazione lato server: si seguono __next (V2, assoluto) e @odata.nextLink (V4, relativo). */
+    @Test
+    void collezioneSegueLePagineSuccessive() {
+        String so = "/sap/opu/odata/sap/API_SALES_ORDER_SRV/";
+        String fu = "/sap/opu/odata4/sap/api_freightunit/srvd_a2x/sap/freightunit/0001/";
+        RecordedTransport t = new RecordedTransport()
+                .on("GET", "skiptoken=2", 200, "{\"d\":{\"results\":[{\"SalesOrder\":\"627\"}]}}")
+                .on("GET", "A_SalesOrder?$format=json", 200, "{\"d\":{\"results\":[{\"SalesOrder\":\"625\"},{\"SalesOrder\":\"626\"}],"
+                        + "\"__next\":\"https://x" + so + "A_SalesOrder?$skiptoken=2\"}}")
+                .on("GET", "skiptoken=B", 200, "{\"value\":[{\"TransportationOrder\":\"2\"}]}")
+                .on("GET", "FreightUnit?$top", 200, "{\"value\":[{\"TransportationOrder\":\"1\"}],"
+                        + "\"@odata.nextLink\":\"FreightUnit?$top=1&$skiptoken=B\"}");
+        S4System s4 = new S4System("TEST", "https://x", t);
+
+        assertEquals(3, s4.getCollection(so + "A_SalesOrder?$format=json").size());
+        assertEquals("https://x" + so + "A_SalesOrder?$skiptoken=2&$format=json", t.received().get(1).url());
+        assertEquals(2, s4.getCollection(fu + "FreightUnit?$top=1").size());
+        assertEquals("https://x" + fu + "FreightUnit?$top=1&$skiptoken=B&$format=json", t.received().get(3).url());
+    }
+
     @Test
     void decimaleV2InStringa() {
         assertEquals(new BigDecimal("1200.000"), S4System.decimal("1200.000"));

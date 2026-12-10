@@ -73,7 +73,7 @@ public abstract class AvvioWebCarico implements ServletContextListener {
             CaricoUi.installa(new CaricoUi.Installazione(FonteCruscotto.di(s.cruscotto()), s.viaggi(),
                     config.societa(), config.stabilimento(), SessioneCarico::verifica,
                     s.operazioni(), config::caricoManualeAmmesso, SessioneCarico::loginCollegato,
-                    config.valore(ConfigurazioneWeb.LINK_CONSEGNA)));
+                    config.valore(ConfigurazioneWeb.LINK_CONSEGNA), config.giorniPrima(), config.giorniDopo()));
             if (s.operazioni() != null) {
                 ctx.log("Carico manuale (FCS non disponibile): " + (config.valore(ConfigurazioneWeb.CARICO_MANUALE) == null
                         ? "disattivato" : "ammesso per " + config.valore(ConfigurazioneWeb.CARICO_MANUALE)));

@@ -35,11 +35,19 @@ accesso.sviluppo=sviluppo
 # collegati. Senza questa chiave il pulsante non compare. In sviluppo il login e' quello di accesso.sviluppo.
 carico.manuale.utenti=sviluppo
 
+# --- Cruscotto ---
+# Date proposte all'apertura: da oggi meno giorniPrima a oggi piu' giorniDopo (l'utente le cambia nel filtro).
+# Senza chiavi: 30 e 14. Le schedulazioni in ritardo oltre la finestra non spariscono: il cruscotto le conta.
+cruscotto.giorniPrima=30
+cruscotto.giorniDopo=14
+# Tipi d'ordine da preparare, separati da virgola; senza chiave tutti (anche resi, omaggi, ...).
+# cruscotto.tipiOrdine=OR
+
 # --- Spedizione ---
 # Uscita merci: di default la registra il backoffice in SAP (transazioni standard) quando consegna i documenti
 # al trasportatore; l'app la legge da SAP. "automatica" solo per chi non ha un backoffice.
 # spedizione.uscitaMerci=automatica
 #
 # Apertura della consegna nel Launchpad SAP dalla schermata del Viaggio: URL con {consegna} al posto del numero.
-# Da ricavare sul tenant aprendo una consegna dall'app di modifica (copiare l'indirizzo e sostituire il numero).
-# sap.link.consegna=https://<tenant>.s4hana.cloud.sap/ui#<oggetto>-<azione>?OutboundDelivery={consegna}
+# Si apre in una nuova scheda del browser (VL02N nel Launchpad).
+# sap.link.consegna=https://<tenant>.s4hana.cloud.sap/ui#OutboundDelivery-changeInWebGUI?sap-ui-tech-hint=GUI&OutboundDelivery={consegna}

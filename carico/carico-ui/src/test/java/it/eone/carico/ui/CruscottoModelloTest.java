@@ -57,7 +57,7 @@ class CruscottoModelloTest {
                                       EsitoCopertura esito, Integer pallet, String lordo) {
         SchedulazioneAperta s = new SchedulazioneAperta(new RiferimentoSchedulazione(ordine, "10", "1"), "1000076", dest,
                 "A62915", "1120 FT 662", new BigDecimal(kg), new BigDecimal(kg), "KG", LocalDate.parse(data), "OR",
-                "PL01", "SP01", null, zona, "06", "PO-" + ordine, null);
+                "PL01", "SP01", null, zona, "06", "PO-" + ordine, null, null);
         Copertura c = new Copertura(new Schedulazione(s.riferimento(), s.dataConsegna(), s.quantitaDaCaricare()), esito,
                 esito == EsitoCopertura.COPERTA ? Optional.of(new PartitaBpm("P-" + ordine, new BigDecimal(kg), true)) : Optional.empty(),
                 List.of(), BigDecimal.ZERO);

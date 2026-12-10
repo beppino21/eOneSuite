@@ -69,4 +69,22 @@ class ConfigurazioneWebTest {
         p.setProperty(ConfigurazioneWeb.CARICO_MANUALE, "*");
         assertTrue(ConfigurazioneWeb.da(p).caricoManualeAmmesso("luca"));
     }
+
+    @Test
+    void finestraETipiDOrdineDelCruscotto() {
+        Properties p = base();
+        var vuota = ConfigurazioneWeb.da(p);
+        assertEquals(null, vuota.giorniPrima());
+        assertTrue(vuota.tipiOrdine().isEmpty());
+        p.setProperty(ConfigurazioneWeb.GIORNI_PRIMA, "60");
+        p.setProperty(ConfigurazioneWeb.GIORNI_DOPO, "10");
+        p.setProperty(ConfigurazioneWeb.TIPI_ORDINE, " or , ZOR ,");
+        var c = ConfigurazioneWeb.da(p);
+        assertEquals(Integer.valueOf(60), c.giorniPrima());
+        assertEquals(Integer.valueOf(10), c.giorniDopo());
+        assertEquals(java.util.Set.of("OR", "ZOR"), c.tipiOrdine());
+        p.setProperty(ConfigurazioneWeb.GIORNI_PRIMA, "-1");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> ConfigurazioneWeb.da(p).giorniPrima());
+    }
 }

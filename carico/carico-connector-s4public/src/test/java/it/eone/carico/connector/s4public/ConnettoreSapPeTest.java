@@ -40,6 +40,61 @@ class ConnettoreSapPeTest {
     }
 
     @Test
+    void stockEDiPiuPosizioniInUnaSolaRichiesta() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_MatlStkInAcctMod", 200, """
+                {"d":{"results":[
+                  {"SDDocument":"625","SDDocumentItem":"10","Material":"A1","Batch":"P1","MatlWrhsStkQtyInMatlBaseUnit":"2000.000","MaterialBaseUnit":"KG","InventoryStockType":"01"},
+                  {"SDDocument":"626","SDDocumentItem":"000020","Material":"A2","Batch":"P2","MatlWrhsStkQtyInMatlBaseUnit":"300.000","MaterialBaseUnit":"KG","InventoryStockType":"01"},
+                  {"SDDocument":"626","SDDocumentItem":"20","Material":"A2","Batch":"P3","MatlWrhsStkQtyInMatlBaseUnit":"50.000","MaterialBaseUnit":"KG","InventoryStockType":"07"}
+                ]}}""");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "1000");
+        var r = new java.util.ArrayList<it.eone.carico.core.modello.RiferimentoSchedulazione>();
+        r.add(new it.eone.carico.core.modello.RiferimentoSchedulazione("625", "10", "1"));
+        r.add(new it.eone.carico.core.modello.RiferimentoSchedulazione("626", "20", "1"));
+        r.add(new it.eone.carico.core.modello.RiferimentoSchedulazione("627", "10", "1"));
+
+        var stock = c.stockSuOrdini(r);
+
+        assertEquals(1, t.received().size(), "una richiesta per tre posizioni");
+        assertEquals("P1", stock.get("625/10").get(0).partita());
+        assertEquals(1, stock.get("626/20").size(), "solo lo stock utilizzabile, abbinato anche con gli zeri");
+        assertTrue(stock.get("627/10").isEmpty());
+        String url = t.received().get(0).url();
+        assertTrue(url.contains("SDDocument%20eq%20%27627%27"), url);
+    }
+
+    @Test
+    void stockEInBlocchiQuandoLePosizioniSonoTante() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_MatlStkInAcctMod", 200, "{\"d\":{\"results\":[]}}");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "1000");
+        var r = new java.util.ArrayList<it.eone.carico.core.modello.RiferimentoSchedulazione>();
+        for (int i = 1; i <= ConnettoreSapPe.BLOCCO * 2 + 1; i++) {
+            r.add(new it.eone.carico.core.modello.RiferimentoSchedulazione(String.valueOf(700 + i), "10", "1"));
+        }
+        assertEquals(r.size(), c.stockSuOrdini(r).size());
+        assertEquals(3, t.received().size());
+    }
+
+    @Test
+    void stockLiberoDiPiuMaterialiInUnaSolaRichiesta() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_MatlStkInAcctMod", 200, """
+                {"d":{"results":[
+                  {"Material":"A1","MatlWrhsStkQtyInMatlBaseUnit":"100.000"},
+                  {"Material":"A1","MatlWrhsStkQtyInMatlBaseUnit":"20.000"},
+                  {"Material":"A2","MatlWrhsStkQtyInMatlBaseUnit":"5.000"}
+                ]}}""");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "1000");
+
+        var libero = c.stockLiberoMateriali(List.of("A1", "A2", "A3"), "PL01");
+
+        assertEquals(1, t.received().size());
+        assertEquals(new BigDecimal("120.000"), libero.get("A1"));
+        assertEquals(new BigDecimal("5.000"), libero.get("A2"));
+        assertEquals(BigDecimal.ZERO, libero.get("A3"));
+        assertTrue(t.received().get(0).url().contains("Plant%20eq%20%27PL01%27"));
+    }
+
+    @Test
     void uscitaMerciRespintaDiventaErrore() {
         RecordedTransport t = new RecordedTransport().csrf("t")
                 .on("GET", "A_OutbDeliveryHeader('80000001')", 200, "{\"d\":{\"DeliveryDocument\":\"80000001\"}}")
@@ -161,5 +216,23 @@ class ConnettoreSapPeTest {
         assertTrue(s.stream().allMatch(x -> "ZI004".equals(x.zona())));
         assertEquals(1L, t.received().stream().filter(r -> r.url().contains("A_BusinessPartnerAddress")).count(),
                 "la zona si legge una volta per destinatario");
+    }
+
+    @Test
+    void tipiDOrdineNelFiltroEBlocchiSegnalati() {
+        String bloccato = ORDINE_APERTO.replace("\"PurchaseOrderByCustomer\":\"PO-4711\",",
+                "\"PurchaseOrderByCustomer\":\"PO-4711\",\"DeliveryBlockReason\":\"01\",\"TotalCreditCheckStatus\":\"B\",");
+        RecordedTransport t = new RecordedTransport()
+                .on("GET", "A_SalesOrder?", 200, bloccato)
+                .on("GET", "A_BusinessPartnerAddress", 200, ZONA_1000099);
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01", java.util.Set.of("ZOR", "OR"));
+
+        List<SchedulazioneAperta> s = c.schedulazioniAperte(TUTTO);
+
+        String url = java.net.URLDecoder.decode(t.received().get(0).url(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(url.contains("(SalesOrderType eq 'OR' or SalesOrderType eq 'ZOR')"), url);
+        assertTrue(!url.contains("$top"), "nessun tetto: si seguono le pagine di SAP");
+        assertTrue(s.get(0).bloccata());
+        assertEquals("blocco consegna 01, credito non approvato", s.get(0).blocco());
     }
 }

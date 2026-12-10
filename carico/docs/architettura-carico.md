@@ -300,6 +300,20 @@ esistenti, poi `carico_grants_app.sql`.
 Da provare sul tenant: la sequenza completa da applicazione con più partite e con due ordini nello stesso BPM;
 la consegna non ancora provata con posizioni senza partita.
 
+## Estrazione del cruscotto (10/12)
+
+- **Cosa si legge:** schedulazioni con quantità aperta di ordini non completamente consegnati, posizioni senza
+  rifiuto dello stabilimento configurato; tipi d'ordine da `cruscotto.tipiOrdine` (filtro nella richiesta a SAP).
+- **Pagine:** la lettura OData segue le pagine successive del servizio (`__next` in V2, `@odata.nextLink` in V4,
+  in `S4System.getCollection`): niente più tetto di 500 ordini; oltre 200 pagine si ferma con un errore.
+- **Finestra:** `cruscotto.giorniPrima` / `giorniDopo` (default 30 / 14) propongono le date "da" e "a". Le
+  schedulazioni in ritardo prima della data "da" non spariscono in silenzio: il cruscotto le conta e lo dice.
+- **Blocchi:** blocco di consegna di testata o di schedulazione e credito non approvato (`TotalCreditCheckStatus`
+  B o C) si mostrano nella colonna "Blocco SAP"; un ordine bloccato non entra in un Viaggio (la consegna verrebbe
+  rifiutata a camion chiuso).
+- **Imballo:** codice e origine, S = specifico per cliente e materiale, G = generale per il materiale, nel
+  cruscotto e nelle righe del Viaggio.
+
 ## Consegna, TM e verifiche aperte
 
 Il Freight Order non può fare da BPM e non può ricevere il peso giusto (verificato il 4 dicembre 2026):
@@ -457,6 +471,7 @@ anche per il mockup eTile). Il cruscotto compone i Viaggi dalle schedulazioni ap
 
 | Data | Decisione | Motivo |
 |---|---|---|
+| 10 dic 2026 | **Estrazione del cruscotto**: tipi d'ordine e finestra di date da configurazione, paginazione OData, ordini bloccati segnalati e non componibili, imballo S/G. Il trasferimento a stock E (412) resta manuale in SAP | Il cruscotto deve mostrare il lavoro dei prossimi giorni senza perdere i ritardi; un taglio silenzioso delle righe è il peggiore degli errori. Il 412 introduce questioni organizzative e autorizzative: in R/3 si faceva a mano da MIGO |
 | 9 dic 2026 | **Uscita merci al backoffice**: la spedizione crea solo le consegne; l'uscita merci si registra in SAP con le transazioni standard e l'app la legge (lista di lavoro, link alla consegna configurabile). Automatica solo come opzione | L'uscita merci è un movimento contabile e fiscale: la decide chi controlla i documenti, non il piazzale. In R/3 lo stato 7 era manuale. Registrarla subito dopo la creazione è anche il passo più fragile (80000313) |
 | 9 dic 2026 | **Continuità operativa**: carico manuale dall'ufficio (conduzione FCS/MANUALE, una per volta; pesi dichiarati proposti dalla stima e registrati con l'utente; abilitazione da configurazione), spedizione ripetibile con consegna annotata sul BPM, API `spedizione` per FCS, magazzino della consegna = magazzino dello stock E della partita. Schema 0.2 | FCS può fermarsi e il camion deve partire; due conduttori insieme sullo stesso Viaggio non si sa chi ha caricato cosa. Il materiale si appronta in un'unica area: la partita sta dove sta il suo stock |
 | 9 dic 2026 | **Overlay**: pagine e classi delle pagine tornano nella webapp standard `carico-web`; `lamplast-carico` si costruisce sopra il suo war (overlay Maven) e contiene solo adattatori, avvio, `web.xml` e pagine sostituite (prova: `Menu.xml`). `carico-ui` resta jar con i modelli degli schermi e l'avvio comune. Tolto il percorso `../carico-ui` dal `.ccproject` | Con le pagine nel jar il painter funzionava solo con un trucco e la sostituzione di una pagina dipendeva dall'ordine del classloader; con l'overlay la regola e' di Maven (i file del progetto vincono) e il war del cliente contiene gia' tutto |
@@ -501,3 +516,17 @@ Si trovano in `lamplast-carico/docs/riferimenti`.
 | Manuale_cruscotti_BPM_V3.docx | Manuale dei cruscotti BPM realizzati in R/3 |
 | ZFCS_BPMK.pdf, ZFCS_BPMP.pdf, ZFCS_BPMN.pdf | Tracciati delle tabelle BPM di R/3 |
 | [Lamplast – Spedizioni con BPM, Viaggi e TM](https://claude.ai/artifact/8Y9Xd4LT13TXQRd1FBFZLN) | Proposta del 20 novembre (in parte superata da questo documento) |
+
+### Avanzamento e tempi del cruscotto (10/12)
+
+L'apertura del cruscotto durava circa 30 secondi con la sola "ruota" del client. Ora:
+
+- `CruscottoService.estrai(filtro, Avanzamento)` racconta le fasi (ordini, stock E, stock libero, imballi e coperture) con una percentuale; la pagina le passa a `BlockerInfo.sendProgressToClient`, che le mostra nel blocker del client tramite WebSocket. In `system.xml` il `blockerinfo` e' attivo di default: nessuna configurazione. Se il canale non e' disponibile la chiamata non fa nulla.
+- Le letture ripetute per riga sono raggruppate: lo stock E di 15 posizioni e lo stock libero di 15 materiali per richiesta (`ConnettoreSap.stockSuOrdini`, `stockLiberoMateriali`, con implementazione di base una per volta per gli altri connettori); l'imballo si risolve una volta per destinatario e materiale.
+- Il log (livello INFO, `CruscottoService`) riporta i millisecondi per fase: e' il dato su cui decidere se servono altri interventi (per esempio sugli imballi ZIMBAL, che restano una lettura per coppia destinatario/materiale).
+
+Primo dato dal tenant (10/12, 36 righe): 13 s in tutto, di cui 11,5 s nella fase "ordini" (gli altri passaggi sono sotto il secondo). La fase "ordini" comprende la lettura di `A_SalesOrder` con expand e la zona di trasporto di ogni destinatario: ora le zone si leggono 15 destinatari per richiesta e il connettore registra nel log i due tempi separati, per capire quale delle due pesa.
+
+### Peso netto in consegna (10/12)
+
+Alla divisione per partita (`CreateBatchSplitItem`) SAP ritaglia i pesi della sottoposizione da quelli della posizione principale in proporzione alla quantita' (consegna di prova 80000305: principale 1000 kg, partita da 100 -> 100 netto / 110 lordo alla sottoposizione, 900/990 restano alla principale). Scrivevamo solo il lordo: il netto restava quello proporzionato e il netto di testata non tornava. Ora sulle sottoposizioni (e sulle posizioni senza partita) si scrive anche `ItemNetWeight` = quantita' caricata, quando l'unita' e' KG e il netto non supera il lordo; per le altre unita' resta il netto di SAP.

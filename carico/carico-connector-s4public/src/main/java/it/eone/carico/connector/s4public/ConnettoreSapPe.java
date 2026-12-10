@@ -43,10 +43,20 @@ public class ConnettoreSapPe implements ConnettoreSap {
 
     private final S4System s4;
     private final String stabilimento;
+    private final java.util.Set<String> tipiOrdine;
 
     public ConnettoreSapPe(S4System s4, String stabilimento) {
+        this(s4, stabilimento, java.util.Set.of());
+    }
+
+    /**
+     * @param tipiOrdine tipi d'ordine da preparare (es. OR, ZOR); vuoto = tutti. Il filtro va nella richiesta a
+     *                   SAP: resi, omaggi e documenti che non si caricano non arrivano nemmeno
+     */
+    public ConnettoreSapPe(S4System s4, String stabilimento, java.util.Set<String> tipiOrdine) {
         this.s4 = Objects.requireNonNull(s4);
         this.stabilimento = stabilimento;
+        this.tipiOrdine = tipiOrdine == null ? java.util.Set.of() : java.util.Set.copyOf(tipiOrdine);
     }
 
     /**
@@ -70,16 +80,36 @@ public class ConnettoreSapPe implements ConnettoreSap {
         if (f.committente() != null) {
             filtro.append(" and SoldToParty eq ").append(lit(f.committente()));
         }
+        if (!tipiOrdine.isEmpty()) {
+            filtro.append(" and (").append(String.join(" or ", tipiOrdine.stream().sorted()
+                    .map(t -> "SalesOrderType eq " + lit(t)).toList())).append(")");
+        }
         String stab = f.stabilimento() != null ? f.stabilimento() : stabilimento;
-        Map<String, String> zone = new HashMap<>();
+        long t0 = System.nanoTime();
+        List<Map<String, Object>> ordini = s4.getCollection(SO + "A_SalesOrder?$format=json&$filter=" + enc(filtro.toString())
+                + "&$expand=to_Partner,to_Item,to_Item/to_ScheduleLine");
+        long tOrdini = System.nanoTime();
+        // Zone di tutti i destinatari in poche richieste, invece di una per destinatario.
+        java.util.Set<String> destinatari = new java.util.LinkedHashSet<>();
+        for (Map<String, Object> o : ordini) {
+            String d = destinatario(o);
+            if (!d.isEmpty() && (f.destinatario() == null || f.destinatario().equals(d))) {
+                destinatari.add(d);
+            }
+        }
+        Map<String, String> zone = zoneDiTrasporto(destinatari);
+        long tZone = System.nanoTime();
+        System.getLogger(ConnettoreSapPe.class.getName()).log(System.Logger.Level.INFO,
+                "Ordini aperti: " + ordini.size() + " ordini in " + (tOrdini - t0) / 1_000_000 + " ms, zone di "
+                        + destinatari.size() + " destinatari in " + (tZone - tOrdini) / 1_000_000 + " ms");
         List<SchedulazioneAperta> out = new ArrayList<>();
-        for (Map<String, Object> o : s4.getCollection(SO + "A_SalesOrder?$format=json&$top=500&$filter=" + enc(filtro.toString())
-                + "&$expand=to_Partner,to_Item,to_Item/to_ScheduleLine")) {
+        for (Map<String, Object> o : ordini) {
             String destinatario = destinatario(o);
             if (f.destinatario() != null && !f.destinatario().equals(destinatario)) {
                 continue;
             }
-            String zona = destinatario.isEmpty() ? null : zone.computeIfAbsent(destinatario, this::zonaDiTrasporto);
+            String zona = destinatario.isEmpty() ? null : zone.get(destinatario);
+            String bloccoTestata = bloccoTestata(o);
             if (f.zona() != null && !f.zona().equals(zona)) {
                 continue;
             }
@@ -89,7 +119,8 @@ public class ConnettoreSapPe implements ConnettoreSap {
                         || (f.puntoSpedizione() != null && !f.puntoSpedizione().equals(text(i, "ShippingPoint")))) {
                     continue;
                 }
-                for (Aperta a : aperte(risultati(i.get("to_ScheduleLine")))) {
+                List<Map<String, Object>> linee = risultati(i.get("to_ScheduleLine"));
+                for (Aperta a : aperte(linee)) {
                     LocalDate data = a.data();
                     if ((f.dataDa() != null && (data == null || data.isBefore(f.dataDa())))
                             || (f.dataA() != null && (data == null || data.isAfter(f.dataA())))) {
@@ -101,11 +132,39 @@ public class ConnettoreSapPe implements ConnettoreSap {
                             a.richiesta(), a.aperta(), text(i, "OrderQuantityUnit"), data, text(o, "SalesOrderType"),
                             text(i, "ProductionPlant"), text(i, "ShippingPoint"), null, zona,
                             text(o, "ShippingCondition"), text(o, "PurchaseOrderByCustomer"),
-                            pesoLordoPerQuantita(i, a.aperta())));
+                            pesoLordoPerQuantita(i, a.aperta()), blocco(bloccoTestata, linee, a.numero())));
                 }
             }
         }
         return out;
+    }
+
+    /**
+     * Perche' SAP non consegnerebbe l'ordine: blocco di consegna in testata, credito non approvato
+     * ({@code TotalCreditCheckStatus} B = respinto, C = approvato in parte). Null se libero.
+     */
+    static String bloccoTestata(Map<String, Object> ordine) {
+        List<String> motivi = new ArrayList<>();
+        String consegna = text(ordine, "DeliveryBlockReason");
+        if (!consegna.isEmpty()) {
+            motivi.add("blocco consegna " + consegna);
+        }
+        String credito = text(ordine, "TotalCreditCheckStatus");
+        if ("B".equals(credito) || "C".equals(credito)) {
+            motivi.add("credito non approvato");
+        }
+        return motivi.isEmpty() ? null : String.join(", ", motivi);
+    }
+
+    /** Blocco della testata piu' quello della singola schedulazione ({@code DelivBlockReasonForSchedLine}). */
+    static String blocco(String testata, List<Map<String, Object>> linee, String numero) {
+        String linea = linee.stream().filter(l -> numero.equals(text(l, "ScheduleLine")))
+                .map(l -> text(l, "DelivBlockReasonForSchedLine")).filter(v -> !v.isEmpty()).findFirst().orElse(null);
+        if (linea == null) {
+            return testata;
+        }
+        String b = "blocco consegna schedulazione " + linea;
+        return testata == null ? b : testata + ", " + b;
     }
 
     /** Schedulazione richiesta con la sua parte ancora aperta. */
@@ -160,15 +219,24 @@ public class ConnettoreSapPe implements ConnettoreSap {
     }
 
     /** Zona di trasporto del business partner (indirizzo standard); null se non c'e'. */
-    private String zonaDiTrasporto(String businessPartner) {
-        for (Map<String, Object> a : s4.getCollection(BP + "A_BusinessPartnerAddress?$format=json&$filter="
-                + enc("BusinessPartner eq " + lit(businessPartner)))) {
-            String z = text(a, "TransportZone");
-            if (!z.isEmpty()) {
-                return z;
+    /** Zona di trasporto di piu' business partner: una richiesta ogni {@value #BLOCCO}. Prima zona non vuota. */
+    private Map<String, String> zoneDiTrasporto(java.util.Collection<String> businessPartner) {
+        List<String> lista = new ArrayList<>(businessPartner);
+        Map<String, String> perNormale = new HashMap<>();
+        lista.forEach(bp -> perNormale.put(senzaZeri(bp), bp));
+        Map<String, String> out = new HashMap<>();
+        for (int i = 0; i < lista.size(); i += BLOCCO) {
+            List<String> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
+            String filtro = String.join(" or ", blocco.stream().map(bp -> "BusinessPartner eq " + lit(bp)).toList());
+            for (Map<String, Object> a : s4.getCollection(BP + "A_BusinessPartnerAddress?$format=json&$filter=" + enc(filtro))) {
+                String bp = perNormale.get(senzaZeri(text(a, "BusinessPartner")));
+                String z = text(a, "TransportZone");
+                if (bp != null && !z.isEmpty()) {
+                    out.putIfAbsent(bp, z);
+                }
             }
         }
-        return null;
+        return out;
     }
 
     /** Destinatario merce dai partner di testata: funzione SH (interna WE). */
@@ -235,6 +303,70 @@ public class ConnettoreSapPe implements ConnettoreSap {
             String tipoStock = text(n, "InventoryStockType");
             if (qta != null && qta.signum() > 0 && (tipoStock.isEmpty() || "01".equals(tipoStock))) {
                 out.add(new StockPartita(rif, text(n, "Material"), text(n, "Batch"), qta, text(n, "MaterialBaseUnit")));
+            }
+        }
+        return out;
+    }
+
+    /** Posizioni o materiali per richiesta raggruppata: abbastanza per poche chiamate, l'URL resta corto. */
+    static final int BLOCCO = 15;
+
+    /** Stock E di piu' posizioni: una richiesta ogni {@value #BLOCCO} posizioni invece di una per posizione. */
+    @Override
+    public Map<String, List<StockPartita>> stockSuOrdini(java.util.Collection<RiferimentoSchedulazione> posizioni) {
+        // chiave restituita = come arriva dal chiamante; per abbinare le righe di SAP si confronta senza zeri iniziali
+        Map<String, List<StockPartita>> out = new HashMap<>();
+        Map<String, List<StockPartita>> perChiaveNormale = new HashMap<>();
+        List<RiferimentoSchedulazione> uniche = new ArrayList<>();
+        for (RiferimentoSchedulazione p : posizioni) {
+            String chiave = p.ordine() + "/" + p.posizione();
+            if (!out.containsKey(chiave)) {
+                List<StockPartita> lista = new ArrayList<>();
+                out.put(chiave, lista);
+                perChiaveNormale.put(senzaZeri(p.ordine()) + "/" + senzaZeri(p.posizione()), lista);
+                uniche.add(p);
+            }
+        }
+        for (int i = 0; i < uniche.size(); i += BLOCCO) {
+            List<RiferimentoSchedulazione> blocco = uniche.subList(i, Math.min(uniche.size(), i + BLOCCO));
+            String filtro = "InventorySpecialStockType eq 'E' and (" + String.join(" or ", blocco.stream()
+                    .map(p -> "(SDDocument eq " + lit(p.ordine()) + " and SDDocumentItem eq " + lit(p.posizione()) + ")")
+                    .toList()) + ")";
+            for (Map<String, Object> n : s4.getCollection(STOCK + "A_MatlStkInAcctMod?$format=json&$filter=" + enc(filtro))) {
+                BigDecimal qta = S4System.decimal(n.get("MatlWrhsStkQtyInMatlBaseUnit"));
+                String tipoStock = text(n, "InventoryStockType");
+                List<StockPartita> lista = perChiaveNormale.get(
+                        senzaZeri(text(n, "SDDocument")) + "/" + senzaZeri(text(n, "SDDocumentItem")));
+                if (lista != null && qta != null && qta.signum() > 0 && (tipoStock.isEmpty() || "01".equals(tipoStock))) {
+                    RiferimentoSchedulazione rif = new RiferimentoSchedulazione(text(n, "SDDocument"), text(n, "SDDocumentItem"), "0");
+                    lista.add(new StockPartita(rif, text(n, "Material"), text(n, "Batch"), qta, text(n, "MaterialBaseUnit")));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Stock libero di piu' materiali: una richiesta ogni {@value #BLOCCO} materiali. */
+    @Override
+    public Map<String, BigDecimal> stockLiberoMateriali(java.util.Collection<String> materiali, String stabilimento) {
+        List<String> lista = new ArrayList<>(new java.util.LinkedHashSet<>(materiali));
+        Map<String, BigDecimal> out = new HashMap<>();
+        Map<String, String> perNormale = new HashMap<>();
+        lista.forEach(m -> {
+            out.put(m, BigDecimal.ZERO);
+            perNormale.put(senzaZeri(m), m);
+        });
+        for (int i = 0; i < lista.size(); i += BLOCCO) {
+            List<String> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
+            String filtro = "(" + String.join(" or ", blocco.stream().map(m -> "Material eq " + lit(m)).toList())
+                    + ") and InventorySpecialStockType eq '' and InventoryStockType eq '01'"
+                    + (stabilimento == null ? "" : " and Plant eq " + lit(stabilimento));
+            for (Map<String, Object> n : s4.getCollection(STOCK + "A_MatlStkInAcctMod?$format=json&$filter=" + enc(filtro))) {
+                BigDecimal qta = S4System.decimal(n.get("MatlWrhsStkQtyInMatlBaseUnit"));
+                String m = perNormale.get(senzaZeri(text(n, "Material")));
+                if (qta != null && m != null) {
+                    out.merge(m, qta, BigDecimal::add);
+                }
             }
         }
         return out;
@@ -371,12 +503,12 @@ public class ConnettoreSapPe implements ConnettoreSap {
             // partita si fa nel magazzino della posizione (9/12, consegna 80000309: senza, SAP ha cercato la
             // partita altrove e ha risposto VL/198 "disponibili solo 2 KG"). Le sottoposizioni lo ereditano.
             if (p.magazzino != null) {
-                aggiornaVoce(consegna, voce, null, p.magazzino);
+                aggiornaVoce(consegna, voce, null, null, p.magazzino);
             }
             for (QuantitaPartita qp : p.partite.values()) {
                 if (qp.partita() == null || qp.partita().isEmpty()) {
                     // senza partita niente split: il peso va sulla posizione stessa (non ci sono sottoposizioni)
-                    aggiornaVoce(consegna, voce, qp.pesoLordoKg(), null);
+                    aggiornaVoce(consegna, voce, qp.pesoLordoKg(), pesoNettoKg(qp, p.unita), null);
                     continue;
                 }
                 WriteResult split = s4.action(DLV + "CreateBatchSplitItem?DeliveryDocument=" + enc(lit(consegna))
@@ -391,7 +523,11 @@ public class ConnettoreSapPe implements ConnettoreSap {
                 if (sotto.isEmpty()) {
                     throw new IllegalStateException("SAP non ha restituito la sottoposizione della partita " + qp.partita());
                 }
-                aggiornaVoce(consegna, sotto, qp.pesoLordoKg(), null);
+                // Peso netto esplicito: alla divisione SAP ritaglia i pesi della sottoposizione da quelli della
+                // principale in proporzione alla quantita' (verificato su 80000305: principale 1000 kg, partita
+                // da 100 -> 100/110 alla sottoposizione, 900/990 restano alla principale). Il netto non
+                // scritto restava quindi quello "proporzionato" e la testata non tornava (10/12).
+                aggiornaVoce(consegna, sotto, qp.pesoLordoKg(), pesoNettoKg(qp, p.unita), null);
             }
         }
         Entity testata = s4.read(DLV + "A_OutbDeliveryHeader(" + lit(consegna) + ")?$format=json");
@@ -402,14 +538,28 @@ public class ConnettoreSapPe implements ConnettoreSap {
         }
     }
 
-    /** Peso lordo (kg) e, se dato, magazzino di una posizione della consegna; legge prima l'ETag. */
-    private void aggiornaVoce(String consegna, String voce, BigDecimal pesoKg, String magazzino) {
+    /**
+     * Peso netto in kg della quantita' caricata: per i materiali gestiti in KG e' la quantita' stessa.
+     * Per le altre unita' null: resta il netto che calcola SAP dall'anagrafica.
+     */
+    static BigDecimal pesoNettoKg(QuantitaPartita qp, String unita) {
+        return "KG".equalsIgnoreCase(unita) && qp.quantita() != null && qp.quantita().signum() > 0 ? qp.quantita() : null;
+    }
+
+    /**
+     * Pesi (kg) e, se dato, magazzino di una posizione della consegna; legge prima l'ETag. Il netto si scrive solo
+     * se non supera il lordo che si scrive insieme (SAP non accetta un netto maggiore del lordo).
+     */
+    private void aggiornaVoce(String consegna, String voce, BigDecimal pesoKg, BigDecimal nettoKg, String magazzino) {
         String path = DLV + "A_OutbDeliveryItem(DeliveryDocument=" + lit(consegna) + ",DeliveryDocumentItem="
                 + lit(voce) + ")";
         Map<String, Object> campi = new java.util.LinkedHashMap<>();
         if (pesoKg != null && pesoKg.signum() > 0) {
             campi.put("ItemGrossWeight", pesoKg.setScale(3, java.math.RoundingMode.HALF_UP).toPlainString());
             campi.put("ItemWeightUnit", "KG");
+            if (nettoKg != null && nettoKg.signum() > 0 && nettoKg.compareTo(pesoKg) <= 0) {
+                campi.put("ItemNetWeight", nettoKg.setScale(3, java.math.RoundingMode.HALF_UP).toPlainString());
+            }
         }
         if (magazzino != null && !magazzino.isEmpty()) {
             campi.put("StorageLocation", magazzino);

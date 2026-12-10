@@ -37,6 +37,9 @@
 <t:button id="cr_5k" actionListener="#{d.CruscottoUI.onComponi}" font="weight:bold" text="Componi Viaggio" width="140" />
 </t:row>
 <t:rowdistance id="cr_6" height="6" />
+<t:row id="cr_7a" rendered="#{d.CruscottoUI.conArretrate}" >
+<t:label id="cr_7al" background="#FFE0B2" foreground="#E65100" font="weight:bold" text="#{d.CruscottoUI.avvisoArretrate}" width="100%" />
+</t:row>
 <t:row id="cr_7" >
 <t:label id="cr_7l" font="weight:bold" text="#{d.CruscottoUI.stato}" />
 <t:coldistance id="cr_7c" width="100%" />
@@ -74,6 +77,9 @@
 <t:gridcol id="cr_c8" align="right" text="Kg" width="80" >
 <t:label id="cr_c8l" align="right" background=".{sfondo}" font=".{carattere}" text=".{kg}" width="100%" />
 </t:gridcol>
+<t:gridcol id="cr_c8i" text="Imballo" width="95" >
+<t:label id="cr_c8il" background=".{sfondo}" font=".{carattere}" text=".{imballo}" tooltip="S = specifico per il cliente, G = generale per il materiale" width="100%" />
+</t:gridcol>
 <t:gridcol id="cr_c9" align="right" text="Pallet" width="55" >
 <t:label id="cr_c9l" align="right" background=".{sfondo}" font=".{carattere}" text=".{pallet}" width="100%" />
 </t:gridcol>
@@ -91,6 +97,9 @@
 </t:gridcol>
 <t:gridcol id="cr_c14" align="right" text="Stock libero" width="90" >
 <t:label id="cr_c14l" align="right" background=".{sfondo}" text=".{stockLibero}" width="100%" />
+</t:gridcol>
+<t:gridcol id="cr_c15" text="Blocco SAP" width="170" >
+<t:label id="cr_c15l" background=".{coloreBlocco}" font=".{carattere}" text=".{blocco}" width="100%" />
 </t:gridcol>
 </t:fixgrid>
 </t:row>

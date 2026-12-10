@@ -68,6 +68,9 @@
 <t:gridcol id="vd_c5" align="right" text="Kg" width="75" >
 <t:label id="vd_c5l" align="right" background=".{sfondo}" font=".{carattere}" text=".{kg}" width="100%" />
 </t:gridcol>
+<t:gridcol id="vd_c5i" text="Imballo" width="95" >
+<t:label id="vd_c5il" background=".{sfondo}" text=".{imballo}" tooltip="S = specifico per il cliente, G = generale per il materiale" width="100%" />
+</t:gridcol>
 <t:gridcol id="vd_c6" align="right" text="Pallet" width="50" >
 <t:label id="vd_c6l" align="right" background=".{sfondo}" text=".{pallet}" width="100%" />
 </t:gridcol>
@@ -83,7 +86,7 @@
 <t:gridcol id="vd_c9c" text="Consegna" width="170" >
 <t:pane id="vd_c9cp" background=".{coloreConsegna}" width="100%" >
 <t:row id="vd_c9cr" >
-<t:hyperlink id="vd_c9ch" rendered=".{conLinkConsegna}" text=".{consegna}" url=".{linkConsegna}" width="100%" />
+<t:hyperlink id="vd_c9ch" rendered=".{conLinkConsegna}" target="_blank" text=".{consegna}" url=".{linkConsegna}" width="100%" />
 <t:label id="vd_c9cl" rendered=".{senzaLinkConsegna}" text=".{consegna}" width="100%" />
 </t:row>
 </t:pane>
@@ -91,7 +94,7 @@
 <t:gridcol id="vd_c10" text="Avvisi" width="120" >
 <t:label id="vd_c10l" background=".{sfondo}" foreground="#B00020" text=".{avviso}" width="100%" />
 </t:gridcol>
-<t:gridcol id="vd_c11" text="Azioni" width="100%" >
+<t:gridcol id="vd_c11" text="Azioni" width="330" >
 <t:pane id="vd_c11p" background=".{sfondo}" width="100%" >
 <t:row id="vd_c11r" coldistance="4" >
 <t:button id="vd_bc" actionListener=".{onConferma}" rendered=".{puoConfermare}" text="Conferma (C)" width="100" />

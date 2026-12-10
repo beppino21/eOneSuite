@@ -53,14 +53,19 @@ public class CruscottoUI extends PageBean implements Serializable {
 
     public void prepare(IListener listener) {
         m_listener = listener;
-        m_modello.setDataDa(LocalDate.now().minusDays(30));
-        m_modello.setDataA(LocalDate.now().plusDays(14));
+        // finestra dal file di configurazione (cruscotto.giorniPrima / giorniDopo); senza: 30 giorni prima, 14 dopo
+        CaricoUi.Installazione i = CaricoUi.get();
+        m_modello.applicaFinestra(i.giorniPrima() == null ? 30 : i.giorniPrima(),
+                i.giorniDopo() == null ? 14 : i.giorniDopo(), LocalDate.now());
         ricarica();
     }
 
     private void ricarica() {
         try {
-            m_modello.carica();
+            // Barra di avanzamento nel "blocker" del client (WebSocket CaptainCasa, attivo di default).
+            // Se il canale non c'e', la chiamata non fa nulla e resta la ruota che gira.
+            m_modello.carica((testo, percento) -> org.eclnt.jsfserver.defaultscreens.BlockerInfo
+                    .sendProgressToClient(testo, Math.max(1, Math.min(100, percento))));
             mostra();
             m_stato = m_modello.righe().size() + " schedulazioni aperte";
         } catch (RuntimeException e) {
@@ -119,6 +124,8 @@ public class CruscottoUI extends PageBean implements Serializable {
 
     public FIXGRIDListBinding<Riga> getGriglia() { return m_griglia; }
     public String getStato() { return m_stato; }
+    public String getAvvisoArretrate() { return m_modello.avvisoArretrate(); }
+    public boolean isConArretrate() { return !m_modello.avvisoArretrate().isEmpty(); }
     public CruscottoModello getFiltri() { return m_modello; }
 
     public String getRiepilogo() {
@@ -212,6 +219,9 @@ public class CruscottoUI extends PageBean implements Serializable {
             });
         }
         public String getStockLibero() { return isGruppo() ? "" : Formati.kg(r().stockLibero()); }
+        public String getImballo() { return isGruppo() ? "" : Formati.imballo(r().imballo()); }
+        public String getBlocco() { return isGruppo() ? "" : testo(r().schedulazione().blocco()); }
+        public String getColoreBlocco() { return isGruppo() || !r().schedulazione().bloccata() ? getSfondo() : "#FFCDD2"; }
         public String getImballoMancante() {
             return isGruppo() || r().stima().isPresent() ? "" : "Imballo non definito";
         }

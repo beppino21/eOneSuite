@@ -237,6 +237,7 @@ public class ViaggioUI extends PageBean implements Serializable {
             if (isBpm()) return "";
             return String.join(", ", r().partite().stream().map(p -> p.partita()).toList());
         }
+        public String getImballo() { return isBpm() ? "" : Formati.imballo(r().imballo().orElse(null)); }
         public String getAvviso() {
             if (isBpm()) return b().inErrore() ? "Imballi mancanti" : "";
             return r().inErrore() ? "Imballo non definito" : "";
