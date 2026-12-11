@@ -46,6 +46,9 @@
 <t:field id="vd_7vgm" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Peso VGM kg" text="#{d.ViaggioUI.testata.vgmKg}" width="80" />
 <t:button id="vd_7b" actionListener="#{d.ViaggioUI.onSalvaTestata}" enabled="#{d.ViaggioUI.testataModificabile}" text="Salva trasporto" width="120" />
 </t:row>
+<t:row id="vd_8a" rendered="#{d.ViaggioUI.conAvvisoAllineamento}" >
+<t:label id="vd_8al" background="#FFCDD2" foreground="#B00020" font="weight:bold" text="#{d.ViaggioUI.avvisoAllineamento}" width="100%" />
+</t:row>
 <t:row id="vd_8" >
 <t:label id="vd_8l" font="weight:bold" text="#{d.ViaggioUI.riepilogo}" />
 </t:row>
@@ -91,8 +94,8 @@
 </t:row>
 </t:pane>
 </t:gridcol>
-<t:gridcol id="vd_c10" text="Avvisi" width="120" >
-<t:label id="vd_c10l" background=".{sfondo}" foreground="#B00020" text=".{avviso}" width="100%" />
+<t:gridcol id="vd_c10" text="Avvisi" width="260" >
+<t:label id="vd_c10l" background=".{sfondoAvviso}" foreground="#B00020" text=".{avviso}" tooltip=".{avviso}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vd_c11" text="Azioni" width="330" >
 <t:pane id="vd_c11p" background=".{sfondo}" width="100%" >

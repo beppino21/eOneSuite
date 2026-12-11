@@ -51,7 +51,7 @@
 <t:row id="cr_9" >
 <t:fixgrid id="cr_g" avoidrowstretching="true" height="100%" objectbinding="#{d.CruscottoUI.griglia}" sbvisibleamount="25" width="100%" >
 <t:gridcol id="cr_c0" text="" width="30" >
-<t:checkbox id="cr_c0k" actionListener=".{onSelezione}" flush="true" selected=".{selezionata}" />
+<t:checkbox id="cr_c0k" actionListener=".{onSelezione}" enabled=".{selezionabile}" flush="true" selected=".{selezionata}" />
 </t:gridcol>
 <t:gridcol id="cr_c1" sortreference=".{consegnaOrdinamento}" text="Consegna" width="200" >
 <t:label id="cr_c1l" background=".{sfondo}" font=".{carattere}" text=".{consegna}" width="100%" />

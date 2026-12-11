@@ -60,6 +60,11 @@ public class Viaggio {
     /** Solo per la persistenza: ricostruisce lo stato letto dal database, senza controlli di transizione. */
     public void ripristinaStato(StatoCarico stato) { this.stato = Objects.requireNonNull(stato); }
 
+    private LocalDate creatoIl;
+    /** Giorno di creazione (dal database); vuoto per un Viaggio non ancora salvato. */
+    public Optional<LocalDate> creatoIl() { return Optional.ofNullable(creatoIl); }
+    public void ripristinaCreatoIl(LocalDate giorno) { this.creatoIl = giorno; }
+
     public StimaCarico stimaTotale() {
         return bpm.stream().map(Bpm::stimaTotale).reduce(StimaCarico.VUOTA, StimaCarico::piu);
     }

@@ -42,11 +42,13 @@ public class PreparazioneCaricoService {
     private final RegoleCompatibilita regole;
     private final CalcoloStima calcoloStima;
     private final CalcoloCopertura copertura = new CalcoloCopertura();
+    private final AllineamentoSap allineamento;
 
     public PreparazioneCaricoService(ViaggioRepository viaggi, ConnettoreSap sap, RisolutoreImballi imballi,
                                      RegoleCompatibilita regole, CalcoloStima calcoloStima) {
         this.viaggi = Objects.requireNonNull(viaggi);
         this.sap = Objects.requireNonNull(sap);
+        this.allineamento = new AllineamentoSap(viaggi, sap);
         this.imballi = Objects.requireNonNull(imballi);
         this.regole = Objects.requireNonNull(regole);
         this.calcoloStima = Objects.requireNonNull(calcoloStima);
@@ -203,7 +205,13 @@ public class PreparazioneCaricoService {
     }
 
     /** Stato 4: il Viaggio e' pronto per il carico. */
+    /** Controllo di allineamento del Viaggio con SAP (righe lavorate fuori dal flusso). */
+    public AllineamentoSap allineamento() {
+        return allineamento;
+    }
+
     public void rendiDisponibile(Viaggio v) {
+        allineamento.richiediAllineato(v, "renderlo disponibile per il carico");
         MacchinaStati.rendiDisponibile(v);
         viaggi.salva(v);
     }

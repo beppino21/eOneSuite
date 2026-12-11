@@ -103,13 +103,20 @@ class CruscottoServiceTest {
         r.partite().add(new PartitaBpm("TEST002", new BigDecimal("400"), true));
         repo.salva(v);
 
-        List<RigaCruscotto> righe = cruscotto.righe(TUTTO);
+        List<RigaCruscotto> tutte = cruscotto.righe(TUTTO);
+        List<RigaCruscotto> righe = tutte.stream().filter(x -> !x.isInCoda()).toList();
 
         assertEquals(1, righe.size());
         assertEquals("2", righe.get(0).schedulazione().riferimento().schedulazione());
         // TEST001 intera (1100) copre i 500: resta la minima che copre, TEST002 ha solo 200 liberi
         assertEquals("TEST001", righe.get(0).copertura().proposta().orElseThrow().partita());
         assertEquals(new BigDecimal("1300"), righe.get(0).copertura().disponibile());
+
+        // il Viaggio e' solo creato: la schedulazione 1 resta visibile "in coda", con la partita del BPM
+        RigaCruscotto coda = tutte.stream().filter(RigaCruscotto::isInCoda).findFirst().orElseThrow();
+        assertEquals("1", coda.schedulazione().riferimento().schedulazione());
+        assertEquals(v.id().orElseThrow().longValue(), coda.inCoda().idViaggio());
+        assertEquals(List.of("TEST002"), coda.inCoda().partite());
     }
 
     @Test
@@ -129,7 +136,43 @@ class CruscottoServiceTest {
         assertEquals(StatoPreparazione.COMPLETO, coperto.statoPreparazione());
         assertTrue(scoperto.righe().get(0).partite().isEmpty());
         assertEquals(StatoPreparazione.INCOMPLETO, scoperto.statoPreparazione());
-        assertTrue(cruscotto.righe(TUTTO).isEmpty(), "le righe composte spariscono dal cruscotto");
+        assertTrue(cruscotto.righe(TUTTO).stream().allMatch(RigaCruscotto::isInCoda),
+                "le righe composte restano visibili, in coda, finche' il Viaggio e' solo creato");
+    }
+
+    @Test
+    void leRigheDiUnViaggioGiaAvviatoNonSiVedonoPiu() {
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
+        Viaggio v = cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), cruscotto.righe(TUTTO));
+        v.ripristinaStato(it.eone.carico.core.modello.StatoCarico.DISPONIBILE);
+        repo.salva(v);
+
+        assertTrue(cruscotto.righe(TUTTO).isEmpty(), "in coda solo i Viaggi nello stato iniziale");
+    }
+
+    @Test
+    void leRigheInCodaNonSiComponganoDiNuovo() {
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
+        cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), cruscotto.righe(TUTTO));
+        List<RigaCruscotto> inCoda = cruscotto.righe(TUTTO);
+
+        assertThrows(TransizioneNonAmmessa.class, () -> cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), inCoda));
+        assertEquals(1, repo.dati.size());
+    }
+
+    @Test
+    void iTotaliDelGruppoEscludonoLeRigheInCoda() {
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
+        sap.aperte.add(sched("646", "1", "1000076", "2026-12-10", "300"));
+        cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), cruscotto.righe(TUTTO).stream()
+                .filter(x -> x.schedulazione().riferimento().ordine().equals("645")).toList());
+
+        Aggregazioni.Gruppo g = Aggregazioni.perDestinatario(cruscotto.righe(TUTTO)).get(0);
+
+        assertEquals(2, g.righe().size());
+        assertEquals(new BigDecimal("300"), g.quantitaTotale());
+        assertEquals(new BigDecimal("1000"), g.quantitaInCoda());
+        assertEquals(1, g.inCoda().size());
     }
 
     @Test

@@ -37,9 +37,28 @@ public interface ViaggioRepository {
      * Schedulazione gia' in un BPM di un Viaggio non ancora spedito, con la partita proposta (se c'e').
      * Una riga per partita; {@code partita} e {@code quantita} null se la riga non ha partite.
      */
-    record Impegno(long idViaggio, RiferimentoSchedulazione schedulazione, String partita, BigDecimal quantita) {
+    record Impegno(long idViaggio, RiferimentoSchedulazione schedulazione, String partita, BigDecimal quantita,
+                   it.eone.carico.core.modello.StatoCarico statoViaggio) {
+
+        /** Senza lo stato del Viaggio (non serve a chi toglie solo lo stock impegnato). */
+        public Impegno(long idViaggio, RiferimentoSchedulazione schedulazione, String partita, BigDecimal quantita) {
+            this(idViaggio, schedulazione, partita, quantita, null);
+        }
+
+        /** Il Viaggio e' ancora nello stato iniziale (solo creato): la riga si mostra "in coda" nel cruscotto. */
+        public boolean inComposizione() {
+            return statoViaggio == it.eone.carico.core.modello.StatoCarico.IN_COMPOSIZIONE;
+        }
     }
 
     /** Impegni dei Viaggi non ancora spediti (stato diverso da SPEDITO): il cruscotto li esclude e li toglie dallo stock E. */
     List<Impegno> impegniAperti(String societa);
+
+    /**
+     * Tra le consegne date, quelle create dal flusso (annotate su un BPM della societa'): le altre sono state fatte
+     * in SAP fuori dal flusso. Di base nessuna: chi la usa per il controllo di allineamento deve implementarla.
+     */
+    default java.util.Set<String> consegneDelFlusso(String societa, java.util.Collection<String> consegne) {
+        return java.util.Set.of();
+    }
 }

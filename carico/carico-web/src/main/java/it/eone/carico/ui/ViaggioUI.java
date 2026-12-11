@@ -57,6 +57,10 @@ public class ViaggioUI extends PageBean implements Serializable {
         try {
             azione.run();
             if (fatto != null) Statusbar.outputSuccess(fatto);
+        } catch (it.eone.carico.core.servizi.AllineamentoSap.ViaggioNonAllineato e) {
+            Statusbar.outputError(e.getMessage());
+            ricaricaSenzaStock();
+            m_modello.registraAnomalie(e.anomalie());
         } catch (TransizioneNonAmmessa e) {
             Statusbar.outputError(e.getMessage());
             ricaricaSenzaStock();
@@ -118,6 +122,9 @@ public class ViaggioUI extends PageBean implements Serializable {
             m_modello.lasciaStareCaricoManuale();
             Statusbar.outputError(e.getMessage());
             ricaricaSenzaStock();
+            if (e instanceof it.eone.carico.core.servizi.AllineamentoSap.ViaggioNonAllineato n) {
+                m_modello.registraAnomalie(n.anomalie());
+            }
             mostra();
         }
     }
@@ -141,6 +148,9 @@ public class ViaggioUI extends PageBean implements Serializable {
         return "Viaggio " + m_modello.idViaggio() + " – " + GestioneViaggiService.descrivi(v.stato())
                 + (v.conduzione() == it.eone.carico.core.modello.Conduzione.MANUALE ? " – carico MANUALE (ufficio)" : "");
     }
+
+    public String getAvvisoAllineamento() { return m_modello.viaggio() == null ? "" : m_modello.avvisoAllineamento(); }
+    public boolean isConAvvisoAllineamento() { return !getAvvisoAllineamento().isEmpty(); }
 
     public String getRiepilogo() {
         var v = m_modello.viaggio();
@@ -239,8 +249,19 @@ public class ViaggioUI extends PageBean implements Serializable {
         }
         public String getImballo() { return isBpm() ? "" : Formati.imballo(r().imballo().orElse(null)); }
         public String getAvviso() {
-            if (isBpm()) return b().inErrore() ? "Imballi mancanti" : "";
+            if (isBpm()) {
+                if (m_modello.bpmConAnomalie(b())) return "Non allineato con SAP";
+                return b().inErrore() ? "Imballi mancanti" : "";
+            }
+            String anomalia = m_modello.anomalia(b(), r());
+            if (anomalia != null) return anomalia;
             return r().inErrore() ? "Imballo non definito" : "";
+        }
+
+        /** Righe non allineate con SAP: sfondo rosso chiaro sull'avviso. */
+        public String getSfondoAvviso() {
+            boolean anomala = isBpm() ? m_modello.bpmConAnomalie(b()) : m_modello.anomalia(b(), r()) != null;
+            return anomala ? "#FFCDD2" : getSfondo();
         }
 
         // azioni del BPM, visibili solo quando ammesse

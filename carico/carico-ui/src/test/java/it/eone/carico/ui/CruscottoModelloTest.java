@@ -108,6 +108,46 @@ class CruscottoModelloTest {
         assertTrue(v.get(3).isGruppo());
     }
 
+    private static RigaCruscotto inCoda(RigaCruscotto r, long viaggio) {
+        return new RigaCruscotto(r.schedulazione(), r.copertura(), r.stockLibero(), r.stima(), r.imballo(),
+                new RigaCruscotto.InCoda(viaggio, List.of("P1")));
+    }
+
+    @Test
+    void leRigheInCodaSiVedonoMaNonSiSelezionanoENonEntranoNeiTotali() {
+        fonte.righe.add(inCoda(riga("720", "1000099", "ZI004", "2026-12-05", "1200", EsitoCopertura.COPERTA, 2, "1300"), 15));
+        m.carica();
+        m.setRaggruppamento(Raggruppamento.ZONA);
+        var gruppo = m.voci().get(0).gruppo();
+
+        assertEquals(3, gruppo.righe().size(), "la riga in coda e' nel gruppo");
+        assertEquals(new BigDecimal("800"), gruppo.quantitaTotale(), "ma non nei kg del gruppo");
+        assertEquals(new BigDecimal("1200"), gruppo.quantitaInCoda());
+        assertEquals(1, m.righeInCoda());
+
+        m.cambiaSelezioneGruppo(gruppo);
+        assertEquals(2, m.selezionate().size(), "il gruppo seleziona solo le righe da caricare");
+        assertTrue(m.isGruppoSelezionato(gruppo));
+
+        RigaCruscotto coda = fonte.righe.get(3);
+        m.seleziona(coda, true);
+        assertTrue(!m.isSelezionata(coda), "una riga in coda non si seleziona");
+    }
+
+    @Test
+    void unGruppoDiSoleRigheInCodaNonSiSeleziona() {
+        fonte.righe.clear();
+        fonte.righe.add(inCoda(riga("720", "1000099", "ZI004", "2026-12-05", "1200", EsitoCopertura.COPERTA, 2, "1300"), 15));
+        m.carica();
+        m.setRaggruppamento(Raggruppamento.ZONA);
+        var gruppo = m.voci().get(0).gruppo();
+
+        assertTrue(!m.isGruppoSelezionabile(gruppo));
+        m.cambiaSelezioneGruppo(gruppo);
+        assertTrue(m.selezionate().isEmpty());
+        assertTrue(!m.isGruppoSelezionato(gruppo));
+    }
+
     @Test
     void ilBottoneDelGruppoSelezionaETogliTutteLeSueRighe() {
         m.carica();

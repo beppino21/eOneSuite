@@ -247,6 +247,24 @@ class JdbcViaggioRepositoryPostgresTest {
                 .filter(i -> "L2611A".equals(i.partita())).findFirst().orElseThrow().quantita()));
         assertEquals(2, impegni.stream().filter(i -> i.partita() == null).count());
         assertTrue(repo.impegniAperti("NESSUNA").isEmpty());
+        assertTrue(impegni.stream().allMatch(ViaggioRepository.Impegno::inComposizione), "Viaggio solo creato: righe in coda");
+
+        aperto.ripristinaStato(StatoCarico.DISPONIBILE);
+        repo.salva(aperto);
+        assertTrue(repo.impegniAperti(societa).stream().noneMatch(ViaggioRepository.Impegno::inComposizione));
+    }
+
+    /** Controllo di allineamento (11/12): consegne note al flusso e giorno di creazione del Viaggio. */
+    @Test
+    void consegneDelFlussoEGiornoDiCreazione() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio v = viaggioCompleto();
+        v.bpm().get(0).registraConsegna("80000777");
+        repo.salva(v);
+
+        assertEquals(java.util.Set.of("80000777"), repo.consegneDelFlusso(societa, List.of("80000777", "80000412")));
+        assertTrue(repo.consegneDelFlusso(societa, List.of()).isEmpty());
+        assertEquals(java.time.LocalDate.now(), repo.trova(societa, v.id().orElseThrow()).orElseThrow().creatoIl().orElseThrow());
     }
 
     /** Schema 0.2: conduzione, consegna e uscita merci sul BPM, peso dichiarato sul collo; e il registro. */

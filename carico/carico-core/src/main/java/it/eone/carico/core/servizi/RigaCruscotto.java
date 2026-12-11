@@ -19,12 +19,33 @@ import java.util.Optional;
  * le completi prima del carico.</p>
  */
 public record RigaCruscotto(SchedulazioneAperta schedulazione, Copertura copertura, BigDecimal stockLibero,
-                            Optional<StimaCarico> stima, EsitoImballo imballo) {
+                            Optional<StimaCarico> stima, EsitoImballo imballo, InCoda inCoda) {
+
+    /**
+     * La schedulazione e' gia' in un Viaggio ancora nello stato iniziale: si mostra "in coda", non si seleziona
+     * e non entra nei totali. Partite: quelle impegnate nel BPM (possono mancare).
+     */
+    public record InCoda(long idViaggio, java.util.List<String> partite) {
+        public InCoda {
+            partite = partite == null ? java.util.List.of() : java.util.List.copyOf(partite);
+        }
+    }
+
+    /** Riga da caricare (non in coda). */
+    public RigaCruscotto(SchedulazioneAperta schedulazione, Copertura copertura, BigDecimal stockLibero,
+                         Optional<StimaCarico> stima, EsitoImballo imballo) {
+        this(schedulazione, copertura, stockLibero, stima, imballo, null);
+    }
 
     /** Senza l'esito dell'imballo (test e dati gia' calcolati). */
     public RigaCruscotto(SchedulazioneAperta schedulazione, Copertura copertura, BigDecimal stockLibero,
                          Optional<StimaCarico> stima) {
-        this(schedulazione, copertura, stockLibero, stima, null);
+        this(schedulazione, copertura, stockLibero, stima, null, null);
+    }
+
+    /** Gia' in un Viaggio in composizione. */
+    public boolean isInCoda() {
+        return inCoda != null;
     }
 
     /** Imballo risolto (codice e origine), se c'e'. */

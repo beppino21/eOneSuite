@@ -530,3 +530,18 @@ Primo dato dal tenant (10/12, 36 righe): 13 s in tutto, di cui 11,5 s nella fase
 ### Peso netto in consegna (10/12)
 
 Alla divisione per partita (`CreateBatchSplitItem`) SAP ritaglia i pesi della sottoposizione da quelli della posizione principale in proporzione alla quantita' (consegna di prova 80000305: principale 1000 kg, partita da 100 -> 100 netto / 110 lordo alla sottoposizione, 900/990 restano alla principale). Scrivevamo solo il lordo: il netto restava quello proporzionato e il netto di testata non tornava. Ora sulle sottoposizioni (e sulle posizioni senza partita) si scrive anche `ItemNetWeight` = quantita' caricata, quando l'unita' e' KG e il netto non supera il lordo; per le altre unita' resta il netto di SAP.
+
+### Righe in coda e lista stabile nel cruscotto (11/12)
+
+- Le schedulazioni gia' in un Viaggio ancora nello stato iniziale (`IN_COMPOSIZIONE`, solo creato) restano nel cruscotto "in coda": sfondo arancio chiaro, copertura "In coda – Viaggio N", partite del BPM, spunta disattivata. Non entrano nei totali dei gruppi, che riportano a parte "in coda: N righe, X kg" nella colonna descrizione. Appena il Viaggio passa a "disponibile per il carico" (o oltre) le righe non si vedono piu', come prima. Decisione di Beppe dell'11/12.
+- `ViaggioRepository.Impegno` porta lo stato del Viaggio; per le righe in coda la copertura non si ricalcola sullo stock (le loro partite sono gia' impegnate). Nessuna chiamata a SAP in piu'.
+- La spunta di una riga non ricostruisce piu' la griglia: prima la riportava all'inizio.
+
+### Allineamento del Viaggio con SAP (11/12)
+
+Caso dei test: consegne create da VL01N su righe gia' in un Viaggio. `AllineamentoSap` controlla ogni riga di BPM senza consegna del flusso:
+
+- la schedulazione deve essere ancora aperta in SAP per almeno la quantita' del BPM (`ConnettoreSap.quantitaAncoraAperte`: ordini letti senza filtro sullo stato di consegna; posizione consegnata del tutto o rifiutata = 0; ordine non trovato = anomalia);
+- sulla posizione d'ordine non devono esserci consegne create fuori dal flusso dal giorno di creazione del Viaggio (`consegneDellePosizioni` su `A_OutbDeliveryItem`, riferimento posizione a 6 cifre; si tolgono quelle annotate su un BPM, `ViaggioRepository.consegneDelFlusso`; le piu' vecchie del Viaggio sono storia).
+
+Le anomalie si vedono nella pagina Viaggio (colonna Avvisi in rosso, avviso in testata) e bloccano i passaggi in avanti: disponibile per il carico, inizio carico FCS (409 all'API), carico manuale, creazione delle consegne (`ViaggioNonAllineato`, sottoclasse di `TransizioneNonAmmessa`). Restano liberi togli riga, retrocedi, riapri, annulla. Se l'anomalia compare a carico gia' iniziato, il rimedio e' in SAP (cancellare in VL02N la consegna fatta fuori dal flusso). Connettori senza le due letture: nessun controllo, nessun blocco.

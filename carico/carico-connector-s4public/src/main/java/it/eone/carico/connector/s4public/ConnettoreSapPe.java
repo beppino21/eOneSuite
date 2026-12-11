@@ -308,6 +308,81 @@ public class ConnettoreSapPe implements ConnettoreSap {
         return out;
     }
 
+    /**
+     * Quantita' ancora aperte delle schedulazioni, per il controllo di allineamento del Viaggio (11/12): stessi ordini
+     * del cruscotto ma senza il filtro sullo stato di consegna, cosi' una posizione consegnata da VL01N risulta a 0
+     * invece di sparire. Posizione rifiutata o consegnata del tutto (DeliveryStatus C): 0.
+     */
+    @Override
+    public Map<RiferimentoSchedulazione, BigDecimal> quantitaAncoraAperte(java.util.Collection<RiferimentoSchedulazione> schedulazioni) {
+        Map<RiferimentoSchedulazione, BigDecimal> out = new HashMap<>();
+        Map<String, List<RiferimentoSchedulazione>> perOrdine = new java.util.LinkedHashMap<>();
+        for (RiferimentoSchedulazione r : schedulazioni) {
+            perOrdine.computeIfAbsent(senzaZeri(r.ordine()), k -> new ArrayList<>()).add(r);
+        }
+        List<String> ordini = new ArrayList<>(perOrdine.keySet());
+        for (int i = 0; i < ordini.size(); i += BLOCCO) {
+            List<String> blocco = ordini.subList(i, Math.min(ordini.size(), i + BLOCCO));
+            String filtro = String.join(" or ", blocco.stream().map(o -> "SalesOrder eq " + lit(o)).toList());
+            for (Map<String, Object> o : s4.getCollection(SO + "A_SalesOrder?$format=json&$filter=" + enc(filtro)
+                    + "&$expand=to_Item,to_Item/to_ScheduleLine")) {
+                List<RiferimentoSchedulazione> richieste = perOrdine.get(senzaZeri(text(o, "SalesOrder")));
+                if (richieste == null) {
+                    continue;
+                }
+                for (Map<String, Object> it : risultati(o.get("to_Item"))) {
+                    String pos = senzaZeri(text(it, "SalesOrderItem"));
+                    boolean chiusa = "C".equals(text(it, "DeliveryStatus")) || !text(it, "SalesDocumentRjcnReason").isEmpty();
+                    Map<String, BigDecimal> aperte = new HashMap<>();
+                    if (!chiusa) {
+                        aperte(risultati(it.get("to_ScheduleLine"))).forEach(a -> aperte.put(senzaZeri(a.numero()), a.aperta()));
+                    }
+                    for (RiferimentoSchedulazione r : richieste) {
+                        if (senzaZeri(r.posizione()).equals(pos)) {
+                            out.put(r, aperte.getOrDefault(senzaZeri(r.schedulazione()), BigDecimal.ZERO));
+                        }
+                    }
+                }
+                // posizione non piu' nell'ordine (cancellata): 0
+                for (RiferimentoSchedulazione r : richieste) {
+                    out.putIfAbsent(r, BigDecimal.ZERO);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Consegne che si riferiscono alle posizioni d'ordine, da {@code A_OutbDeliveryItem}: {@value #BLOCCO} posizioni per richiesta. */
+    @Override
+    public List<ConsegnaDiPosizione> consegneDellePosizioni(java.util.Collection<RiferimentoSchedulazione> posizioni) {
+        Map<String, RiferimentoSchedulazione> uniche = new java.util.LinkedHashMap<>();
+        posizioni.forEach(p -> uniche.putIfAbsent(senzaZeri(p.ordine()) + "/" + senzaZeri(p.posizione()), p));
+        List<RiferimentoSchedulazione> lista = new ArrayList<>(uniche.values());
+        List<ConsegnaDiPosizione> out = new ArrayList<>();
+        java.util.Set<String> viste = new java.util.HashSet<>();
+        for (int i = 0; i < lista.size(); i += BLOCCO) {
+            List<RiferimentoSchedulazione> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
+            String filtro = String.join(" or ", blocco.stream().map(p -> "(ReferenceSDDocument eq " + lit(p.ordine())
+                    + " and ReferenceSDDocumentItem eq " + lit(posizioneA6(p.posizione())) + ")").toList());
+            for (Map<String, Object> n : s4.getCollection(DLV + "A_OutbDeliveryItem?$format=json&$filter=" + enc(filtro))) {
+                String consegna = text(n, "DeliveryDocument");
+                String ordine = senzaZeri(text(n, "ReferenceSDDocument"));
+                String pos = senzaZeri(text(n, "ReferenceSDDocumentItem"));
+                // le sottoposizioni di partita ripetono il riferimento: una voce per consegna e posizione d'ordine
+                if (!consegna.isEmpty() && viste.add(consegna + "|" + ordine + "|" + pos)) {
+                    out.add(new ConsegnaDiPosizione(consegna, ordine, pos, data(n.get("CreationDate"))));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Nella consegna il riferimento alla posizione d'ordine arriva a 6 cifre ("000010", visto sul tenant il 6/12). */
+    static String posizioneA6(String posizione) {
+        String p = senzaZeri(posizione);
+        return p.length() >= 6 ? p : "0".repeat(6 - p.length()) + p;
+    }
+
     /** Posizioni o materiali per richiesta raggruppata: abbastanza per poche chiamate, l'URL resta corto. */
     static final int BLOCCO = 15;
 

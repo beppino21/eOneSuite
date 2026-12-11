@@ -124,6 +124,44 @@ class ConnettoreSapPeTest {
             {"d":{"results":[{"BusinessPartner":"1000099","AddressID":"1","TransportZone":"ZI004"}]}}""";
 
     @Test
+    void quantitaAncoraAperteAncheDegliOrdiniConsegnati() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_SalesOrder?", 200, ORDINE_APERTO);
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+        var r1 = new it.eone.carico.core.modello.RiferimentoSchedulazione("700", "10", "1");
+        var r2 = new it.eone.carico.core.modello.RiferimentoSchedulazione("700", "10", "2");
+        var r9 = new it.eone.carico.core.modello.RiferimentoSchedulazione("700", "10", "9");
+        var p20 = new it.eone.carico.core.modello.RiferimentoSchedulazione("700", "20", "1");
+        var altro = new it.eone.carico.core.modello.RiferimentoSchedulazione("999", "10", "1");
+
+        var aperte = c.quantitaAncoraAperte(List.of(r1, r2, r9, p20, altro));
+
+        assertEquals(0, new BigDecimal("300").compareTo(aperte.get(r1)), "1000 meno i 700 consegnati");
+        assertEquals(0, new BigDecimal("500").compareTo(aperte.get(r2)));
+        assertEquals(BigDecimal.ZERO, aperte.get(r9), "schedulazione non piu' aperta");
+        assertEquals(BigDecimal.ZERO, aperte.get(p20), "posizione non piu' nell'ordine");
+        assertNull(aperte.get(altro));
+        String url = t.received().get(0).url();
+        assertTrue(!url.contains("OverallDeliveryStatus"), "anche gli ordini consegnati del tutto: " + url);
+        assertTrue(url.contains("SalesOrder%20eq%20%27999%27"), url);
+    }
+
+    @Test
+    void consegneDellePosizioniUnaPerConsegnaConLaData() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_OutbDeliveryItem", 200,
+                RecordedTransport.resource("/risposte/posizioni_consegna_80000305_prelevate.json"));
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+
+        var consegne = c.consegneDellePosizioni(List.of(new it.eone.carico.core.modello.RiferimentoSchedulazione("645", "10", "1")));
+
+        assertEquals(1, consegne.size(), "principale e sottoposizioni di partita sono una consegna sola");
+        assertEquals("80000305", consegne.get(0).consegna());
+        assertEquals("10", consegne.get(0).posizione());
+        assertTrue(consegne.get(0).creataIl() != null);
+        String url = t.received().get(0).url();
+        assertTrue(url.contains("ReferenceSDDocumentItem%20eq%20%27000010%27"), "posizione a 6 cifre: " + url);
+    }
+
+    @Test
     void gliOrdiniConsegnatiDelTenantNonDannoSchedulazioniAperte() {
         RecordedTransport t = new RecordedTransport()
                 .on("GET", "A_SalesOrder?", 200, RecordedTransport.resource("/risposte/ordini_cliente_1000076_con_schedulazioni.json"))

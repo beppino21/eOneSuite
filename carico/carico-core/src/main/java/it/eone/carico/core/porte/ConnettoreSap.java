@@ -72,6 +72,29 @@ public interface ConnettoreSap {
 
     List<SchedulazioneAperta> schedulazioniAperte(FiltroSchedulazioni filtro);
 
+    /**
+     * Quanto resta da consegnare in SAP di ciascuna schedulazione, letto dagli ordini qualunque sia il loro stato
+     * (anche consegnati del tutto). Una schedulazione non piu' aperta (consegnata, rifiutata, ridotta a zero) vale 0;
+     * una schedulazione di un ordine non trovato manca dalla mappa. Null: il connettore non sa fare il controllo
+     * (allora il controllo di allineamento non si fa).
+     */
+    default java.util.Map<RiferimentoSchedulazione, BigDecimal> quantitaAncoraAperte(
+            java.util.Collection<RiferimentoSchedulazione> schedulazioni) {
+        return null;
+    }
+
+    /** Una consegna di SAP che si riferisce a una posizione d'ordine. Data di creazione null se SAP non la da'. */
+    record ConsegnaDiPosizione(String consegna, String ordine, String posizione, LocalDate creataIl) {
+    }
+
+    /**
+     * Consegne esistenti in SAP per le posizioni d'ordine date (ordine + "/" + posizione), create da chiunque:
+     * il chiamante toglie quelle del flusso. Di base nessuna (controllo non disponibile).
+     */
+    default List<ConsegnaDiPosizione> consegneDellePosizioni(java.util.Collection<RiferimentoSchedulazione> posizioni) {
+        return List.of();
+    }
+
     /** Stock E dell'ordine/posizione, per partita. */
     List<StockPartita> stockSuOrdine(String ordine, String posizione);
 

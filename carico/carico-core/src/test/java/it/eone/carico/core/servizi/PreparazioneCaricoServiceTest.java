@@ -69,6 +69,13 @@ class PreparazioneCaricoServiceTest {
         }
 
         @Override
+        public java.util.Set<String> consegneDelFlusso(String societa, java.util.Collection<String> consegne) {
+            java.util.Set<String> out = new java.util.HashSet<>();
+            dati.values().forEach(v -> v.bpm().forEach(b -> b.consegna().filter(consegne::contains).ifPresent(out::add)));
+            return out;
+        }
+
+        @Override
         public List<Impegno> impegniAperti(String societa) {
             List<Impegno> out = new ArrayList<>();
             for (Viaggio v : dati.values()) {
@@ -78,9 +85,10 @@ class PreparazioneCaricoServiceTest {
                 for (Bpm b : v.bpm()) {
                     for (RigaBpm r : b.righe()) {
                         if (r.partite().isEmpty()) {
-                            out.add(new Impegno(v.id().get(), r.schedulazione(), null, null));
+                            out.add(new Impegno(v.id().get(), r.schedulazione(), null, null, v.stato()));
                         }
-                        r.partite().forEach(p -> out.add(new Impegno(v.id().get(), r.schedulazione(), p.partita(), p.quantita())));
+                        r.partite().forEach(p -> out.add(new Impegno(v.id().get(), r.schedulazione(), p.partita(),
+                                p.quantita(), v.stato())));
                     }
                 }
             }

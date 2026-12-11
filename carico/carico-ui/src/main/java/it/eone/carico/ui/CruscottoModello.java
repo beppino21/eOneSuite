@@ -108,7 +108,7 @@ public class CruscottoModello implements Serializable {
         piuVecchia = e.piuVecchia();
         righe = List.copyOf(e.righe());
         Set<RiferimentoSchedulazione> presenti = new LinkedHashSet<>();
-        righe.forEach(r -> presenti.add(r.schedulazione().riferimento()));
+        righe.stream().filter(r -> !r.isInCoda()).forEach(r -> presenti.add(r.schedulazione().riferimento()));
         selezione.retainAll(presenti);
     }
 
@@ -119,6 +119,11 @@ public class CruscottoModello implements Serializable {
 
     public List<RigaCruscotto> righe() {
         return righe;
+    }
+
+    /** Righe gia' in un Viaggio solo creato, mostrate "in coda". */
+    public long righeInCoda() {
+        return righe.stream().filter(RigaCruscotto::isInCoda).count();
     }
 
     /** Le voci della griglia nell'ordine di visualizzazione, con le intestazioni di gruppo se c'e' un raggruppamento. */
@@ -151,7 +156,11 @@ public class CruscottoModello implements Serializable {
         return selezione.contains(r.schedulazione().riferimento());
     }
 
+    /** Le righe in coda non si selezionano: sono gia' in un Viaggio. */
     public void seleziona(RigaCruscotto r, boolean si) {
+        if (si && r.isInCoda()) {
+            return;
+        }
         if (si) {
             selezione.add(r.schedulazione().riferimento());
         } else {
@@ -159,14 +168,20 @@ public class CruscottoModello implements Serializable {
         }
     }
 
+    /** Il gruppo e' selezionato se lo sono tutte le sue righe da caricare (quelle in coda non contano). */
     public boolean isGruppoSelezionato(Gruppo g) {
-        return !g.righe().isEmpty() && g.righe().stream().allMatch(this::isSelezionata);
+        return !g.daCaricare().isEmpty() && g.daCaricare().stream().allMatch(this::isSelezionata);
+    }
+
+    /** Un gruppo fatto solo di righe in coda non si seleziona. */
+    public boolean isGruppoSelezionabile(Gruppo g) {
+        return !g.daCaricare().isEmpty();
     }
 
     /** Il bottone del gruppo: se il gruppo e' tutto selezionato lo deseleziona, altrimenti lo seleziona tutto. */
     public void cambiaSelezioneGruppo(Gruppo g) {
         boolean si = !isGruppoSelezionato(g);
-        g.righe().forEach(r -> seleziona(r, si));
+        g.daCaricare().forEach(r -> seleziona(r, si));
     }
 
     public void deselezionaTutto() {

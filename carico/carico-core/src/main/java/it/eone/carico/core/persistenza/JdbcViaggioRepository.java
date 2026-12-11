@@ -370,8 +370,29 @@ public class JdbcViaggioRepository implements ViaggioRepository {
     }
 
     @Override
+    public java.util.Set<String> consegneDelFlusso(String societa, java.util.Collection<String> consegne) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        if (consegne.isEmpty()) {
+            return out;
+        }
+        String sql = "SELECT consegna FROM carico_core.bpm WHERE societa = ? AND consegna = ANY (?)";
+        try (Connection c = dataSource.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, societa);
+            ps.setArray(2, c.createArrayOf("varchar", consegne.toArray()));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(rs.getString(1));
+                }
+            }
+            return out;
+        } catch (SQLException e) {
+            throw new PersistenzaException("Lettura delle consegne del flusso fallita", e);
+        }
+    }
+
+    @Override
     public List<Impegno> impegniAperti(String societa) {
-        String sql = "SELECT v.id_viaggio, r.ordine, r.posizione, r.schedulazione, p.partita, p.quantita"
+        String sql = "SELECT v.id_viaggio, r.ordine, r.posizione, r.schedulazione, p.partita, p.quantita, v.stato"
                 + " FROM carico_core.viaggio v"
                 + " JOIN carico_core.bpm b ON b.id_viaggio = v.id_viaggio"
                 + " JOIN carico_core.bpm_riga r ON r.id_bpm = b.id_bpm"
@@ -386,7 +407,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 while (rs.next()) {
                     risultato.add(new Impegno(rs.getLong(1),
                             new RiferimentoSchedulazione(rs.getString(2), rs.getString(3), rs.getString(4)),
-                            rs.getString(5), rs.getBigDecimal(6)));
+                            rs.getString(5), rs.getBigDecimal(6), StatoCarico.daCodice(rs.getInt(7))));
                 }
             }
             return risultato;
@@ -419,6 +440,8 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 v.impostaDatiCamion(new DatiCamion(rs.getString("targa"), rs.getString("targa_rimorchio"),
                         rs.getString("container"), sigilli, rs.getBigDecimal("peso_vgm_kg")));
                 v.ripristinaStato(StatoCarico.daCodice(rs.getInt("stato")));
+                java.sql.Timestamp creato = rs.getTimestamp("creato_il");
+                v.ripristinaCreatoIl(creato == null ? null : creato.toLocalDateTime().toLocalDate());
                 v.impostaConduzione(Conduzione.valueOf(rs.getString("conduzione")));
             }
         }

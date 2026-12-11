@@ -29,6 +29,9 @@ public class CruscottoUI extends PageBean implements Serializable {
 
     private static final long serialVersionUID = 1L;
     private static final String EVIDENZA = "#BBDEFB";
+    /** Righe gia' in un Viaggio solo creato: sfondo della riga e, piu' carico, della copertura. */
+    private static final String IN_CODA = "#FFF3E0";
+    private static final String IN_CODA_FORTE = "#FFCC80";
 
     /** La webapp decide cosa fare dopo: tornare al menu, aprire il Viaggio appena creato. */
     public interface IListener extends Serializable {
@@ -67,7 +70,7 @@ public class CruscottoUI extends PageBean implements Serializable {
             m_modello.carica((testo, percento) -> org.eclnt.jsfserver.defaultscreens.BlockerInfo
                     .sendProgressToClient(testo, Math.max(1, Math.min(100, percento))));
             mostra();
-            m_stato = m_modello.righe().size() + " schedulazioni aperte";
+            m_stato = stato();
         } catch (RuntimeException e) {
             m_griglia.getItems().clear();
             m_stato = "";
@@ -75,7 +78,18 @@ public class CruscottoUI extends PageBean implements Serializable {
         }
     }
 
-    /** Ricostruisce le righe della griglia dal modello (dopo filtri, raggruppamento o selezione). */
+    /** "40 schedulazioni da caricare, 6 in coda nei Viaggi appena creati". */
+    private String stato() {
+        long coda = m_modello.righeInCoda();
+        long daCaricare = m_modello.righe().size() - coda;
+        return daCaricare + " schedulazioni da caricare" + (coda == 0 ? "" : ", " + coda + " in coda nei Viaggi appena creati");
+    }
+
+    /**
+     * Ricostruisce le righe della griglia dal modello (dopo una lettura o un cambio di raggruppamento).
+     * Non dopo una spunta: le righe leggono la selezione dal modello a ogni ridisegno, e ricostruirle
+     * riportava la griglia all'inizio (11/12).
+     */
     private void mostra() {
         m_griglia.getItems().clear();
         for (Voce v : m_modello.voci()) {
@@ -109,7 +123,7 @@ public class CruscottoUI extends PageBean implements Serializable {
             closePopup(ui);
             if (esito != null) {
                 mostra();
-                m_stato = m_modello.righe().size() + " schedulazioni aperte";
+                m_stato = stato();
                 Statusbar.outputSuccess("Viaggio " + esito.id().map(String::valueOf).orElse("") + " creato con "
                         + esito.bpm().size() + " BPM");
                 if (m_listener != null) m_listener.viaggioCreato(esito);
@@ -171,14 +185,36 @@ public class CruscottoUI extends PageBean implements Serializable {
             }
         }
 
-        /** La spunta di un gruppo cambia anche le sue righe: si ridisegna la griglia. */
-        public void onSelezione(ActionEvent ae) { mostra(); }
+        /**
+         * Spunta: niente da ricostruire. Anche per un gruppo le sue righe rileggono la selezione dal modello
+         * al ridisegno, e la griglia resta dov'era.
+         */
+        public void onSelezione(ActionEvent ae) { }
 
-        public String getSfondo() { return isGruppo() ? "#ECEFF1" : (isSelezionata() ? "#E3F2FD" : null); }
+        /** Le righe in coda e i gruppi fatti solo di righe in coda non hanno la spunta attiva. */
+        public boolean isSelezionabile() {
+            return isGruppo() ? m_modello.isGruppoSelezionabile(g()) : !r().isInCoda();
+        }
+
+        public boolean isInCoda() { return !isGruppo() && r().isInCoda(); }
+
+        public String getSfondo() {
+            if (isGruppo()) return "#ECEFF1";
+            if (r().isInCoda()) return IN_CODA;
+            return isSelezionata() ? "#E3F2FD" : null;
+        }
         public String getCarattere() { return isGruppo() ? "weight:bold" : null; }
 
         public String getConsegna() {
-            return isGruppo() ? g().chiave() + " (" + g().righe().size() + ")" : Formati.data(r().schedulazione().dataConsegna());
+            if (!isGruppo()) return Formati.data(r().schedulazione().dataConsegna());
+            return g().chiave() + " (" + g().daCaricare().size() + ")";
+        }
+
+        /** Gruppo con righe in coda: "di cui in coda 2 righe, 1.200 kg" (escluse dai totali del gruppo). */
+        public String getDiCuiInCoda() {
+            if (!isGruppo() || g().inCoda().isEmpty()) return "";
+            return "in coda: " + g().inCoda().size() + (g().inCoda().size() == 1 ? " riga, " : " righe, ")
+                    + Formati.kg(g().quantitaInCoda()) + " kg";
         }
         public long getConsegnaOrdinamento() {
             return isGruppo() || r().schedulazione().dataConsegna() == null ? 0 : r().schedulazione().dataConsegna().toEpochDay();
@@ -193,7 +229,8 @@ public class CruscottoUI extends PageBean implements Serializable {
         public String getDestinatario() { return isGruppo() ? "" : testo(r().schedulazione().destinatario()); }
         public String getZona() { return isGruppo() ? "" : testo(r().schedulazione().zona()); }
         public String getMateriale() { return isGruppo() ? "" : testo(r().schedulazione().materiale()); }
-        public String getDescrizione() { return isGruppo() ? "" : testo(r().schedulazione().descrizione()); }
+        /** Sul gruppo, la colonna mostra le righe in coda escluse dai totali. */
+        public String getDescrizione() { return isGruppo() ? getDiCuiInCoda() : testo(r().schedulazione().descrizione()); }
         public String getKg() { return Formati.kg(isGruppo() ? g().quantitaTotale() : r().quantita()); }
         public String getLordoSap() { return isGruppo() ? "" : Formati.kg(r().schedulazione().pesoLordoSapKg()); }
         public String getLordoStimato() { return Formati.kg(isGruppo() ? g().pesoLordoStimatoKg() : r().pesoLordoStimatoKg()); }
@@ -203,15 +240,20 @@ public class CruscottoUI extends PageBean implements Serializable {
         }
         public String getCopertura() {
             if (isGruppo()) return g().righeNonCoperte() == 0 ? "" : g().righeNonCoperte() + " non coperte";
+            if (r().isInCoda()) return "In coda – Viaggio " + r().inCoda().idViaggio();
             String testo = Formati.copertura(r().esito());
             // in parte coperta: quanto c'e' in stock E rispetto al fabbisogno (es. "Parziale 190/200")
             return r().esito() == it.eone.carico.core.regole.EsitoCopertura.PARZIALE
                     ? testo + " " + Formati.kg(r().copertura().disponibile()) + "/" + Formati.kg(r().quantita())
                     : testo;
         }
-        public String getColoreCopertura() { return isGruppo() ? null : Formati.coloreCopertura(r().esito()); }
+        public String getColoreCopertura() {
+            if (isGruppo()) return null;
+            return r().isInCoda() ? IN_CODA_FORTE : Formati.coloreCopertura(r().esito());
+        }
         public String getPartita() {
             if (isGruppo()) return "";
+            if (r().isInCoda()) return String.join(", ", r().inCoda().partite());
             // senza proposta si mostrano tra parentesi le partite in stock E della posizione
             return r().copertura().proposta().map(p -> p.partita()).orElseGet(() -> {
                 var c = r().copertura().candidate();

@@ -56,6 +56,7 @@ public class OperazioniCaricoService {
     private final ConnettoreSap sap;
     private final Registro registro;
     private final boolean uscitaMerciAutomatica;
+    private final AllineamentoSap allineamento;
 
     public OperazioniCaricoService(ViaggioRepository viaggi, ConnettoreSap sap) {
         this(viaggi, sap, Registro.NESSUNO, false);
@@ -75,6 +76,7 @@ public class OperazioniCaricoService {
         this.sap = Objects.requireNonNull(sap);
         this.registro = Objects.requireNonNull(registro);
         this.uscitaMerciAutomatica = uscitaMerciAutomatica;
+        this.allineamento = new AllineamentoSap(viaggi, sap);
     }
 
     public boolean uscitaMerciAutomatica() {
@@ -97,6 +99,7 @@ public class OperazioniCaricoService {
 
     public Viaggio iniziaCarico(String societa, long idViaggio) {
         Viaggio v = caricaPerFcs(societa, idViaggio);
+        allineamento.richiediAllineato(v, "iniziare il carico");
         MacchinaStati.iniziaCarico(v);
         viaggi.salva(v);
         annota(v, null, "CARICO_INIZIATO", null, UTENTE_FCS, Origine.WMS);
@@ -148,6 +151,7 @@ public class OperazioniCaricoService {
         if (v.conduzione() == Conduzione.MANUALE) {
             throw new TransizioneNonAmmessa("Il Viaggio " + idViaggio + " e' gia' in carico manuale");
         }
+        allineamento.richiediAllineato(v, "avviare il carico manuale");
         if (da == StatoCarico.DISPONIBILE) {
             MacchinaStati.iniziaCarico(v);
         } else if (da != StatoCarico.IN_CARICO) {
@@ -326,6 +330,7 @@ public class OperazioniCaricoService {
         if (v.stato() != StatoCarico.CHIUSO) {
             throw new TransizioneNonAmmessa("Spedizione ammessa solo a camion chiuso, stato " + v.stato());
         }
+        allineamento.richiediAllineato(v, "creare le consegne");
         List<String> consegne = new ArrayList<>();
         for (Bpm b : v.bpm()) {
             long idBpm = b.id().orElseThrow();

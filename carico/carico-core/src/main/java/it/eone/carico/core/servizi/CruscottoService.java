@@ -88,10 +88,20 @@ public class CruscottoService {
         List<Impegno> impegni = viaggi.impegniAperti(filtro.societa());
         Set<RiferimentoSchedulazione> giaInBpm = new HashSet<>();
         Map<String, BigDecimal> partiteImpegnate = new HashMap<>();
+        // Schedulazioni dei Viaggi ancora nello stato iniziale: si mostrano "in coda" (11/12)
+        Map<RiferimentoSchedulazione, RigaCruscotto.InCoda> inCoda = new HashMap<>();
         for (Impegno i : impegni) {
             giaInBpm.add(i.schedulazione());
             if (i.partita() != null && i.quantita() != null) {
                 partiteImpegnate.merge(chiavePartita(i.schedulazione(), i.partita()), i.quantita(), BigDecimal::add);
+            }
+            if (i.inComposizione()) {
+                RigaCruscotto.InCoda c = inCoda.get(i.schedulazione());
+                List<String> partite = new ArrayList<>(c == null ? List.of() : c.partite());
+                if (i.partita() != null && !i.partita().isEmpty() && !partite.contains(i.partita())) {
+                    partite.add(i.partita());
+                }
+                inCoda.put(i.schedulazione(), new RigaCruscotto.InCoda(i.idViaggio(), partite));
             }
         }
 
@@ -105,9 +115,16 @@ public class CruscottoService {
         LocalDate piuVecchia = null;
         List<SchedulazioneAperta> aperte = sap.schedulazioniAperte(senzaDa);
         long tOrdini = System.nanoTime();
+        List<SchedulazioneAperta> inCodaAperte = new ArrayList<>();
         for (SchedulazioneAperta s : aperte) {
-            if (giaInBpm.contains(s.riferimento()) || s.dataConsegna() == null
-                    || s.quantitaDaCaricare() == null || s.quantitaDaCaricare().signum() <= 0) {
+            if (s.dataConsegna() == null || s.quantitaDaCaricare() == null || s.quantitaDaCaricare().signum() <= 0) {
+                continue;
+            }
+            if (giaInBpm.contains(s.riferimento())) {
+                // in un Viaggio: si vede solo se il Viaggio e' nello stato iniziale e la data e' nella finestra
+                if (inCoda.containsKey(s.riferimento()) && (da == null || !s.dataConsegna().isBefore(da))) {
+                    inCodaAperte.add(s);
+                }
                 continue;
             }
             if (da != null && s.dataConsegna().isBefore(da)) {
@@ -125,12 +142,12 @@ public class CruscottoService {
 
         av.passo("Stock libero dei materiali...", 55);
         Map<String, Set<String>> materialiPerStabilimento = new LinkedHashMap<>();
-        perPosizione.values().forEach(g -> g.forEach(s -> {
+        java.util.stream.Stream.concat(perPosizione.values().stream().flatMap(List::stream), inCodaAperte.stream()).forEach(s -> {
             if (s.materiale() != null) {
                 materialiPerStabilimento.computeIfAbsent(s.stabilimento() == null ? "" : s.stabilimento(),
                         k -> new java.util.TreeSet<>()).add(s.materiale());
             }
-        }));
+        });
         Map<String, BigDecimal> stockLibero = new HashMap<>();
         materialiPerStabilimento.forEach((stab, materiali) -> sap.stockLiberoMateriali(materiali, stab.isEmpty() ? null : stab)
                 .forEach((m, q) -> stockLibero.put(m + "|" + stab, q)));
@@ -167,13 +184,27 @@ public class CruscottoService {
                 righe.add(new RigaCruscotto(s, c, libero, preparazione.stima(imballo, s.quantitaDaCaricare()), imballo));
             }
         }
+        for (SchedulazioneAperta s : inCodaAperte) {
+            BigDecimal libero = s.materiale() == null ? BigDecimal.ZERO
+                    : stockLibero.getOrDefault(s.materiale() + "|" + (s.stabilimento() == null ? "" : s.stabilimento()),
+                    BigDecimal.ZERO);
+            EsitoImballo imballo = s.materiale() == null ? null : imballi.computeIfAbsent(
+                    s.destinatario() + "|" + s.materiale(),
+                    k -> preparazione.imballo(filtro.societa(), s.destinatario(), s.materiale()));
+            // copertura gia' decisa nel BPM: qui non si ricalcola sullo stock (le sue partite sono impegnate)
+            Copertura c = new Copertura(new CalcoloCopertura.Schedulazione(s.riferimento(), s.dataConsegna(),
+                    s.quantitaDaCaricare()), it.eone.carico.core.regole.EsitoCopertura.COPERTA, java.util.Optional.empty(),
+                    List.of(), s.quantitaDaCaricare());
+            righe.add(new RigaCruscotto(s, c, libero, preparazione.stima(imballo, s.quantitaDaCaricare()), imballo,
+                    inCoda.get(s.riferimento())));
+        }
         long tFine = System.nanoTime();
         righe.sort(Comparator.comparing((RigaCruscotto r) -> r.schedulazione().dataConsegna())
                 .thenComparing(r -> r.schedulazione().riferimento().ordine())
                 .thenComparing(r -> r.schedulazione().riferimento().posizione())
                 .thenComparing(r -> r.schedulazione().riferimento().schedulazione()));
         System.getLogger(CruscottoService.class.getName()).log(System.Logger.Level.INFO,
-                "Cruscotto: " + righe.size() + " righe, " + totale + " posizioni, " + imballi.size() + " imballi in "
+                "Cruscotto: " + righe.size() + " righe (" + inCodaAperte.size() + " in coda), " + totale + " posizioni, " + imballi.size() + " imballi in "
                         + ms(t0, tFine) + " ms (ordini " + ms(t0, tOrdini) + ", stock E " + ms(tOrdini, tStockE)
                         + ", stock libero " + ms(tStockE, tLibero) + ", imballi e coperture " + ms(tLibero, tFine) + ")");
         av.passo("Fatto: " + righe.size() + " righe", 100);

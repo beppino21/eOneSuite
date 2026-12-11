@@ -107,6 +107,11 @@ public class GestioneViaggiService {
                 .orElseThrow(() -> new TransizioneNonAmmessa("Viaggio " + idViaggio + " non trovato"));
     }
 
+    /** Righe del Viaggio non piu' allineate con SAP (lavorate fuori dal flusso): bloccano i passaggi in avanti. */
+    public List<AllineamentoSap.Anomalia> anomalie(Viaggio v) {
+        return preparazione.allineamento().verifica(v);
+    }
+
     /** Rilegge lo stock E e riapplica la copertura alle righe modificabili; esito per riga. */
     public Map<RiferimentoSchedulazione, EsitoCopertura> aggiornaDaStock(Viaggio v) {
         return preparazione.aggiornaDaStock(v);

@@ -44,6 +44,9 @@ public class ViaggioModello implements Serializable {
     private final long idViaggio;
     private Viaggio viaggio;
     private Map<RiferimentoSchedulazione, EsitoCopertura> esiti = new HashMap<>();
+    /** Anomalie di allineamento con SAP per BPM e riga ("idBpm/riga"); testo se il controllo non e' riuscito. */
+    private Map<String, String> anomalie = new HashMap<>();
+    private String controlloNonRiuscito;
     private boolean confermaAnnullamento;
     private boolean confermaCaricoManuale;
 
@@ -69,10 +72,55 @@ public class ViaggioModello implements Serializable {
         viaggio = servizio().dettaglio(societa, idViaggio);
         if (daStock) {
             esiti = new HashMap<>(servizio().aggiornaDaStock(viaggio));
+            verificaAllineamento();
         }
         copiaTestata();
         confermaAnnullamento = false;
         confermaCaricoManuale = false;
+    }
+
+    /**
+     * Controllo di allineamento con SAP (righe lavorate fuori dal flusso). Se SAP non risponde il Viaggio si mostra
+     * lo stesso, con l'avviso: i passaggi in avanti rifaranno il controllo e lo rifiuteranno se serve.
+     */
+    public void verificaAllineamento() {
+        try {
+            registraAnomalie(servizio().anomalie(viaggio));
+            controlloNonRiuscito = null;
+        } catch (RuntimeException e) {
+            anomalie = new HashMap<>();
+            controlloNonRiuscito = "Controllo di allineamento con SAP non riuscito: " + e.getMessage();
+        }
+    }
+
+    /** Anomalie arrivate da un passaggio rifiutato: si mostrano subito sulle righe. */
+    public void registraAnomalie(List<it.eone.carico.core.servizi.AllineamentoSap.Anomalia> lista) {
+        Map<String, String> m = new HashMap<>();
+        lista.forEach(a -> m.put(a.idBpm() + "/" + a.riga(), a.testo()));
+        anomalie = m;
+    }
+
+    /** Anomalia della riga, o null. */
+    public String anomalia(Bpm b, RigaBpm r) {
+        return anomalie.get(b.id().orElse(null) + "/" + r.riga());
+    }
+
+    /** Il BPM ha almeno una riga non allineata. */
+    public boolean bpmConAnomalie(Bpm b) {
+        return b.righe().stream().anyMatch(r -> anomalia(b, r) != null);
+    }
+
+    /** "2 righe non piu' allineate con SAP: ..." per la testata della pagina, o vuoto. */
+    public String avvisoAllineamento() {
+        if (controlloNonRiuscito != null) {
+            return controlloNonRiuscito;
+        }
+        if (anomalie.isEmpty()) {
+            return "";
+        }
+        int n = anomalie.size();
+        return (n == 1 ? "1 riga non piu' allineata" : n + " righe non piu' allineate") + " con SAP (lavorate fuori dal flusso):"
+                + " il Viaggio non puo' andare avanti. Togliere le righe segnalate o annullare il Viaggio.";
     }
 
     private void copiaTestata() {

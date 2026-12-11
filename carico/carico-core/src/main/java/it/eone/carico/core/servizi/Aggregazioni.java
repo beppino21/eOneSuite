@@ -29,14 +29,28 @@ public final class Aggregazioni {
             righe = List.copyOf(righe);
         }
 
+        /** Righe da caricare: i totali del gruppo contano solo queste, non quelle gia' in coda in un Viaggio. */
+        public List<RigaCruscotto> daCaricare() {
+            return righe.stream().filter(r -> !r.isInCoda()).toList();
+        }
+
+        public List<RigaCruscotto> inCoda() {
+            return righe.stream().filter(RigaCruscotto::isInCoda).toList();
+        }
+
         public BigDecimal quantitaTotale() {
-            return righe.stream().map(RigaCruscotto::quantita).reduce(BigDecimal.ZERO, BigDecimal::add);
+            return daCaricare().stream().map(RigaCruscotto::quantita).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        /** Kg delle righe in coda, mostrati a parte ("in coda"). */
+        public BigDecimal quantitaInCoda() {
+            return inCoda().stream().map(RigaCruscotto::quantita).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
 
         /** Peso lordo stimato del gruppo; vuoto se manca la stima di almeno una riga. */
         public java.util.Optional<BigDecimal> pesoLordoStimatoKg() {
             BigDecimal totale = BigDecimal.ZERO;
-            for (RigaCruscotto r : righe) {
+            for (RigaCruscotto r : daCaricare()) {
                 java.util.Optional<BigDecimal> p = r.pesoLordoStimatoKg();
                 if (p.isEmpty()) {
                     return java.util.Optional.empty();
@@ -48,12 +62,12 @@ public final class Aggregazioni {
 
         /** Pallet stimati del gruppo (le righe senza stima non contano). */
         public int pallet() {
-            return righe.stream().mapToInt(r -> r.pallet().orElse(0)).sum();
+            return daCaricare().stream().mapToInt(r -> r.pallet().orElse(0)).sum();
         }
 
         /** Righe del gruppo non coperte da una sola partita (attenzione o scoperte). */
         public long righeNonCoperte() {
-            return righe.stream().filter(r -> r.esito() != EsitoCopertura.COPERTA).count();
+            return daCaricare().stream().filter(r -> r.esito() != EsitoCopertura.COPERTA).count();
         }
     }
 
