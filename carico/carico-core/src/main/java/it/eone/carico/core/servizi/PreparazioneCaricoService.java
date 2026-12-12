@@ -218,6 +218,11 @@ public class PreparazioneCaricoService {
     }
 
     /** Stato 4: il Viaggio e' pronto per il carico. */
+    /** Il connettore verso SAP (letture di contorno per le pagine: indirizzi). */
+    public ConnettoreSap sap() {
+        return sap;
+    }
+
     /** Attiva gli imballi di eccezione (all'avvio, con l'archivio della webapp). */
     public void usaEccezioni(it.eone.carico.core.persistenza.EccezioniImballo archivio) {
         this.eccezioni = Objects.requireNonNull(archivio);

@@ -219,6 +219,76 @@ public class ConnettoreSapPe implements ConnettoreSap {
     }
 
     /** Zona di trasporto del business partner (indirizzo standard); null se non c'e'. */
+    /** Fornitore da {@code A_Supplier} (API_BUSINESS_PARTNER, gia' usata per gli indirizzi). */
+    @Override
+    public java.util.Optional<Fornitore> fornitore(String codice) {
+        String c = codice == null ? "" : codice.trim();
+        if (c.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        for (Map<String, Object> n : s4.getCollection(BP + "A_Supplier?$format=json&$select=Supplier,SupplierName&$filter="
+                + enc("Supplier eq " + lit(c)))) {
+            return java.util.Optional.of(new Fornitore(text(n, "Supplier"), text(n, "SupplierName")));
+        }
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * Fornitori per codice esatto o parte del nome. Il nome si cerca cosi' com'e' scritto e in maiuscolo (OData V2 non
+     * ha un confronto senza maiuscole affidabile su tutti i servizi): "rossi" trova anche "ROSSI".
+     */
+    @Override
+    public List<Fornitore> cercaFornitori(String testo) {
+        String t = testo == null ? "" : testo.trim().replace("'", "''");
+        if (t.isEmpty()) {
+            return List.of();
+        }
+        String up = t.toUpperCase(java.util.Locale.ROOT);
+        String cap = t.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + t.substring(1);
+        java.util.Set<String> varianti = new java.util.LinkedHashSet<>(List.of(t, up, cap));
+        String filtro = "Supplier eq '" + up + "'" + varianti.stream()
+                .map(v -> " or substringof('" + v + "',SupplierName)").reduce("", String::concat);
+        Map<String, Fornitore> out = new java.util.LinkedHashMap<>();
+        for (Map<String, Object> n : s4.getCollection(BP + "A_Supplier?$format=json&$select=Supplier,SupplierName&$top=50"
+                + "&$orderby=SupplierName&$filter=" + enc(filtro))) {
+            out.putIfAbsent(text(n, "Supplier"), new Fornitore(text(n, "Supplier"), text(n, "SupplierName")));
+        }
+        return new ArrayList<>(out.values());
+    }
+
+    /**
+     * Indirizzi dei destinatari dall'anagrafica BP ({@code A_BusinessPartnerAddress}, primo indirizzo), con il nome
+     * da {@code A_BusinessPartner}: {@value #BLOCCO} destinatari per richiesta.
+     */
+    @Override
+    public Map<String, IndirizzoSpedizione> indirizzi(java.util.Collection<String> destinatari) {
+        List<String> lista = new ArrayList<>(new java.util.LinkedHashSet<>(destinatari));
+        lista.removeIf(d -> d == null || d.isBlank());
+        Map<String, String> perNormale = new HashMap<>();
+        lista.forEach(d -> perNormale.put(senzaZeri(d), d));
+        Map<String, IndirizzoSpedizione> out = new HashMap<>();
+        for (int i = 0; i < lista.size(); i += BLOCCO) {
+            List<String> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
+            String filtro = String.join(" or ", blocco.stream().map(bp -> "BusinessPartner eq " + lit(bp)).toList());
+            Map<String, String> nomi = new HashMap<>();
+            for (Map<String, Object> b : s4.getCollection(BP + "A_BusinessPartner?$format=json&$select=BusinessPartner,"
+                    + "BusinessPartnerFullName&$filter=" + enc(filtro))) {
+                nomi.put(senzaZeri(text(b, "BusinessPartner")), text(b, "BusinessPartnerFullName"));
+            }
+            for (Map<String, Object> a : s4.getCollection(BP + "A_BusinessPartnerAddress?$format=json&$filter=" + enc(filtro))) {
+                String chiave = senzaZeri(text(a, "BusinessPartner"));
+                String bp = perNormale.get(chiave);
+                if (bp == null || out.containsKey(bp)) {
+                    continue;
+                }
+                String via = (text(a, "StreetName") + " " + text(a, "HouseNumber")).trim();
+                out.put(bp, new IndirizzoSpedizione(bp, nomi.getOrDefault(chiave, ""), via, text(a, "PostalCode"),
+                        text(a, "CityName"), text(a, "Region"), text(a, "Country")));
+            }
+        }
+        return out;
+    }
+
     /** Zona di trasporto di piu' business partner: una richiesta ogni {@value #BLOCCO}. Prima zona non vuota. */
     private Map<String, String> zoneDiTrasporto(java.util.Collection<String> businessPartner) {
         List<String> lista = new ArrayList<>(businessPartner);

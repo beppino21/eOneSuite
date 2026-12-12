@@ -1,0 +1,93 @@
+package it.eone.carico.core.servizi;
+
+import it.eone.carico.core.modello.AnagraficaVettore;
+import it.eone.carico.core.modello.TransizioneNonAmmessa;
+import it.eone.carico.core.persistenza.VettoriRepository;
+import it.eone.carico.core.porte.ConnettoreSap;
+import it.eone.carico.core.porte.ConnettoreSap.Fornitore;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Vettori del carico (12/12): si abilitano fornitori che esistono in SAP. Niente anagrafica doppia: il codice e' quello
+ * del fornitore SAP (serve anche al Freight Order), il nome si legge da SAP all'abilitazione e su richiesta.
+ */
+public class VettoriService {
+
+    private final VettoriRepository vettori;
+    private final ConnettoreSap sap;
+
+    public VettoriService(VettoriRepository vettori, ConnettoreSap sap) {
+        this.vettori = Objects.requireNonNull(vettori);
+        this.sap = Objects.requireNonNull(sap);
+    }
+
+    public List<AnagraficaVettore> elenco(String societa) {
+        return vettori.elenco(societa);
+    }
+
+    public List<AnagraficaVettore> attivi(String societa) {
+        return vettori.elenco(societa).stream().filter(AnagraficaVettore::attivo).toList();
+    }
+
+    public Optional<AnagraficaVettore> trova(String societa, String fornitore) {
+        return fornitore == null || fornitore.isBlank() ? Optional.empty() : vettori.trova(societa, fornitore.trim());
+    }
+
+    /** Fornitori di SAP per codice o parte del nome, per sceglierli. */
+    public List<Fornitore> cercaInSap(String testo) {
+        if (testo == null || testo.isBlank()) {
+            throw new TransizioneNonAmmessa("Scrivere il codice o una parte del nome del fornitore");
+        }
+        return sap.cercaFornitori(testo.trim());
+    }
+
+    /** Abilita come vettore un fornitore di SAP (deve esistere); se c'e' gia' lo riattiva e ne rilegge il nome. */
+    public AnagraficaVettore abilita(String societa, String fornitore) {
+        String codice = fornitore == null ? "" : fornitore.trim();
+        if (codice.isEmpty()) {
+            throw new TransizioneNonAmmessa("Indicare il codice del fornitore");
+        }
+        Fornitore f = sap.fornitore(codice)
+                .orElseThrow(() -> new TransizioneNonAmmessa("Fornitore " + codice + " non trovato in SAP"));
+        String nota = vettori.trova(societa, f.codice()).map(AnagraficaVettore::nota).orElse(null);
+        AnagraficaVettore v = new AnagraficaVettore(f.codice(), taglia(f.nome(), 80), nota, true);
+        vettori.salva(societa, v);
+        return v;
+    }
+
+    /** Cambia nota e stato attivo (il nome viene da SAP). */
+    public AnagraficaVettore aggiorna(String societa, String fornitore, String nota, boolean attivo) {
+        AnagraficaVettore v = trova(societa, fornitore)
+                .orElseThrow(() -> new TransizioneNonAmmessa("Vettore " + fornitore + " non abilitato"));
+        String n = nota == null || nota.isBlank() ? null : nota.trim();
+        if (n != null && n.length() > 120) {
+            throw new TransizioneNonAmmessa("Nota troppo lunga (al massimo 120 caratteri)");
+        }
+        AnagraficaVettore nuovo = new AnagraficaVettore(v.fornitore(), v.nome(), n, attivo);
+        vettori.salva(societa, nuovo);
+        return nuovo;
+    }
+
+    public boolean elimina(String societa, String fornitore) {
+        return vettori.elimina(societa, fornitore);
+    }
+
+    private static String taglia(String s, int max) {
+        return s == null ? null : s.length() <= max ? s : s.substring(0, max);
+    }
+
+    /** Nessuna anagrafica (installazioni senza la tabella). */
+    public static VettoriService nessuno(ConnettoreSap sap) {
+        return new VettoriService(new VettoriRepository() {
+            @Override public List<AnagraficaVettore> elenco(String s) { return List.of(); }
+            @Override public Optional<AnagraficaVettore> trova(String s, String f) { return Optional.empty(); }
+            @Override public void salva(String s, AnagraficaVettore v) {
+                throw new UnsupportedOperationException("Anagrafica vettori non attiva in questa installazione");
+            }
+            @Override public boolean elimina(String s, String f) { return false; }
+        }, sap);
+    }
+}

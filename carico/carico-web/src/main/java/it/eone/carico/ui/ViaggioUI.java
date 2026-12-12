@@ -161,6 +161,23 @@ public class ViaggioUI extends PageBean implements Serializable {
         return vvb;
     }
 
+    /** Elenco dei vettori abilitati per vettore e vettore 2. */
+    public org.eclnt.jsfserver.elements.util.ValidValuesBinding getVettoriVvb() {
+        return vettoriVvb(m_modello.viaggio() == null ? null : m_modello.getVettore());
+    }
+
+    public org.eclnt.jsfserver.elements.util.ValidValuesBinding getVettori2Vvb() {
+        return vettoriVvb(m_modello.viaggio() == null ? null : m_modello.getVettore2());
+    }
+
+    private org.eclnt.jsfserver.elements.util.ValidValuesBinding vettoriVvb(String attuale) {
+        org.eclnt.jsfserver.elements.util.ValidValuesBinding vvb = new org.eclnt.jsfserver.elements.util.ValidValuesBinding();
+        if (m_modello.viaggio() != null) {
+            m_modello.vettoriProponibili(attuale).forEach(vvb::addValidValue);
+        }
+        return vvb;
+    }
+
     public String getCapienza() { return m_modello.viaggio() == null ? "" : m_modello.capienza(); }
     public boolean isConCapienza() { return !getCapienza().isEmpty(); }
     public String getColoreCapienza() { return m_modello.viaggio() != null && m_modello.oltreCapienza() ? "#B00020" : "#1B5E20"; }
@@ -230,6 +247,9 @@ public class ViaggioUI extends PageBean implements Serializable {
         }
         public boolean isConLinkConsegna() { return getLinkConsegna() != null; }
         public boolean isSenzaLinkConsegna() { return !isConLinkConsegna(); }
+        /** Sul BPM: nome e indirizzo del destinatario merci (anagrafica BP). */
+        public String getIndirizzo() { return isBpm() ? m_modello.indirizzo(b()) : ""; }
+
         public String getDescrizione() {
             return isBpm() ? GestioneViaggiService.descrivi(b().statoComposizione()) : (r().descrizione() == null ? "" : r().descrizione());
         }

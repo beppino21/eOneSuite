@@ -114,6 +114,19 @@ public class GestioneViaggiService {
         this.mezzi = new MezziService(archivio);
     }
 
+    private volatile VettoriService vettori;
+
+    /** Attiva l'anagrafica dei vettori (all'avvio, con l'archivio della webapp). */
+    public void usaVettori(it.eone.carico.core.persistenza.VettoriRepository archivio) {
+        this.vettori = new VettoriService(archivio, preparazione.sap());
+    }
+
+    /** Vettori del carico: fornitori di SAP abilitati. */
+    public VettoriService vettori() {
+        VettoriService v = vettori;
+        return v != null ? v : VettoriService.nessuno(preparazione.sap());
+    }
+
     /** Anagrafica dei mezzi, per la sua pagina e per la scelta del mezzo nel Viaggio. */
     public MezziService mezzi() {
         return mezzi;
@@ -122,6 +135,11 @@ public class GestioneViaggiService {
     /** Imballi (anche di eccezione), stime e composizione: per le schermate che li cambiano. */
     public PreparazioneCaricoService preparazione() {
         return preparazione;
+    }
+
+    /** Indirizzi dei destinatari del Viaggio (una lettura per tutto il Viaggio). */
+    public Map<String, it.eone.carico.core.porte.ConnettoreSap.IndirizzoSpedizione> indirizzi(Viaggio v) {
+        return preparazione.sap().indirizzi(v.bpm().stream().map(Bpm::destinatario).distinct().toList());
     }
 
     /** Righe del Viaggio non piu' allineate con SAP (lavorate fuori dal flusso): bloccano i passaggi in avanti. */

@@ -32,8 +32,8 @@
 </t:row>
 <t:row id="vd_6" coldistance="6" >
 <t:calendarfield id="vd_6d" enabled="#{d.ViaggioUI.testataModificabile}" format="date" formatmask="dd/MM/yyyy" labeltext="Data carico" timezone="LOCAL" value="#{d.ViaggioUI.testata.dataCarico}" width="110" />
-<t:field id="vd_6v" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Vettore" text="#{d.ViaggioUI.testata.vettore}" width="100" />
-<t:field id="vd_6v2" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Vettore 2 (subappalto)" text="#{d.ViaggioUI.testata.vettore2}" width="160" />
+<t:combobox id="vd_6v" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Vettore" validvaluesbinding="#{d.ViaggioUI.vettoriVvb}" value="#{d.ViaggioUI.testata.vettore}" width="240" />
+<t:combobox id="vd_6v2" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Vettore 2 (subappalto)" validvaluesbinding="#{d.ViaggioUI.vettori2Vvb}" value="#{d.ViaggioUI.testata.vettore2}" width="240" />
 <t:combobox id="vd_6m" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Mezzo" validvaluesbinding="#{d.ViaggioUI.mezziVvb}" value="#{d.ViaggioUI.testata.mezzo}" width="220" />
 <t:field id="vd_6p" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Portata kg" text="#{d.ViaggioUI.testata.portataKg}" width="80" />
 <t:field id="vd_6pp" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Posti pallet" text="#{d.ViaggioUI.testata.postiPallet}" width="60" />
@@ -59,8 +59,17 @@
 <!-- BPM e righe -->
 <t:row id="vd_9" >
 <t:fixgrid id="vd_g" avoidrowstretching="true" height="100%" objectbinding="#{d.ViaggioUI.griglia}" sbvisibleamount="20" width="100%" >
+<t:gridcol id="vd_c0" text="Tappa" width="72" >
+<t:row id="vd_c0r" coldistance="2" >
+<t:button id="vd_bsu" actionListener=".{onSu}" enabled=".{puoSalire}" rendered=".{puoSpostare}" text="▲" tooltip="Tappa prima (si scarica prima, si carica dopo)" width="32" />
+<t:button id="vd_bgiu" actionListener=".{onGiu}" enabled=".{puoScendere}" rendered=".{puoSpostare}" text="▼" tooltip="Tappa dopo (si scarica dopo, si carica prima)" width="32" />
+</t:row>
+</t:gridcol>
 <t:gridcol id="vd_c1" text="Tappa · BPM / ordine/pos/sched" width="250" >
 <t:label id="vd_c1l" background=".{sfondo}" font=".{carattere}" text=".{chi}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vd_c1i" text="Destinazione" width="300" >
+<t:label id="vd_c1il" background=".{sfondo}" text=".{indirizzo}" tooltip=".{indirizzo}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vd_c2" text="Materiale" width="85" >
 <t:label id="vd_c2l" background=".{sfondo}" text=".{materiale}" width="100%" />
@@ -100,11 +109,9 @@
 <t:gridcol id="vd_c10" text="Avvisi" width="260" >
 <t:label id="vd_c10l" background=".{sfondoAvviso}" foreground="#B00020" text=".{avviso}" tooltip=".{avviso}" width="100%" />
 </t:gridcol>
-<t:gridcol id="vd_c11" text="Azioni" width="400" >
+<t:gridcol id="vd_c11" text="Azioni" width="330" >
 <t:pane id="vd_c11p" background=".{sfondo}" width="100%" >
 <t:row id="vd_c11r" coldistance="4" >
-<t:button id="vd_bsu" actionListener=".{onSu}" enabled=".{puoSalire}" rendered=".{puoSpostare}" text="▲" tooltip="Tappa prima (si scarica prima, si carica dopo)" width="30" />
-<t:button id="vd_bgiu" actionListener=".{onGiu}" enabled=".{puoScendere}" rendered=".{puoSpostare}" text="▼" tooltip="Tappa dopo (si scarica dopo, si carica prima)" width="30" />
 <t:button id="vd_bc" actionListener=".{onConferma}" rendered=".{puoConfermare}" text="Conferma (C)" width="100" />
 <t:button id="vd_bb" actionListener=".{onRiapriBpm}" rendered=".{puoRiaprire}" text="Riapri (B)" width="90" />
 <t:button id="vd_ba" actionListener=".{onAvvia}" rendered=".{puoAvviare}" text="Prepara prelievo (2)" width="140" />

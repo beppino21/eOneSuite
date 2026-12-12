@@ -294,8 +294,8 @@ un suo errore diventa un avviso, la spedizione resta. Motivo, oltre al controllo
 `PostGoodsIssue` subito dopo la creazione è fallito con `LE_SHP_ODATA_API_OD/026` (consegna 80000313),
 probabilmente perché la consegna era ancora in elaborazione (FU di TM).
 
-Schema 0.3 (12/12): `carico_schema_v0.3.sql` per i database nuovi; per quelli esistenti
-`carico_migrate_0.1_to_0.2.sql` (se alla 0.1) e `carico_migrate_0.2_to_0.3.sql`, poi `carico_grants_app.sql`.
+Schema 0.4 (12/12): `carico_schema_v0.4.sql` per i database nuovi; per quelli esistenti le migrazioni in ordine
+(`0.1_to_0.2`, `0.2_to_0.3`, `0.3_to_0.4`, da dove si e'), poi `carico_grants_app.sql`.
 
 Da provare sul tenant: la sequenza completa da applicazione con più partite e con due ordini nello stesso BPM;
 la consegna non ancora provata con posizioni senza partita.
@@ -585,3 +585,18 @@ teneva impegnata la partita TEST004: la divisione per partita e' stata rifiutata
 LE_SHP_ODATA_API_OD/026. Ora: (1) il controllo di allineamento segnala le consegne fuori dal flusso ancora aperte
 (GoodsMovementStatus diverso da C) di qualunque data, e ignora solo quelle chiuse e piu' vecchie del Viaggio;
 (2) `S4System` aggiunge agli errori i messaggi di dettaglio di SAP (V2 `innererror.errordetails`, V4 `details`).
+
+### Vettori, indirizzi, tappe a inizio riga (12/12 mattina)
+
+**Vettori.** Decisione di Beppe: nessuna anagrafica vettori propria che copi quella di SAP (le specificita'
+anagrafiche cambiano da progetto a progetto). La tabella `vettore` (schema 0.4) abilita fornitori di SAP come vettori
+del carico: codice fornitore (lo stesso che servira' al Freight Order), nome letto da `A_Supplier` all'abilitazione
+(promemoria, si rilegge a richiesta), nota e attivo. Pagina "Vettori" dal menu: cerca in SAP per codice o parte del
+nome, abilita, disattiva, annota. Nella testata del Viaggio vettore e vettore 2 si scelgono tra gli attivi.
+`A_Supplier` sta in API_BUSINESS_PARTNER, gia' usata dal carico per gli indirizzi.
+
+**Indirizzi.** Sul BPM la colonna "Destinazione": nome e primo indirizzo dell'anagrafica del destinatario merci
+(`A_BusinessPartner`, `A_BusinessPartnerAddress`), una lettura per Viaggio. Non vede un indirizzo scritto a mano
+sull'ordine (destinatario occasionale): per quello va letto l'indirizzo del partner dell'ordine.
+
+**Tappe.** Le frecce ▲▼ sono nella prima colonna della griglia del Viaggio, sempre visibili.

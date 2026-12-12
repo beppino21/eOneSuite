@@ -6,6 +6,7 @@ import it.eone.carico.ui.ViaggiUI;
 import it.eone.carico.ui.CaricoManualeUI;
 import it.eone.carico.ui.ViaggioUI;
 import it.eone.carico.ui.MezziUI;
+import it.eone.carico.ui.VettoriUI;
 import it.eone.carico.ui.web.SessioneCarico.Utente;
 import it.eone.connect.oidc.OidcClient.Identity;
 import it.eone.web.AccessoOidc;
@@ -135,6 +136,10 @@ public class OutestUI extends WorkpageDispatchedPageBean implements Serializable
             mostraCruscotto();
         } else if (MenuUI.VIAGGI.equals(scelta)) {
             mostraViaggi();
+        } else if (MenuUI.VETTORI.equals(scelta)) {
+            VettoriUI ui = new VettoriUI();
+            ui.prepare(this::mostraMenu);
+            m_contentUI = ui;
         } else if (MenuUI.MEZZI.equals(scelta)) {
             MezziUI ui = new MezziUI();
             ui.prepare(this::mostraMenu);

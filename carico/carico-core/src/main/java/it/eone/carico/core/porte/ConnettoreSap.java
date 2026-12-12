@@ -83,6 +83,43 @@ public interface ConnettoreSap {
         return null;
     }
 
+    /** Un fornitore di SAP (per abilitarlo come vettore). */
+    record Fornitore(String codice, String nome) {
+    }
+
+    /** Fornitore per codice; vuoto se non esiste. Di base nessuno. */
+    default java.util.Optional<Fornitore> fornitore(String codice) {
+        return java.util.Optional.empty();
+    }
+
+    /** Fornitori il cui codice e' il testo o il cui nome lo contiene (al massimo 50). Di base nessuno. */
+    default List<Fornitore> cercaFornitori(String testo) {
+        return List.of();
+    }
+
+    /** Indirizzo di un destinatario merci (anagrafica del business partner). */
+    record IndirizzoSpedizione(String destinatario, String nome, String via, String cap, String citta, String provincia,
+                               String paese) {
+        /** "Via Roma 1, 42015 Correggio (RE) IT" */
+        public String testo() {
+            StringBuilder sb = new StringBuilder();
+            if (via != null && !via.isBlank()) sb.append(via.trim());
+            String luogo = ((cap == null ? "" : cap.trim()) + " " + (citta == null ? "" : citta.trim())).trim();
+            if (!luogo.isEmpty()) sb.append(sb.length() > 0 ? ", " : "").append(luogo);
+            if (provincia != null && !provincia.isBlank()) sb.append(" (").append(provincia.trim()).append(")");
+            if (paese != null && !paese.isBlank()) sb.append(" ").append(paese.trim());
+            return sb.toString();
+        }
+    }
+
+    /**
+     * Indirizzi dei destinatari merci, dall'anagrafica del business partner (non un indirizzo scritto a mano
+     * sull'ordine). Di base nessuno: la pagina mostra solo il codice.
+     */
+    default java.util.Map<String, IndirizzoSpedizione> indirizzi(java.util.Collection<String> destinatari) {
+        return java.util.Map.of();
+    }
+
     /** Una consegna di SAP che si riferisce a una posizione d'ordine. Data di creazione null se SAP non la da'. */
     record ConsegnaDiPosizione(String consegna, String ordine, String posizione, LocalDate creataIl,
                                boolean uscitaMerciRegistrata) {

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="vt_0" beanbinding="#{d.VettoriUI}" />
+<t:rowtitlebar id="vt_1" text="Vettori" />
+<t:rowheader id="vt_2" >
+<t:button id="vt_2m" actionListener="#{d.VettoriUI.onMenu}" text="« Menu" width="80" />
+</t:rowheader>
+<t:rowbodypane id="vt_3" padding="14" rowdistance="8" >
+<t:row id="vt_4" >
+<t:label id="vt_4l" font="weight:bold" text="Vettori abilitati (fornitori di SAP)" />
+</t:row>
+<t:row id="vt_5" >
+<t:fixgrid id="vt_g" avoidrowstretching="true" height="220" objectbinding="#{d.VettoriUI.vettori}" sbvisibleamount="8" width="720" >
+<t:gridcol id="vt_c1" text="Fornitore" width="110" >
+<t:label id="vt_c1l" foreground=".{colore}" text=".{fornitore}" />
+</t:gridcol>
+<t:gridcol id="vt_c2" text="Nome (da SAP)" width="280" >
+<t:label id="vt_c2l" foreground=".{colore}" text=".{nome}" />
+</t:gridcol>
+<t:gridcol id="vt_c3" text="Nota" width="250" >
+<t:label id="vt_c3l" foreground=".{colore}" text=".{nota}" />
+</t:gridcol>
+<t:gridcol id="vt_c4" text="Attivo" width="60" >
+<t:label id="vt_c4l" foreground=".{colore}" text=".{attivo}" />
+</t:gridcol>
+</t:fixgrid>
+</t:row>
+<t:row id="vt_6" >
+<t:label id="vt_6l" font="weight:bold" text="#{d.VettoriUI.titoloScheda}" />
+</t:row>
+<t:row id="vt_7" coldistance="8" rendered="#{d.VettoriUI.conScelto}" >
+<t:field id="vt_7n" labeltext="Nota" text="#{d.VettoriUI.scheda.nota}" width="300" />
+<t:checkbox id="vt_7a" selected="#{d.VettoriUI.scheda.attivo}" text="Attivo (proposto nei Viaggi)" />
+<t:button id="vt_7s" actionListener="#{d.VettoriUI.onSalva}" font="weight:bold" text="Salva" width="90" />
+<t:button id="vt_7r" actionListener="#{d.VettoriUI.onAggiornaNome}" text="Rileggi nome da SAP" width="160" />
+<t:button id="vt_7e" actionListener="#{d.VettoriUI.onElimina}" text="Togli" width="80" />
+</t:row>
+<t:rowdistance id="vt_8" height="10" />
+<t:row id="vt_9" >
+<t:label id="vt_9l" font="weight:bold" text="Abilita un fornitore di SAP come vettore" />
+</t:row>
+<t:row id="vt_10" coldistance="8" >
+<t:field id="vt_10f" actionListener="#{d.VettoriUI.onCerca}" labeltext="Codice o parte del nome" text="#{d.VettoriUI.scheda.ricerca}" width="260" />
+<t:button id="vt_10b" actionListener="#{d.VettoriUI.onCerca}" text="Cerca in SAP" width="120" />
+</t:row>
+<t:row id="vt_11" rendered="#{d.VettoriUI.conTrovati}" >
+<t:fixgrid id="vt_t" avoidrowstretching="true" height="220" objectbinding="#{d.VettoriUI.trovati}" sbvisibleamount="8" width="620" >
+<t:gridcol id="vt_t1" text="Fornitore" width="110" >
+<t:label id="vt_t1l" text=".{codice}" />
+</t:gridcol>
+<t:gridcol id="vt_t2" text="Nome" width="320" >
+<t:label id="vt_t2l" text=".{nome}" />
+</t:gridcol>
+<t:gridcol id="vt_t3" text="" width="170" >
+<t:button id="vt_t3b" actionListener=".{onAbilita}" enabled=".{abilitabile}" text=".{testoAbilita}" width="160" />
+</t:gridcol>
+</t:fixgrid>
+</t:row>
+</t:rowbodypane>
+
+</t:layoutdefinition>

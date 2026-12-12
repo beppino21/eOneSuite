@@ -292,6 +292,21 @@ class JdbcViaggioRepositoryPostgresTest {
         assertEquals(2, ((EsitoImballo.Eccezione) riletto.bpm().get(0).righe().get(0).imballo().orElseThrow()).parti().size());
     }
 
+    /** Vettori (0.4). */
+    @Test
+    void vettoriAbilitati() {
+        JdbcVettori archivio = new JdbcVettori(dataSource());
+        archivio.salva(societa, new it.eone.carico.core.modello.AnagraficaVettore("1000123", "Trasporti Rossi", null, true));
+        archivio.salva(societa, new it.eone.carico.core.modello.AnagraficaVettore("1000123", "Trasporti Rossi Srl", "nota", false));
+        var v = archivio.trova(societa, "1000123").orElseThrow();
+        assertEquals("Trasporti Rossi Srl", v.nome());
+        assertEquals("nota", v.nota());
+        assertTrue(!v.attivo());
+        assertEquals(1, archivio.elenco(societa).size());
+        assertTrue(archivio.elimina(societa, "1000123"));
+        assertTrue(archivio.elenco(societa).isEmpty());
+    }
+
     /** Anagrafica mezzi (0.3). */
     @Test
     void anagraficaMezzi() {

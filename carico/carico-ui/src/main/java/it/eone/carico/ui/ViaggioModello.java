@@ -46,6 +46,8 @@ public class ViaggioModello implements Serializable {
     private Map<RiferimentoSchedulazione, EsitoCopertura> esiti = new HashMap<>();
     /** Anomalie di allineamento con SAP per BPM e riga ("idBpm/riga"); testo se il controllo non e' riuscito. */
     private Map<String, String> anomalie = new HashMap<>();
+    /** Indirizzi dei destinatari, letti con lo stock all'apertura e con "Rileggi". */
+    private Map<String, it.eone.carico.core.porte.ConnettoreSap.IndirizzoSpedizione> indirizzi = new HashMap<>();
     private String controlloNonRiuscito;
     private boolean confermaAnnullamento;
     private boolean confermaCaricoManuale;
@@ -73,6 +75,7 @@ public class ViaggioModello implements Serializable {
         if (daStock) {
             esiti = new HashMap<>(servizio().aggiornaDaStock(viaggio));
             verificaAllineamento();
+            leggiIndirizzi();
         }
         copiaTestata();
         confermaAnnullamento = false;
@@ -91,6 +94,22 @@ public class ViaggioModello implements Serializable {
             anomalie = new HashMap<>();
             controlloNonRiuscito = "Controllo di allineamento con SAP non riuscito: " + e.getMessage();
         }
+    }
+
+    private void leggiIndirizzi() {
+        try {
+            indirizzi = new HashMap<>(servizio().indirizzi(viaggio));
+        } catch (RuntimeException e) {
+            indirizzi = new HashMap<>();   // la pagina mostra il solo codice
+        }
+    }
+
+    /** "Nome – Via Roma 1, 42015 Correggio (RE) IT", o vuoto se non noto. */
+    public String indirizzo(Bpm b) {
+        var i = indirizzi.get(b.destinatario());
+        if (i == null) return "";
+        String t = i.testo();
+        return (i.nome() == null || i.nome().isBlank() ? "" : i.nome().trim() + (t.isEmpty() ? "" : " – ")) + t;
     }
 
     /** Anomalie arrivate da un passaggio rifiutato: si mostrano subito sulle righe. */
@@ -318,6 +337,19 @@ public class ViaggioModello implements Serializable {
                 // anagrafica non leggibile: restano i valori scritti
             }
         }
+    }
+
+    /** Vettori proponibili: gli attivi abilitati, piu' quello gia' nel Viaggio. Codice e "codice – nome". */
+    public java.util.LinkedHashMap<String, String> vettoriProponibili(String attuale) {
+        java.util.LinkedHashMap<String, String> out = new java.util.LinkedHashMap<>();
+        out.put("", "");
+        try {
+            servizio().vettori().attivi(societa).forEach(v -> out.put(v.fornitore(), v.descrizione()));
+        } catch (RuntimeException e) {
+            // senza anagrafica si sceglie solo il vettore gia' indicato
+        }
+        if (attuale != null && !attuale.isBlank()) out.putIfAbsent(attuale.trim(), attuale.trim());
+        return out;
     }
 
     /** Mezzi proponibili: gli attivi dell'anagrafica, piu' quello del Viaggio se non c'e' piu'. Codice e descrizione. */

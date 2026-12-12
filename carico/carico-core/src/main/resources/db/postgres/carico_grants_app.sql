@@ -1,4 +1,4 @@
--- carico: permessi dell'utente applicativo carico_app (schema 0.3).
+-- carico: permessi dell'utente applicativo carico_app (schema 0.4).
 --
 -- Script UNICO e COMPLETO: si esegue come carico_owner (proprietario delle tabelle) in ogni ambiente,
 -- dopo l'installazione o dopo una migrazione. Si puo' rieseguire quante volte si vuole.
@@ -44,6 +44,10 @@ GRANT INSERT, DELETE ON carico_core.imballo_eccezione TO carico_app;
 GRANT INSERT, DELETE ON carico_core.mezzo TO carico_app;
 GRANT UPDATE (descrizione, portata_kg, posti_pallet, volume_m3, mezzo_tm, attivo, modificato_il)
     ON carico_core.mezzo TO carico_app;
+
+-- Vettori (0.4): fornitori di SAP abilitati dall'applicazione.
+GRANT INSERT, DELETE ON carico_core.vettore TO carico_app;
+GRANT UPDATE (nome, nota, attivo, modificato_il) ON carico_core.vettore TO carico_app;
 
 -- Registro: solo aggiunte
 GRANT INSERT ON carico_core.registro TO carico_app;

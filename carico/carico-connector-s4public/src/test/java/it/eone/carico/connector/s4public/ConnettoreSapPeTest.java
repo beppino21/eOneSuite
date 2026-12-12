@@ -124,6 +124,40 @@ class ConnettoreSapPeTest {
             {"d":{"results":[{"BusinessPartner":"1000099","AddressID":"1","TransportZone":"ZI004"}]}}""";
 
     @Test
+    void fornitoriPerCodiceEPerNome() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_Supplier", 200, """
+                {"d":{"results":[{"Supplier":"1000123","SupplierName":"TRASPORTI ROSSI SRL"}]}}""");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+
+        assertEquals("TRASPORTI ROSSI SRL", c.fornitore("1000123").orElseThrow().nome());
+        assertEquals(1, c.cercaFornitori("rossi").size());
+        String url = t.received().get(1).url();
+        assertTrue(url.contains("substringof%28%27ROSSI%27%2CSupplierName%29") || url.contains("substringof('ROSSI',SupplierName)")
+                || url.contains("substringof%28%27ROSSI%27"), url);
+    }
+
+    @Test
+    void indirizziDeiDestinatariInUnaSolaRichiesta() {
+        RecordedTransport t = new RecordedTransport()
+                .on("GET", "A_BusinessPartner?", 200, """
+                        {"d":{"results":[{"BusinessPartner":"1000076","BusinessPartnerFullName":"Rossi Spa"}]}}""")
+                .on("GET", "A_BusinessPartnerAddress", 200, """
+                        {"d":{"results":[
+                          {"BusinessPartner":"1000076","StreetName":"Via Roma","HouseNumber":"1","PostalCode":"42015","CityName":"Correggio","Region":"RE","Country":"IT"},
+                          {"BusinessPartner":"1000076","StreetName":"Altro indirizzo","PostalCode":"00100","CityName":"Roma","Country":"IT"},
+                          {"BusinessPartner":"0001000099","StreetName":"Hauptstrasse","HouseNumber":"5","PostalCode":"80331","CityName":"Muenchen","Region":"","Country":"DE"}
+                        ]}}""");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+
+        var ind = c.indirizzi(List.of("1000076", "1000099", "1000076"));
+
+        assertEquals("Via Roma 1, 42015 Correggio (RE) IT", ind.get("1000076").testo(), "il primo indirizzo");
+        assertEquals("Rossi Spa", ind.get("1000076").nome());
+        assertEquals("Hauptstrasse 5, 80331 Muenchen DE", ind.get("1000099").testo(), "anche con gli zeri davanti");
+        assertEquals(2, t.received().size(), "nome e indirizzo: una richiesta ciascuno per tutti i destinatari");
+    }
+
+    @Test
     void quantitaAncoraAperteAncheDegliOrdiniConsegnati() {
         RecordedTransport t = new RecordedTransport().on("GET", "A_SalesOrder?", 200, ORDINE_APERTO);
         ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");

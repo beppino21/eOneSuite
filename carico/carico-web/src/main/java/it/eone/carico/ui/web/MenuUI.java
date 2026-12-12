@@ -14,7 +14,7 @@ public class MenuUI extends PageBean implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    public static final String CRUSCOTTO = "CRUSCOTTO", VIAGGI = "VIAGGI", MEZZI = "MEZZI";
+    public static final String CRUSCOTTO = "CRUSCOTTO", VIAGGI = "VIAGGI", MEZZI = "MEZZI", VETTORI = "VETTORI";
 
     public interface IListener extends Serializable {
         void reactOnMenuChoice(String scelta);
@@ -41,6 +41,8 @@ public class MenuUI extends PageBean implements Serializable {
                 "Viaggi composti: trasporto, BPM e righe, copertura, prelievo, disponibilita' per il carico"));
         m_cards.getItems().add(new Card(MEZZI, "Mezzi",
                 "Anagrafica dei mezzi: portata, posti pallet, volume e mezzo di TM, per la scelta nel Viaggio"));
+        m_cards.getItems().add(new Card(VETTORI, "Vettori",
+                "Fornitori di SAP abilitati come vettori, per la scelta nel Viaggio"));
     }
 
     public String getWelcome() {
