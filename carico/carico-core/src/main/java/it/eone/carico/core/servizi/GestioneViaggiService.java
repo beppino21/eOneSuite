@@ -107,6 +107,23 @@ public class GestioneViaggiService {
                 .orElseThrow(() -> new TransizioneNonAmmessa("Viaggio " + idViaggio + " non trovato"));
     }
 
+    private volatile MezziService mezzi = MezziService.nessuno();
+
+    /** Attiva l'anagrafica dei mezzi (all'avvio, con l'archivio della webapp). */
+    public void usaMezzi(it.eone.carico.core.persistenza.MezziRepository archivio) {
+        this.mezzi = new MezziService(archivio);
+    }
+
+    /** Anagrafica dei mezzi, per la sua pagina e per la scelta del mezzo nel Viaggio. */
+    public MezziService mezzi() {
+        return mezzi;
+    }
+
+    /** Imballi (anche di eccezione), stime e composizione: per le schermate che li cambiano. */
+    public PreparazioneCaricoService preparazione() {
+        return preparazione;
+    }
+
     /** Righe del Viaggio non piu' allineate con SAP (lavorate fuori dal flusso): bloccano i passaggi in avanti. */
     public List<AllineamentoSap.Anomalia> anomalie(Viaggio v) {
         return preparazione.allineamento().verifica(v);
@@ -215,6 +232,40 @@ public class GestioneViaggiService {
         MacchinaStati.retrocedi(bpm(v, idBpm));
         viaggi.salva(v);
         return v;
+    }
+
+    // ------------------------------------------------------------------ sequenza delle tappe (12/12)
+
+    /**
+     * Sposta un BPM (una tappa: un destinatario, una consegna) di un posto nella sequenza del Viaggio:
+     * {@code direzione} -1 verso la prima tappa, +1 verso l'ultima. La tappa 1 si scarica per prima, quindi si
+     * carica per ultima. Si cambia finche' il Viaggio e' in composizione o disponibile per il carico.
+     */
+    public Viaggio spostaTappa(String societa, long idViaggio, long idBpm, int direzione) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        if (!tappeModificabili(v)) {
+            throw new TransizioneNonAmmessa("La sequenza delle tappe si cambia finche' il Viaggio e' in composizione"
+                    + " o disponibile per il carico (stato " + v.stato() + ")");
+        }
+        Bpm b = bpm(v, idBpm);
+        int da = v.bpm().indexOf(b);
+        int a = da + Integer.signum(direzione);
+        if (direzione == 0 || a < 0 || a >= v.bpm().size()) {
+            return v;
+        }
+        java.util.Collections.swap(v.bpm(), da, a);
+        viaggi.salva(v);
+        return v;
+    }
+
+    /** Sequenza delle tappe modificabile: Viaggio in composizione o disponibile. */
+    public static boolean tappeModificabili(Viaggio v) {
+        return v.stato() == StatoCarico.IN_COMPOSIZIONE || v.stato() == StatoCarico.DISPONIBILE;
+    }
+
+    /** Numero della tappa del BPM (1 = prima a essere scaricata). */
+    public static int tappa(Viaggio v, Bpm b) {
+        return v.bpm().indexOf(b) + 1;
     }
 
     // ------------------------------------------------------------------ stati del Viaggio

@@ -77,8 +77,8 @@
 <t:gridcol id="cr_c8" align="right" text="Kg" width="80" >
 <t:label id="cr_c8l" align="right" background=".{sfondo}" font=".{carattere}" text=".{kg}" width="100%" />
 </t:gridcol>
-<t:gridcol id="cr_c8i" text="Imballo" width="95" >
-<t:label id="cr_c8il" background=".{sfondo}" font=".{carattere}" text=".{imballo}" tooltip="S = specifico per il cliente, G = generale per il materiale" width="100%" />
+<t:gridcol id="cr_c8i" text="Imballo" width="110" >
+<t:link id="cr_c8il" actionListener=".{onImballo}" background=".{sfondo}" foreground=".{coloreImballo}" text=".{imballo}" tooltip=".{dettaglioImballo}" width="100%" />
 </t:gridcol>
 <t:gridcol id="cr_c9" align="right" text="Pallet" width="55" >
 <t:label id="cr_c9l" align="right" background=".{sfondo}" font=".{carattere}" text=".{pallet}" width="100%" />

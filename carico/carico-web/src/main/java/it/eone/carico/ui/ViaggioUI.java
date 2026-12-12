@@ -152,6 +152,19 @@ public class ViaggioUI extends PageBean implements Serializable {
     public String getAvvisoAllineamento() { return m_modello.viaggio() == null ? "" : m_modello.avvisoAllineamento(); }
     public boolean isConAvvisoAllineamento() { return !getAvvisoAllineamento().isEmpty(); }
 
+    /** Elenco dei mezzi per la scelta nella testata (anagrafica attiva). */
+    public org.eclnt.jsfserver.elements.util.ValidValuesBinding getMezziVvb() {
+        org.eclnt.jsfserver.elements.util.ValidValuesBinding vvb = new org.eclnt.jsfserver.elements.util.ValidValuesBinding();
+        if (m_modello.viaggio() != null) {
+            m_modello.mezziProponibili().forEach(vvb::addValidValue);
+        }
+        return vvb;
+    }
+
+    public String getCapienza() { return m_modello.viaggio() == null ? "" : m_modello.capienza(); }
+    public boolean isConCapienza() { return !getCapienza().isEmpty(); }
+    public String getColoreCapienza() { return m_modello.viaggio() != null && m_modello.oltreCapienza() ? "#B00020" : "#1B5E20"; }
+
     public String getRiepilogo() {
         var v = m_modello.viaggio();
         if (v == null) return "";
@@ -196,7 +209,8 @@ public class ViaggioUI extends PageBean implements Serializable {
         public String getCarattere() { return isBpm() ? "weight:bold" : null; }
 
         public String getChi() {
-            if (isBpm()) return "BPM " + b().id().map(String::valueOf).orElse("") + " – dest. " + b().destinatario();
+            if (isBpm()) return "Tappa " + m_modello.tappa(b()) + " · BPM " + b().id().map(String::valueOf).orElse("")
+                    + " – dest. " + b().destinatario();
             var s = r().schedulazione();
             return "   " + s.ordine() + "/" + s.posizione() + "/" + s.schedulazione();
         }
@@ -276,6 +290,13 @@ public class ViaggioUI extends PageBean implements Serializable {
         public void onRiapriBpm(ActionEvent ae) { esegui(() -> m_modello.riapriComposizione(b()), "BPM riaperto"); }
         public void onAvvia(ActionEvent ae) { esegui(() -> m_modello.avviaPreparazione(b()), "Prelievo avviato (stato 2)"); }
         public void onPrelievo(ActionEvent ae) { esegui(() -> m_modello.prelievoEffettuato(b()), "Prelievo effettuato (stato 3)"); }
+        /** Frecce della sequenza delle tappe (la tappa 1 si scarica per prima, quindi si carica per ultima). */
+        public boolean isPuoSpostare() { return isBpm() && m_modello.isTappeModificabili(); }
+        public boolean isPuoSalire() { return isPuoSpostare() && m_modello.tappa(b()) > 1; }
+        public boolean isPuoScendere() { return isPuoSpostare() && m_modello.tappa(b()) < m_modello.numeroTappe(); }
+        public void onSu(ActionEvent ae) { esegui(() -> m_modello.spostaTappa(b(), -1), null); }
+        public void onGiu(ActionEvent ae) { esegui(() -> m_modello.spostaTappa(b(), 1), null); }
+
         public void onRetrocedi(ActionEvent ae) { esegui(() -> m_modello.retrocedi(b()), "BPM retrocesso"); }
         public void onTogli(ActionEvent ae) { esegui(() -> m_modello.togliRiga(b(), r()), "Riga tolta: torna nel cruscotto"); }
     }

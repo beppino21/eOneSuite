@@ -15,7 +15,7 @@ le pagine che hanno sostituito.
 ## Avvio sul PC di sviluppo
 
 1. **Database** (una volta): con psql, come superutente, gli script di
-   `carico/carico-core/src/main/resources/db/postgres`, in ordine `carico_roles.sql`, `carico_schema_v0.2.sql`,
+   `carico/carico-core/src/main/resources/db/postgres`, in ordine `carico_roles.sql`, `carico_schema_v0.3.sql`,
    `carico_grants_app.sql` (istruzioni in testa a ogni file; le password come variabili psql, mai nel file).
 2. **Configurazione**: copiare `carico-web.properties.esempio` in `C:\eone\carico\carico-web.properties`
    (come `C:\eone\ewf\config.properties` di eWF) e adattarlo. Per cominciare basta l'ingresso senza login (`accesso.sviluppo=...`).

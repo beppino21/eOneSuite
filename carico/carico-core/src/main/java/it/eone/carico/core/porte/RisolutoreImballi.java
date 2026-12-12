@@ -12,4 +12,22 @@ import it.eone.carico.core.modello.EsitoImballo;
 public interface RisolutoreImballi {
 
     EsitoImballo risolvi(String societa, String cliente, String materiale);
+
+    /** Colli selezionabili per un imballo di eccezione (Lamplast: ZIMBAL_1). Di base nessuno. */
+    default java.util.List<String> colli() {
+        return java.util.List.of();
+    }
+
+    /** Bancali selezionabili per un imballo di eccezione (Lamplast: ZIMBAL_2). Di base nessuno. */
+    default java.util.List<String> bancali() {
+        return java.util.List.of();
+    }
+
+    /**
+     * Imballo composto a mano da collo e bancale, con le tare delle anagrafiche: serve all'imballo di eccezione.
+     * Stesse regole di {@link #risolvi}: tara mancante = {@link EsitoImballo.Mancante}, mai un peso con tara zero.
+     */
+    default EsitoImballo componi(String collo, String bancale, java.math.BigDecimal quantitaPerCollo, int colliPerBancale) {
+        return new EsitoImballo.Mancante("Composizione degli imballi non disponibile in questa installazione");
+    }
 }

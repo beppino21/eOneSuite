@@ -13,6 +13,7 @@ import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import org.postgresql.ds.PGSimpleDataSource;
 
+import it.eone.carico.core.persistenza.JdbcEccezioniImballo;
 import javax.sql.DataSource;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -70,6 +71,9 @@ public abstract class AvvioWebCarico implements ServletContextListener {
             ConfigurazioneWeb config = ConfigurazioneWeb.da(file);
             pool = pool(config);
             Servizi s = assembla(config, pool, ctx);
+            // tabelle della suite, uguali per tutte le webapp (schema 0.3): imballi di eccezione e anagrafica mezzi
+            s.viaggi().preparazione().usaEccezioni(new JdbcEccezioniImballo(pool));
+            s.viaggi().usaMezzi(new it.eone.carico.core.persistenza.JdbcMezzi(pool));
             CaricoUi.installa(new CaricoUi.Installazione(FonteCruscotto.di(s.cruscotto()), s.viaggi(),
                     config.societa(), config.stabilimento(), SessioneCarico::verifica,
                     s.operazioni(), config::caricoManualeAmmesso, SessioneCarico::loginCollegato,

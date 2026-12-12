@@ -154,6 +154,9 @@ public class CruscottoService {
         long tLibero = System.nanoTime();
 
         Map<String, EsitoImballo> imballi = new HashMap<>();
+        // imballi cambiati a mano per schedulazione (12/12): una lettura per estrazione
+        Map<RiferimentoSchedulazione, it.eone.carico.core.persistenza.EccezioniImballo.Eccezione> eccezioni =
+                preparazione.eccezioni().tutte(filtro.societa());
         List<RigaCruscotto> righe = new ArrayList<>();
         int n = 0, totale = perPosizione.size();
         for (List<SchedulazioneAperta> gruppo : perPosizione.values()) {
@@ -178,9 +181,7 @@ public class CruscottoService {
                 BigDecimal libero = s.materiale() == null ? BigDecimal.ZERO
                         : stockLibero.getOrDefault(s.materiale() + "|" + (s.stabilimento() == null ? "" : s.stabilimento()),
                         BigDecimal.ZERO);
-                EsitoImballo imballo = s.materiale() == null ? null : imballi.computeIfAbsent(
-                        s.destinatario() + "|" + s.materiale(),
-                        k -> preparazione.imballo(filtro.societa(), s.destinatario(), s.materiale()));
+                EsitoImballo imballo = imballoDi(s, filtro.societa(), imballi, eccezioni);
                 righe.add(new RigaCruscotto(s, c, libero, preparazione.stima(imballo, s.quantitaDaCaricare()), imballo));
             }
         }
@@ -188,9 +189,7 @@ public class CruscottoService {
             BigDecimal libero = s.materiale() == null ? BigDecimal.ZERO
                     : stockLibero.getOrDefault(s.materiale() + "|" + (s.stabilimento() == null ? "" : s.stabilimento()),
                     BigDecimal.ZERO);
-            EsitoImballo imballo = s.materiale() == null ? null : imballi.computeIfAbsent(
-                    s.destinatario() + "|" + s.materiale(),
-                    k -> preparazione.imballo(filtro.societa(), s.destinatario(), s.materiale()));
+            EsitoImballo imballo = imballoDi(s, filtro.societa(), imballi, eccezioni);
             // copertura gia' decisa nel BPM: qui non si ricalcola sullo stock (le sue partite sono impegnate)
             Copertura c = new Copertura(new CalcoloCopertura.Schedulazione(s.riferimento(), s.dataConsegna(),
                     s.quantitaDaCaricare()), it.eone.carico.core.regole.EsitoCopertura.COPERTA, java.util.Optional.empty(),
@@ -209,6 +208,17 @@ public class CruscottoService {
                         + ", stock libero " + ms(tStockE, tLibero) + ", imballi e coperture " + ms(tLibero, tFine) + ")");
         av.passo("Fatto: " + righe.size() + " righe", 100);
         return new Estrazione(righe, arretrate, piuVecchia);
+    }
+
+    /** Imballo della riga: l'eccezione della schedulazione, altrimenti l'anagrafica (una volta per destinatario e materiale). */
+    private EsitoImballo imballoDi(SchedulazioneAperta s, String societa, Map<String, EsitoImballo> anagrafica,
+                                   Map<RiferimentoSchedulazione, it.eone.carico.core.persistenza.EccezioniImballo.Eccezione> eccezioni) {
+        var e = eccezioni.get(s.riferimento());
+        if (e != null) {
+            return preparazione.applicaEccezione(e, s.quantitaDaCaricare());
+        }
+        return s.materiale() == null ? null : anagrafica.computeIfAbsent(s.destinatario() + "|" + s.materiale(),
+                k -> preparazione.imballo(societa, s.destinatario(), s.materiale()));
     }
 
     private static long ms(long da, long a) {

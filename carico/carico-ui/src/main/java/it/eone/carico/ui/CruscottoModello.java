@@ -121,6 +121,21 @@ public class CruscottoModello implements Serializable {
         return righe;
     }
 
+    /**
+     * Nuovo imballo di una riga dopo un'eccezione, senza rileggere da SAP: la riga resta dov'e' con pesi e pallet
+     * ricalcolati.
+     */
+    public void aggiornaImballo(RiferimentoSchedulazione rif, it.eone.carico.core.modello.EsitoImballo esito,
+                                java.util.Optional<it.eone.carico.core.modello.StimaCarico> stima) {
+        List<RigaCruscotto> nuove = new ArrayList<>(righe.size());
+        for (RigaCruscotto r : righe) {
+            nuove.add(r.schedulazione().riferimento().equals(rif)
+                    ? new RigaCruscotto(r.schedulazione(), r.copertura(), r.stockLibero(), stima, esito, r.inCoda())
+                    : r);
+        }
+        righe = List.copyOf(nuove);
+    }
+
     /** Righe gia' in un Viaggio solo creato, mostrate "in coda". */
     public long righeInCoda() {
         return righe.stream().filter(RigaCruscotto::isInCoda).count();

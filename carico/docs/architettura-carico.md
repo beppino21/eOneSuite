@@ -294,8 +294,8 @@ un suo errore diventa un avviso, la spedizione resta. Motivo, oltre al controllo
 `PostGoodsIssue` subito dopo la creazione è fallito con `LE_SHP_ODATA_API_OD/026` (consegna 80000313),
 probabilmente perché la consegna era ancora in elaborazione (FU di TM).
 
-Schema 0.2: `carico_schema_v0.2.sql` per i database nuovi, `carico_migrate_0.1_to_0.2.sql` per quelli
-esistenti, poi `carico_grants_app.sql`.
+Schema 0.3 (12/12): `carico_schema_v0.3.sql` per i database nuovi; per quelli esistenti
+`carico_migrate_0.1_to_0.2.sql` (se alla 0.1) e `carico_migrate_0.2_to_0.3.sql`, poi `carico_grants_app.sql`.
 
 Da provare sul tenant: la sequenza completa da applicazione con più partite e con due ordini nello stesso BPM;
 la consegna non ancora provata con posizioni senza partita.
@@ -545,3 +545,37 @@ Caso dei test: consegne create da VL01N su righe gia' in un Viaggio. `Allineamen
 - sulla posizione d'ordine non devono esserci consegne create fuori dal flusso dal giorno di creazione del Viaggio (`consegneDellePosizioni` su `A_OutbDeliveryItem`, riferimento posizione a 6 cifre; si tolgono quelle annotate su un BPM, `ViaggioRepository.consegneDelFlusso`; le piu' vecchie del Viaggio sono storia).
 
 Le anomalie si vedono nella pagina Viaggio (colonna Avvisi in rosso, avviso in testata) e bloccano i passaggi in avanti: disponibile per il carico, inizio carico FCS (409 all'API), carico manuale, creazione delle consegne (`ViaggioNonAllineato`, sottoclasse di `TransizioneNonAmmessa`). Restano liberi togli riga, retrocedi, riapri, annulla. Se l'anomalia compare a carico gia' iniziato, il rimedio e' in SAP (cancellare in VL02N la consegna fatta fuori dal flusso). Connettori senza le due letture: nessun controllo, nessun blocco.
+
+### Imballo di eccezione, sequenza delle tappe, anagrafica mezzi (12/12)
+
+Richieste di Lamplast dopo la presentazione del cruscotto (11/12). Schema 0.3.
+
+**Imballo di eccezione.** Dal cruscotto si cambia l'imballo di una schedulazione, anche dividendola su piu' imballi
+(clic sulla colonna Imballo, popup "Imballo della riga"). Ogni parte e' collo + bancale (Lamplast: ZIMBAL_1 e
+ZIMBAL_2, solo quelli con la tara), quantita' per collo, colli per bancale e quantita'; la somma delle parti deve dare
+la quantita' della schedulazione.
+- Si salva per schedulazione in `imballo_eccezione` (prima di ogni Viaggio) e vale al posto dell'anagrafica per
+  pallet e pesi; nel cruscotto si vede "X5 (E)" o "Misto (E)", con le parti nel tooltip.
+- Quando la schedulazione entra in un BPM la riga prende l'eccezione (`imballo_esito` 'E', parti in
+  `bpm_riga_imballo`); se si cambia mentre la riga e' in un Viaggio ancora in composizione, la riga si ricalcola
+  subito. I Viaggi gia' disponibili o oltre non si toccano.
+- Stima: ogni parte con i suoi colli e i suoi pallet (pallet misti non si combinano: stima prudente).
+- Se in SAP la quantita' della schedulazione cambia (MRP esterno), l'eccezione non si ricalcola in silenzio:
+  l'imballo diventa Mancante "da rivedere", come un imballo non definito, e la riga va sistemata.
+- Porta `RisolutoreImballi`: `colli()`, `bancali()`, `componi(...)` (di base non disponibili: la webapp standard
+  non ha anagrafiche imballi). Le eccezioni non usate restano in tabella: sono legate a schedulazioni ormai chiuse.
+
+**Sequenza delle tappe.** L'ordine dei BPM nel Viaggio e' la sequenza delle tappe (`bpm.sequenza`, 1 = prima tappa,
+scaricata per prima e quindi caricata per ultima). Nella pagina Viaggio frecce su/giu' sui BPM, finche' il Viaggio
+e' in composizione o disponibile. Le consegne si creano in quest'ordine. Un BPM per destinatario merci, una consegna
+per BPM (groupage), come deciso con Beppe il 12/12.
+
+**Anagrafica mezzi.** Tabella `mezzo` (codice, descrizione, portata kg, posti pallet, volume m3, mezzo di TM,
+attivo), pagina "Mezzi" dal menu. Nella testata del Viaggio il mezzo si sceglie dall'elenco degli attivi e porta
+con se' portata e posti (correggibili); il Viaggio ne copia i dati, quindi resta com'era se l'anagrafica cambia.
+Sotto il riepilogo la capienza ("Mezzo BILICO: 8.808 di 28.000 kg (31,5%), 15 di 33 pallet"), in rosso se si
+supera portata o posti. Il volume si registra ma non si controlla: manca il volume per imballo. I vettori restano da
+collegare ai business partner di SAP (da chiarire con i funzionali).
+
+Archivi della suite attivati da `AvvioWebCarico` per tutte le webapp (`PreparazioneCaricoService.usaEccezioni`,
+`GestioneViaggiService.usaMezzi`): l'overlay del cliente non cambia, salvo il risolutore degli imballi.

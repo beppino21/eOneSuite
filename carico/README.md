@@ -48,13 +48,15 @@ Gli script sono in `carico-core/src/main/resources/db/postgres` e si eseguono co
 # 1. una volta, da superutente (le password dalle variabili d'ambiente, mai nel file)
 psql -d eone -U postgres -v owner_pwd="$CARICO_OWNER_PASSWD" -v app_pwd="$CARICO_APP_PASSWD" -f carico_roles.sql
 # 2. schema completo, come proprietario
-psql -d eone -U carico_owner -f carico_schema_v0.2.sql
+psql -d eone -U carico_owner -f carico_schema_v0.3.sql
 # 3. permessi dell'applicazione (anche dopo ogni migrazione)
 psql -d eone -U carico_owner -f carico_grants_app.sql
 ```
 
-Database già alla 0.1 (prima del 9/12): `carico_migrate_0.1_to_0.2.sql` come `carico_owner` (si può
-rieseguire; non contiene `\set`, va bene anche da pgAdmin), poi di nuovo `carico_grants_app.sql`.
+Database esistenti, come `carico_owner` e in ordine (si possono rieseguire; non contengono `\set`, vanno bene
+anche da pgAdmin), poi di nuovo `carico_grants_app.sql`:
+- alla 0.1 (prima del 9/12): `carico_migrate_0.1_to_0.2.sql`, poi il successivo;
+- alla 0.2 (prima del 12/12): `carico_migrate_0.2_to_0.3.sql`.
 
 La prova su PostgreSQL (`JdbcViaggioRepositoryPostgresTest`) gira solo con le variabili
 `EONE_CARICO_TEST_DB_URL`, `EONE_CARICO_TEST_DB_USER` (= `carico_app`) e `EONE_CARICO_TEST_DB_PASSWD`,

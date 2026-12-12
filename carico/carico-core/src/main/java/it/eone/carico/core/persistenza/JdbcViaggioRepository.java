@@ -29,6 +29,7 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -62,8 +63,10 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 List<Runnable> dopoCommit = new ArrayList<>();
                 long idViaggio = salvaTestata(c, v, dopoCommit);
                 List<Long> idBpmPresenti = new ArrayList<>();
+                int sequenza = 0;
                 for (Bpm b : v.bpm()) {
-                    idBpmPresenti.add(salvaBpm(c, b, idViaggio, dopoCommit));
+                    // l'ordine dei BPM nel Viaggio e' la sequenza delle tappe (0.3)
+                    idBpmPresenti.add(salvaBpm(c, b, idViaggio, ++sequenza, dopoCommit));
                 }
                 eliminaBpmRimossi(c, idViaggio, idBpmPresenti);
                 salvaColli(c, v, idViaggio);
@@ -140,15 +143,16 @@ public class JdbcViaggioRepository implements ViaggioRepository {
     }
 
     /** Inserisce o aggiorna il BPM con righe e partite; restituisce l'id (assegnato all'oggetto dopo il commit). */
-    private long salvaBpm(Connection c, Bpm b, long idViaggio, List<Runnable> dopoCommit) throws SQLException {
+    private long salvaBpm(Connection c, Bpm b, long idViaggio, int sequenza, List<Runnable> dopoCommit) throws SQLException {
         long idBpm;
         if (b.id().isEmpty()) {
             String sql = """
                     INSERT INTO carico_core.bpm (societa, id_viaggio, committente, destinatario, stato_composizione,
-                        stato_preparazione, nota1, nota2, consegna, uscita_merci)
-                    VALUES (?,?,?,?,?,?,?,?,?,?) RETURNING id_bpm""";
+                        stato_preparazione, nota1, nota2, consegna, uscita_merci, sequenza)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING id_bpm""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 parametriBpm(ps, b, idViaggio);
+                ps.setInt(11, sequenza);
                 try (ResultSet rs = ps.executeQuery()) {
                     rs.next();
                     idBpm = rs.getLong(1);
@@ -160,7 +164,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             String sql = """
                     UPDATE carico_core.bpm SET committente = ?, destinatario = ?,
                         stato_composizione = ?, stato_preparazione = ?, nota1 = ?, nota2 = ?,
-                        consegna = ?, uscita_merci = ?
+                        consegna = ?, uscita_merci = ?, sequenza = ?
                     WHERE id_bpm = ? AND id_viaggio = ?""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setString(1, b.committente());
@@ -171,8 +175,9 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 ps.setString(6, b.nota2().orElse(null));
                 ps.setString(7, b.consegna().orElse(null));
                 ps.setBoolean(8, b.uscitaMerci());
-                ps.setLong(9, b.id().get());
-                ps.setLong(10, idViaggio);
+                ps.setInt(9, sequenza);
+                ps.setLong(10, b.id().get());
+                ps.setLong(11, idViaggio);
                 if (ps.executeUpdate() != 1) {
                     throw new PersistenzaException("BPM " + b.id().get() + " non trovato nel Viaggio " + idViaggio
                             + ": non aggiornato", null);
@@ -228,10 +233,11 @@ public class JdbcViaggioRepository implements ViaggioRepository {
 
             EsitoImballo esito = r.imballo().orElse(null);
             Imballo imb = esito instanceof EsitoImballo.Risolto ris ? ris.imballo() : null;
-            ps.setString(10, esito == null ? null : esito instanceof EsitoImballo.Risolto ? "R" : "M");
+            ps.setString(10, esito == null ? null : esito instanceof EsitoImballo.Risolto ? "R"
+                    : esito instanceof EsitoImballo.Eccezione ? "E" : "M");
             ps.setString(11, esito instanceof EsitoImballo.Risolto ris
                     ? (ris.origine() == EsitoImballo.Origine.SPECIFICO ? "S" : "G") : null);
-            ps.setString(12, imb == null ? null : imb.codice());
+            ps.setString(12, imb != null ? imb.codice() : esito instanceof EsitoImballo.Eccezione ecc ? ecc.codice() : null);
             ps.setBigDecimal(13, imb == null ? null : imb.quantitaPerImballo());
             ps.setObject(14, imb == null ? null : imb.imballiPerPallet(), Types.INTEGER);
             ps.setString(15, imb == null ? null : imb.tipoPallet());
@@ -245,6 +251,35 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             ps.setBigDecimal(21, st == null ? null : st.pesoNettoKg());
             ps.setBigDecimal(22, st == null ? null : st.pesoLordoKg().orElse(null));
             ps.executeUpdate();
+        }
+        if (r.imballo().orElse(null) instanceof EsitoImballo.Eccezione ecc) {
+            inserisciPartiImballo(c, idBpm, r.riga(), ecc);
+        }
+    }
+
+    /** Parti dell'imballo di eccezione della riga (0.3). */
+    private void inserisciPartiImballo(Connection c, long idBpm, int riga, EsitoImballo.Eccezione ecc) throws SQLException {
+        String sql = """
+                INSERT INTO carico_core.bpm_riga_imballo (id_bpm, riga, parte, collo, bancale, quantita_per_collo,
+                    colli_per_bancale, tara_collo_kg, tara_bancale_kg, quantita)
+                VALUES (?,?,?,?,?,?,?,?,?,?)""";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            int n = 0;
+            for (EsitoImballo.Parte p : ecc.parti()) {
+                Imballo i = p.imballo();
+                ps.setLong(1, idBpm);
+                ps.setInt(2, riga);
+                ps.setInt(3, ++n);
+                ps.setString(4, i.collo() != null ? i.collo() : i.codice());
+                ps.setString(5, i.tipoPallet() == null ? "" : i.tipoPallet());
+                ps.setBigDecimal(6, i.quantitaPerImballo());
+                ps.setInt(7, i.imballiPerPallet());
+                ps.setBigDecimal(8, i.taraImballoKg());
+                ps.setBigDecimal(9, i.taraPalletKg());
+                ps.setBigDecimal(10, p.quantita());
+                ps.addBatch();
+            }
+            ps.executeBatch();
         }
     }
 
@@ -446,7 +481,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             }
         }
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT * FROM carico_core.bpm WHERE id_viaggio = ? ORDER BY id_bpm")) {
+                "SELECT * FROM carico_core.bpm WHERE id_viaggio = ? ORDER BY sequenza, id_bpm")) {
             ps.setLong(1, idViaggio);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -470,6 +505,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
 
     private void leggiRighe(Connection c, Bpm b) throws SQLException {
         long idBpm = b.id().orElseThrow();
+        Map<Integer, Object[]> eccezioniDaLeggere = new java.util.HashMap<>();
         try (PreparedStatement ps = c.prepareStatement(
                 "SELECT * FROM carico_core.bpm_riga WHERE id_bpm = ? ORDER BY riga")) {
             ps.setLong(1, idBpm);
@@ -489,6 +525,8 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                                     rs.getBigDecimal("imballo_tara_kg"), rs.getBigDecimal("pallet_tara_kg"));
                             e = new EsitoImballo.Risolto(imb, "S".equals(rs.getString("imballo_origine"))
                                     ? EsitoImballo.Origine.SPECIFICO : EsitoImballo.Origine.GENERALE);
+                        } else if ("E".equals(esito)) {
+                            e = null;   // le parti si leggono dopo, da bpm_riga_imballo
                         } else {
                             e = new EsitoImballo.Mancante(rs.getString("imballo_motivo"));
                         }
@@ -498,11 +536,18 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                             st = new StimaCarico(rs.getInt("stima_imballi"), rs.getInt("stima_pallet"), netto,
                                     Optional.ofNullable(rs.getBigDecimal("stima_lordo_kg")));
                         }
-                        r.impostaImballo(e, st);
+                        if (e != null) {
+                            r.impostaImballo(e, st);
+                        } else {
+                            eccezioniDaLeggere.put(r.riga(), new Object[] {r, st});
+                        }
                     }
                     b.righe().add(r);
                 }
             }
+        }
+        if (!eccezioniDaLeggere.isEmpty()) {
+            leggiPartiImballo(c, idBpm, eccezioniDaLeggere);
         }
         try (PreparedStatement ps = c.prepareStatement(
                 "SELECT * FROM carico_core.bpm_partita WHERE id_bpm = ? ORDER BY riga, partita")) {
@@ -517,6 +562,33 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 }
             }
         }
+    }
+
+    /** Imballi di eccezione delle righe del BPM (0.3). */
+    private void leggiPartiImballo(Connection c, long idBpm, Map<Integer, Object[]> righe) throws SQLException {
+        Map<Integer, List<EsitoImballo.Parte>> parti = new java.util.HashMap<>();
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT * FROM carico_core.bpm_riga_imballo WHERE id_bpm = ? ORDER BY riga, parte")) {
+            ps.setLong(1, idBpm);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String collo = rs.getString("collo");
+                    String bancale = rs.getString("bancale");
+                    Imballo i = new Imballo(collo + bancale, rs.getBigDecimal("quantita_per_collo"),
+                            rs.getInt("colli_per_bancale"), bancale, rs.getBigDecimal("tara_collo_kg"),
+                            rs.getBigDecimal("tara_bancale_kg"), collo);
+                    parti.computeIfAbsent(rs.getInt("riga"), k -> new ArrayList<>())
+                            .add(new EsitoImballo.Parte(i, rs.getBigDecimal("quantita")));
+                }
+            }
+        }
+        righe.forEach((riga, rs) -> {
+            RigaBpm r = (RigaBpm) rs[0];
+            List<EsitoImballo.Parte> p = parti.get(riga);
+            r.impostaImballo(p == null || p.isEmpty()
+                    ? new EsitoImballo.Mancante("Parti dell'imballo di eccezione non trovate")
+                    : new EsitoImballo.Eccezione(p), (StimaCarico) rs[1]);
+        });
     }
 
     private void leggiColli(Connection c, Viaggio v) throws SQLException {

@@ -1,4 +1,4 @@
--- carico: permessi dell'utente applicativo carico_app (schema 0.2).
+-- carico: permessi dell'utente applicativo carico_app (schema 0.3).
 --
 -- Script UNICO e COMPLETO: si esegue come carico_owner (proprietario delle tabelle) in ogni ambiente,
 -- dopo l'installazione o dopo una migrazione. Si puo' rieseguire quante volte si vuole.
@@ -30,13 +30,21 @@ GRANT UPDATE (data_carico, vettore, vettore2, mezzo, mezzo_portata_kg, mezzo_pos
 GRANT INSERT, DELETE ON carico_core.bpm TO carico_app;
 -- Consegna e uscita merci si annotano alla spedizione (0.2).
 GRANT UPDATE (committente, destinatario, stato_composizione, stato_preparazione, nota1, nota2,
-              consegna, uscita_merci)
+              consegna, uscita_merci, sequenza)
     ON carico_core.bpm TO carico_app;
 
 -- Righe e colli: il salvataggio li riscrive (cancella e reinserisce), non li modifica.
 -- Le partite si cancellano in cascata con la riga: basta l'inserimento.
 GRANT INSERT, DELETE ON carico_core.bpm_riga, carico_core.collo TO carico_app;
-GRANT INSERT ON carico_core.bpm_partita TO carico_app;
+GRANT INSERT ON carico_core.bpm_partita, carico_core.bpm_riga_imballo TO carico_app;
+
+-- Imballo di eccezione per schedulazione (0.3): si riscrive (cancella e reinserisce) a ogni modifica.
+GRANT INSERT, DELETE ON carico_core.imballo_eccezione TO carico_app;
+
+-- Anagrafica mezzi (0.3): gestita dall'applicazione.
+GRANT INSERT, DELETE ON carico_core.mezzo TO carico_app;
+GRANT UPDATE (descrizione, portata_kg, posti_pallet, volume_m3, mezzo_tm, attivo, modificato_il)
+    ON carico_core.mezzo TO carico_app;
 
 -- Registro: solo aggiunte
 GRANT INSERT ON carico_core.registro TO carico_app;

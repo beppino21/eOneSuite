@@ -12,6 +12,7 @@ import java.util.Objects;
  * @param tipoPallet         tipo di pallet (es. EPL)
  * @param taraImballoKg      tara del singolo imballo in kg; null se non nota
  * @param taraPalletKg       tara del pallet vuoto in kg; null se non nota
+ * @param collo              componente collo (es. ZIMBAL_1 di Lamplast); null se non distinto dal codice
  */
 public record Imballo(
         String codice,
@@ -19,7 +20,8 @@ public record Imballo(
         int imballiPerPallet,
         String tipoPallet,
         BigDecimal taraImballoKg,
-        BigDecimal taraPalletKg) {
+        BigDecimal taraPalletKg,
+        String collo) {
 
     public Imballo {
         Objects.requireNonNull(codice, "codice");
@@ -30,6 +32,12 @@ public record Imballo(
         if (imballiPerPallet <= 0) {
             throw new IllegalArgumentException("imballiPerPallet deve essere > 0");
         }
+    }
+
+    /** Senza il componente collo distinto (imballi letti da un BPM salvato, test). */
+    public Imballo(String codice, BigDecimal quantitaPerImballo, int imballiPerPallet, String tipoPallet,
+                   BigDecimal taraImballoKg, BigDecimal taraPalletKg) {
+        this(codice, quantitaPerImballo, imballiPerPallet, tipoPallet, taraImballoKg, taraPalletKg, null);
     }
 
     /** Vero se le tare sono note e il peso lordo stimato si puo' calcolare. */

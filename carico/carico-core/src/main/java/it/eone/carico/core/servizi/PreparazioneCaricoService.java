@@ -43,6 +43,9 @@ public class PreparazioneCaricoService {
     private final CalcoloStima calcoloStima;
     private final CalcoloCopertura copertura = new CalcoloCopertura();
     private final AllineamentoSap allineamento;
+    /** Imballi di eccezione per schedulazione (12/12); li attiva l'avvio della webapp. */
+    private volatile it.eone.carico.core.persistenza.EccezioniImballo eccezioni =
+            it.eone.carico.core.persistenza.EccezioniImballo.NESSUNA;
 
     public PreparazioneCaricoService(ViaggioRepository viaggi, ConnettoreSap sap, RisolutoreImballi imballi,
                                      RegoleCompatibilita regole, CalcoloStima calcoloStima) {
@@ -118,17 +121,27 @@ public class PreparazioneCaricoService {
 
     /** Stima con un imballo gia' risolto; vuota se l'imballo manca. */
     public Optional<StimaCarico> stima(EsitoImballo esito, BigDecimal quantitaKg) {
-        return esito instanceof EsitoImballo.Risolto ris && quantitaKg != null
-                ? Optional.of(calcoloStima.stima(ris.imballo(), quantitaKg))
-                : Optional.empty();
+        if (esito instanceof EsitoImballo.Risolto ris && quantitaKg != null) {
+            return Optional.of(calcoloStima.stima(ris.imballo(), quantitaKg));
+        }
+        if (esito instanceof EsitoImballo.Eccezione ecc) {
+            // ogni parte con i suoi colli e i suoi pallet (pallet misti non si combinano: stima prudente)
+            StimaCarico totale = null;
+            for (EsitoImballo.Parte p : ecc.parti()) {
+                StimaCarico s = calcoloStima.stima(p.imballo(), p.quantita());
+                totale = totale == null ? s : totale.piu(s);
+            }
+            return Optional.of(totale);
+        }
+        return Optional.empty();
     }
 
+    /** Imballo della riga: l'eccezione della schedulazione se c'e', altrimenti l'anagrafica. */
     private void risolviImballo(Bpm bpm, RigaBpm r) {
-        EsitoImballo esito = imballi.risolvi(bpm.societa(), bpm.destinatario(), r.materiale());
-        StimaCarico stima = esito instanceof EsitoImballo.Risolto ris
-                ? calcoloStima.stima(ris.imballo(), r.quantita())
-                : null;
-        r.impostaImballo(esito, stima);
+        EsitoImballo esito = eccezioni.trova(bpm.societa(), r.schedulazione())
+                .map(e -> applicaEccezione(e, r.quantita()))
+                .orElseGet(() -> imballi.risolvi(bpm.societa(), bpm.destinatario(), r.materiale()));
+        r.impostaImballo(esito, stima(esito, r.quantita()).orElse(null));
     }
 
     /**
@@ -205,6 +218,118 @@ public class PreparazioneCaricoService {
     }
 
     /** Stato 4: il Viaggio e' pronto per il carico. */
+    /** Attiva gli imballi di eccezione (all'avvio, con l'archivio della webapp). */
+    public void usaEccezioni(it.eone.carico.core.persistenza.EccezioniImballo archivio) {
+        this.eccezioni = Objects.requireNonNull(archivio);
+    }
+
+    public it.eone.carico.core.persistenza.EccezioniImballo eccezioni() {
+        return eccezioni;
+    }
+
+    /** Colli e bancali selezionabili per un imballo di eccezione. */
+    public List<String> colli() {
+        return imballi.colli();
+    }
+
+    public List<String> bancali() {
+        return imballi.bancali();
+    }
+
+    /**
+     * L'eccezione applicata alla quantita' attuale della schedulazione: le parti con le tare delle anagrafiche.
+     * Se in SAP la quantita' e' cambiata, o una parte non si compone piu' (tara tolta), l'imballo e' Mancante:
+     * si vede e va rivisto, non si ricalcola in silenzio.
+     */
+    public EsitoImballo applicaEccezione(it.eone.carico.core.persistenza.EccezioniImballo.Eccezione e, BigDecimal quantitaAttuale) {
+        if (quantitaAttuale != null && e.quantitaSchedulazione().compareTo(quantitaAttuale) != 0) {
+            return new EsitoImballo.Mancante("Imballo di eccezione da rivedere: in SAP la quantita' e' passata da "
+                    + e.quantitaSchedulazione().stripTrailingZeros().toPlainString() + " a "
+                    + quantitaAttuale.stripTrailingZeros().toPlainString());
+        }
+        List<EsitoImballo.Parte> parti = new java.util.ArrayList<>();
+        for (var p : e.parti()) {
+            EsitoImballo c = imballi.componi(p.collo(), p.bancale(), p.quantitaPerCollo(), p.colliPerBancale());
+            if (!(c instanceof EsitoImballo.Risolto r)) {
+                return new EsitoImballo.Mancante("Imballo di eccezione non valido: "
+                        + (c instanceof EsitoImballo.Mancante m ? m.motivo() : p.collo() + p.bancale()));
+            }
+            parti.add(new EsitoImballo.Parte(r.imballo(), p.quantita()));
+        }
+        return new EsitoImballo.Eccezione(parti);
+    }
+
+    /**
+     * Cambia l'imballo di una schedulazione (una o piu' parti). Ogni parte deve comporsi con le tare delle
+     * anagrafiche e la somma delle quantita' deve dare la quantita' della schedulazione. Le righe della
+     * schedulazione nei Viaggi ancora in composizione si ricalcolano subito.
+     */
+    public EsitoImballo.Eccezione impostaEccezione(String societa, RiferimentoSchedulazione schedulazione,
+                                                  BigDecimal quantitaSchedulazione,
+                                                  List<it.eone.carico.core.persistenza.EccezioniImballo.Parte> parti,
+                                                  String utente) {
+        Objects.requireNonNull(schedulazione, "schedulazione");
+        if (quantitaSchedulazione == null || quantitaSchedulazione.signum() <= 0) {
+            throw new TransizioneNonAmmessa("Quantita' della schedulazione mancante");
+        }
+        if (parti == null || parti.isEmpty()) {
+            throw new TransizioneNonAmmessa("Indicare almeno un imballo");
+        }
+        BigDecimal somma = BigDecimal.ZERO;
+        int n = 0;
+        for (var p : parti) {
+            n++;
+            if (p.collo().isBlank() || p.bancale().isBlank()) {
+                throw new TransizioneNonAmmessa("Parte " + n + ": indicare collo e bancale");
+            }
+            if (p.quantitaPerCollo().signum() <= 0 || p.colliPerBancale() <= 0) {
+                throw new TransizioneNonAmmessa("Parte " + n + ": quantita' per collo e colli per bancale devono essere maggiori di zero");
+            }
+            if (p.quantita().signum() <= 0) {
+                throw new TransizioneNonAmmessa("Parte " + n + ": quantita' maggiore di zero");
+            }
+            somma = somma.add(p.quantita());
+        }
+        if (somma.compareTo(quantitaSchedulazione) != 0) {
+            throw new TransizioneNonAmmessa("La somma delle parti (" + somma.stripTrailingZeros().toPlainString()
+                    + ") deve essere uguale alla quantita' della schedulazione ("
+                    + quantitaSchedulazione.stripTrailingZeros().toPlainString() + ")");
+        }
+        var eccezione = new it.eone.carico.core.persistenza.EccezioniImballo.Eccezione(schedulazione,
+                quantitaSchedulazione, parti, utente);
+        EsitoImballo esito = applicaEccezione(eccezione, quantitaSchedulazione);
+        if (esito instanceof EsitoImballo.Mancante m) {
+            throw new TransizioneNonAmmessa(m.motivo());
+        }
+        eccezioni.salva(societa, eccezione);
+        ricalcolaRigheInComposizione(societa, schedulazione);
+        return (EsitoImballo.Eccezione) esito;
+    }
+
+    /** Torna all'imballo dell'anagrafica. */
+    public void eliminaEccezione(String societa, RiferimentoSchedulazione schedulazione) {
+        eccezioni.elimina(societa, schedulazione);
+        ricalcolaRigheInComposizione(societa, schedulazione);
+    }
+
+    /** Le righe della schedulazione nei Viaggi in composizione prendono subito il nuovo imballo. */
+    private void ricalcolaRigheInComposizione(String societa, RiferimentoSchedulazione schedulazione) {
+        for (Viaggio v : viaggi.perStato(societa, StatoCarico.IN_COMPOSIZIONE)) {
+            boolean cambiato = false;
+            for (Bpm b : v.bpm()) {
+                for (RigaBpm r : b.righe()) {
+                    if (r.schedulazione().equals(schedulazione)) {
+                        risolviImballo(b, r);
+                        cambiato = true;
+                    }
+                }
+            }
+            if (cambiato) {
+                viaggi.salva(v);
+            }
+        }
+    }
+
     /** Controllo di allineamento del Viaggio con SAP (righe lavorate fuori dal flusso). */
     public AllineamentoSap allineamento() {
         return allineamento;

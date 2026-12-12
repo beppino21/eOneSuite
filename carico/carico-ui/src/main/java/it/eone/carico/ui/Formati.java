@@ -36,8 +36,40 @@ public final class Formati {
      * vuoto se manca.
      */
     public static String imballo(it.eone.carico.core.modello.EsitoImballo esito) {
+        if (esito instanceof it.eone.carico.core.modello.EsitoImballo.Eccezione e) {
+            return e.codice() + " (E)";   // "X5 (E)" o, con piu' imballi, "Misto (E)"
+        }
+        if (esito instanceof it.eone.carico.core.modello.EsitoImballo.Mancante m) {
+            return m.motivo().startsWith("Imballo di eccezione") ? "Da rivedere (E)" : "";
+        }
         if (!(esito instanceof it.eone.carico.core.modello.EsitoImballo.Risolto r)) return "";
         return r.imballo().codice() + (r.origine() == it.eone.carico.core.modello.EsitoImballo.Origine.SPECIFICO ? " (S)" : " (G)");
+    }
+
+    /**
+     * Dettaglio dell'imballo per il tooltip: le parti di un'eccezione ("X5: 1.200 kg, 40 kg/collo, 30 colli/bancale"),
+     * il motivo se manca, la composizione se risolto.
+     */
+    public static String dettaglioImballo(it.eone.carico.core.modello.EsitoImballo esito) {
+        if (esito instanceof it.eone.carico.core.modello.EsitoImballo.Eccezione e) {
+            StringBuilder sb = new StringBuilder("Imballo di eccezione:");
+            for (var p : e.parti()) {
+                sb.append("\n").append(p.imballo().codice()).append(": ").append(kg(p.quantita())).append(" – ")
+                        .append(kg(p.imballo().quantitaPerImballo())).append(" per collo, ")
+                        .append(p.imballo().imballiPerPallet()).append(" colli per bancale");
+            }
+            return sb.toString();
+        }
+        if (esito instanceof it.eone.carico.core.modello.EsitoImballo.Mancante m) {
+            return m.motivo();
+        }
+        if (esito instanceof it.eone.carico.core.modello.EsitoImballo.Risolto r) {
+            var i = r.imballo();
+            return i.codice() + " – " + kg(i.quantitaPerImballo()) + " per collo, " + i.imballiPerPallet() + " colli per bancale"
+                    + (r.origine() == it.eone.carico.core.modello.EsitoImballo.Origine.SPECIFICO
+                    ? " (specifico per il cliente)" : " (generale per il materiale)");
+        }
+        return "";
     }
 
     public static String data(LocalDate d) {

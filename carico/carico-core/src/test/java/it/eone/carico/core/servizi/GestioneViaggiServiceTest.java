@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GestioneViaggiServiceTest {
 
+    private static final String SOC = "LAMP";
     private final RepositoryInMemoria repo = new RepositoryInMemoria();
     private final SapFinto sap = new SapFinto();
     private final PreparazioneCaricoService preparazione = new PreparazioneCaricoService(repo, sap,
@@ -192,5 +193,28 @@ class GestioneViaggiServiceTest {
                 null, null)).stream().map(GestioneViaggiServiceTest::id).toList());
         assertEquals(List.of(id(a), id(c)), gestione.elenco(new FiltroViaggi("LAMP", null, null,
                 EnumSet.allOf(StatoCarico.class), null, "1000076")).stream().map(GestioneViaggiServiceTest::id).toList());
+    }
+
+    @Test
+    void laSequenzaDelleTappeSiCambiaFinoADisponibile() {
+        Viaggio v = new Viaggio(SOC, java.time.LocalDate.parse("2026-12-15"));
+        v.bpm().add(new it.eone.carico.core.modello.Bpm(SOC, "1000076", "1000076"));
+        v.bpm().add(new it.eone.carico.core.modello.Bpm(SOC, "1000076", "1000099"));
+        v.bpm().add(new it.eone.carico.core.modello.Bpm(SOC, "1000076", "1000111"));
+        repo.salva(v);
+        long id = v.id().orElseThrow();
+        long terzo = v.bpm().get(2).id().orElseThrow();
+
+        Viaggio s = gestione.spostaTappa(SOC, id, terzo, -1);
+        assertEquals(java.util.List.of("1000076", "1000111", "1000099"), s.bpm().stream().map(it.eone.carico.core.modello.Bpm::destinatario).toList());
+        assertEquals(2, GestioneViaggiService.tappa(s, s.bpm().get(1)));
+
+        gestione.spostaTappa(SOC, id, terzo, -1);
+        s = gestione.spostaTappa(SOC, id, terzo, -1);   // gia' prima: resta dov'e'
+        assertEquals("1000111", s.bpm().get(0).destinatario());
+
+        s.ripristinaStato(it.eone.carico.core.modello.StatoCarico.IN_CARICO);
+        repo.salva(s);
+        assertThrows(it.eone.carico.core.modello.TransizioneNonAmmessa.class, () -> gestione.spostaTappa(SOC, id, terzo, 1));
     }
 }

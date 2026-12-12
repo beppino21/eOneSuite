@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="mz_0" beanbinding="#{d.MezziUI}" />
+<t:rowtitlebar id="mz_1" text="Mezzi" />
+<t:rowheader id="mz_2" >
+<t:button id="mz_2m" actionListener="#{d.MezziUI.onMenu}" text="« Menu" width="80" />
+<t:coldistance id="mz_2d" width="100%" />
+<t:button id="mz_2n" actionListener="#{d.MezziUI.onNuovo}" text="Nuovo mezzo" width="120" />
+</t:rowheader>
+<t:rowbodypane id="mz_3" padding="14" rowdistance="8" >
+<t:row id="mz_4" >
+<t:fixgrid id="mz_g" avoidrowstretching="true" height="260" objectbinding="#{d.MezziUI.griglia}" sbvisibleamount="10" width="760" >
+<t:gridcol id="mz_c1" text="Codice" width="110" >
+<t:label id="mz_c1l" foreground=".{colore}" text=".{codice}" />
+</t:gridcol>
+<t:gridcol id="mz_c2" text="Descrizione" width="220" >
+<t:label id="mz_c2l" foreground=".{colore}" text=".{descrizione}" />
+</t:gridcol>
+<t:gridcol id="mz_c3" align="right" text="Portata kg" width="100" >
+<t:label id="mz_c3l" align="right" foreground=".{colore}" text=".{portata}" />
+</t:gridcol>
+<t:gridcol id="mz_c4" align="right" text="Posti pallet" width="90" >
+<t:label id="mz_c4l" align="right" foreground=".{colore}" text=".{posti}" />
+</t:gridcol>
+<t:gridcol id="mz_c5" align="right" text="Volume m³" width="80" >
+<t:label id="mz_c5l" align="right" foreground=".{colore}" text=".{volume}" />
+</t:gridcol>
+<t:gridcol id="mz_c6" text="Mezzo TM" width="90" >
+<t:label id="mz_c6l" foreground=".{colore}" text=".{mezzoTm}" />
+</t:gridcol>
+<t:gridcol id="mz_c7" text="Attivo" width="60" >
+<t:label id="mz_c7l" foreground=".{colore}" text=".{attivo}" />
+</t:gridcol>
+</t:fixgrid>
+</t:row>
+<t:row id="mz_5" >
+<t:label id="mz_5l" font="weight:bold" text="#{d.MezziUI.titoloScheda}" />
+</t:row>
+<t:row id="mz_6" coldistance="6" >
+<t:field id="mz_6c" enabled="#{d.MezziUI.scheda.nuovo}" labeltext="Codice" text="#{d.MezziUI.scheda.codice}" width="110" />
+<t:field id="mz_6d" labeltext="Descrizione" text="#{d.MezziUI.scheda.descrizione}" width="240" />
+<t:field id="mz_6p" align="right" labeltext="Portata kg" text="#{d.MezziUI.scheda.portataKg}" width="90" />
+<t:field id="mz_6pp" align="right" labeltext="Posti pallet" text="#{d.MezziUI.scheda.postiPallet}" width="80" />
+<t:field id="mz_6v" align="right" labeltext="Volume m³" text="#{d.MezziUI.scheda.volumeM3}" width="80" />
+<t:field id="mz_6t" labeltext="Mezzo TM" text="#{d.MezziUI.scheda.mezzoTm}" tooltip="Mezzo di trasporto di SAP TM, per il Freight Order" width="90" />
+<t:checkbox id="mz_6a" selected="#{d.MezziUI.scheda.attivo}" text="Attivo" />
+</t:row>
+<t:row id="mz_7" coldistance="8" >
+<t:button id="mz_7s" actionListener="#{d.MezziUI.onSalva}" font="weight:bold" text="Salva" width="100" />
+<t:button id="mz_7e" actionListener="#{d.MezziUI.onElimina}" enabled="#{d.MezziUI.eliminabile}" text="Elimina" width="100" />
+</t:row>
+</t:rowbodypane>
+
+</t:layoutdefinition>

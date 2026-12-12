@@ -134,6 +134,32 @@ public class CruscottoUI extends PageBean implements Serializable {
         });
     }
 
+    // ------------------------------------------------------------------ imballo di eccezione (12/12)
+
+    private void apriImballo(it.eone.carico.core.servizi.RigaCruscotto riga) {
+        CaricoUi.Installazione i = CaricoUi.get();
+        ImballoEccezioneModello modello;
+        try {
+            modello = new ImballoEccezioneModello(i.viaggi().preparazione(), i.societa(), riga);
+        } catch (RuntimeException e) {
+            Statusbar.outputError("Imballo non modificabile: " + e.getMessage());
+            return;
+        }
+        ImballoEccezioneUI ui = new ImballoEccezioneUI();
+        ui.prepare(modello, esito -> {
+            closePopup(ui);
+            if (esito != null) {
+                m_modello.aggiornaImballo(riga.schedulazione().riferimento(), esito.imballo(), esito.stima());
+                mostra();
+                Statusbar.outputSuccess("Imballo aggiornato: " + Formati.imballo(esito.imballo())
+                        + (riga.isInCoda() ? " (anche nel Viaggio " + riga.inCoda().idViaggio() + ")" : ""));
+            }
+        });
+        openModalPopup(ui, "Imballo della riga", 720, 420, new ModalPopup.IModalPopupListener() {
+            @Override public void reactOnPopupClosedByUser() { closePopup(ui); }
+        });
+    }
+
     // ------------------------------------------------------------------ binding pagina
 
     public FIXGRIDListBinding<Riga> getGriglia() { return m_griglia; }
@@ -261,7 +287,28 @@ public class CruscottoUI extends PageBean implements Serializable {
             });
         }
         public String getStockLibero() { return isGruppo() ? "" : Formati.kg(r().stockLibero()); }
-        public String getImballo() { return isGruppo() ? "" : Formati.imballo(r().imballo()); }
+        public String getImballo() {
+            if (isGruppo()) return "";
+            String t = Formati.imballo(r().imballo());
+            return t.isEmpty() ? "imposta…" : t;
+        }
+
+        /** Tooltip: composizione dell'imballo, parti dell'eccezione o motivo per cui manca. */
+        public String getDettaglioImballo() {
+            if (isGruppo()) return "";
+            String d = Formati.dettaglioImballo(r().imballo());
+            return (d.isEmpty() ? "" : d + "\n") + "S = specifico per il cliente, G = generale, E = eccezione. Clic per cambiarlo.";
+        }
+
+        public String getColoreImballo() {
+            if (isGruppo()) return null;
+            return Formati.imballo(r().imballo()).startsWith("Da rivedere") ? "#B00020" : null;
+        }
+
+        /** Clic sull'imballo: popup per cambiarlo, anche su piu' imballi. */
+        public void onImballo(ActionEvent ae) {
+            if (!isGruppo()) apriImballo(r());
+        }
         public String getBlocco() { return isGruppo() ? "" : testo(r().schedulazione().blocco()); }
         public String getColoreBlocco() { return isGruppo() || !r().schedulazione().bloccata() ? getSfondo() : "#FFCDD2"; }
         public String getImballoMancante() {

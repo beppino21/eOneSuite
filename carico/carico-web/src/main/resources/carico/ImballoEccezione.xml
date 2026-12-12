@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="ie_0" beanbinding="#{d.ImballoEccezioneUI}" />
+<t:rowbodypane id="ie_1" padding="14" rowdistance="8" >
+<t:row id="ie_2" >
+<t:label id="ie_2l" font="weight:bold" text="#{d.ImballoEccezioneUI.titolo}" width="100%" />
+</t:row>
+<t:row id="ie_3" >
+<t:textpane id="ie_3t" foreground="#555555" text="#{d.ImballoEccezioneUI.anagrafica}" width="100%" />
+</t:row>
+<t:row id="ie_4" >
+<t:label id="ie_4l" text="Imballi per questa schedulazione (piu' righe = divisa su piu' imballi):" />
+</t:row>
+<t:row id="ie_5" >
+<t:fixgrid id="ie_g" avoidrowstretching="true" height="170" objectbinding="#{d.ImballoEccezioneUI.parti}" sbvisibleamount="5" width="100%" >
+<t:gridcol id="ie_c1" text="Collo" width="120" >
+<t:combobox id="ie_c1b" flush="true" validvaluesbinding=".{colliVvb}" value=".{collo}" width="100%" />
+</t:gridcol>
+<t:gridcol id="ie_c2" text="Bancale" width="120" >
+<t:combobox id="ie_c2b" flush="true" validvaluesbinding=".{bancaliVvb}" value=".{bancale}" width="100%" />
+</t:gridcol>
+<t:gridcol id="ie_c3" align="right" text="Qtà per collo" width="100" >
+<t:field id="ie_c3f" align="right" flush="true" text=".{quantitaPerCollo}" width="100%" />
+</t:gridcol>
+<t:gridcol id="ie_c4" align="right" text="Colli per bancale" width="110" >
+<t:field id="ie_c4f" align="right" flush="true" text=".{colliPerBancale}" width="100%" />
+</t:gridcol>
+<t:gridcol id="ie_c5" align="right" text="Quantità" width="100" >
+<t:field id="ie_c5f" align="right" flush="true" text=".{quantita}" width="100%" />
+</t:gridcol>
+<t:gridcol id="ie_c6" text="" width="70" >
+<t:button id="ie_c6b" actionListener=".{onTogli}" enabled=".{togliAmmesso}" text="Togli" width="60" />
+</t:gridcol>
+</t:fixgrid>
+</t:row>
+<t:row id="ie_6" >
+<t:button id="ie_6a" actionListener="#{d.ImballoEccezioneUI.onAggiungi}" text="Aggiungi imballo" width="140" />
+<t:coldistance id="ie_6d" width="12" />
+<t:label id="ie_6q" text="#{d.ImballoEccezioneUI.quadratura}" />
+</t:row>
+<t:row id="ie_7" rendered="#{d.ImballoEccezioneUI.conErrore}" >
+<t:textpane id="ie_7t" foreground="#B00020" text="#{d.ImballoEccezioneUI.errore}" width="100%" />
+</t:row>
+<t:row id="ie_8" coldistance="8" >
+<t:button id="ie_8g" actionListener="#{d.ImballoEccezioneUI.onAnagrafica}" rendered="#{d.ImballoEccezioneUI.conEccezione}" text="Torna all'anagrafica" width="160" />
+<t:coldistance id="ie_8d" width="100%" />
+<t:button id="ie_8n" actionListener="#{d.ImballoEccezioneUI.onAnnulla}" text="Annulla" width="100" />
+<t:button id="ie_8y" actionListener="#{d.ImballoEccezioneUI.onSalva}" font="weight:bold" text="Salva" width="110" />
+</t:row>
+</t:rowbodypane>
+
+</t:layoutdefinition>

@@ -206,6 +206,23 @@ public class ViaggioModello implements Serializable {
         viaggio = servizio().prelievoEffettuato(societa, idViaggio, id(b));
     }
 
+    /** Sposta la tappa di un posto: -1 verso la prima, +1 verso l'ultima. */
+    public void spostaTappa(Bpm b, int direzione) {
+        viaggio = servizio().spostaTappa(societa, idViaggio, id(b), direzione);
+    }
+
+    public boolean isTappeModificabili() {
+        return viaggio != null && GestioneViaggiService.tappeModificabili(viaggio) && viaggio.bpm().size() > 1;
+    }
+
+    public int tappa(Bpm b) {
+        return GestioneViaggiService.tappa(viaggio, b);
+    }
+
+    public int numeroTappe() {
+        return viaggio == null ? 0 : viaggio.bpm().size();
+    }
+
     public void retrocedi(Bpm b) {
         viaggio = servizio().retrocedi(societa, idViaggio, id(b));
     }
@@ -283,7 +300,59 @@ public class ViaggioModello implements Serializable {
     public String getVettore2() { return vettore2; }
     public void setVettore2(String v) { vettore2 = v; }
     public String getMezzo() { return mezzo; }
-    public void setMezzo(String v) { mezzo = v; }
+    /**
+     * Mezzo scelto dall'elenco: portata e posti pallet si prendono dall'anagrafica (si possono ancora correggere
+     * per un camion particolare). Un codice che non e' in anagrafica lascia i valori scritti a mano.
+     */
+    public void setMezzo(String v) {
+        String nuovo = v == null ? "" : v.trim();
+        boolean cambiato = !nuovo.equals(mezzo == null ? "" : mezzo.trim());
+        mezzo = nuovo;
+        if (cambiato && !nuovo.isEmpty()) {
+            try {
+                servizio().mezzi().trova(societa, nuovo).ifPresent(a -> {
+                    portataKg = a.portataKg().stripTrailingZeros().toPlainString();
+                    postiPallet = String.valueOf(a.postiPallet());
+                });
+            } catch (RuntimeException e) {
+                // anagrafica non leggibile: restano i valori scritti
+            }
+        }
+    }
+
+    /** Mezzi proponibili: gli attivi dell'anagrafica, piu' quello del Viaggio se non c'e' piu'. Codice e descrizione. */
+    public java.util.LinkedHashMap<String, String> mezziProponibili() {
+        java.util.LinkedHashMap<String, String> out = new java.util.LinkedHashMap<>();
+        out.put("", "");
+        try {
+            servizio().mezzi().attivi(societa).forEach(a -> out.put(a.codice(), a.codice()
+                    + (a.descrizione() == null ? "" : " – " + a.descrizione())
+                    + " (" + a.portataKg().stripTrailingZeros().toPlainString() + " kg, " + a.postiPallet() + " pallet)"));
+        } catch (RuntimeException e) {
+            // senza anagrafica si sceglie solo il mezzo gia' indicato
+        }
+        if (mezzo != null && !mezzo.isBlank()) out.putIfAbsent(mezzo.trim(), mezzo.trim());
+        return out;
+    }
+
+    /** "BILICO: 8.808 di 28.000 kg (31,5%), 15 di 33 pallet" o vuoto senza mezzo. */
+    public String capienza() {
+        if (viaggio == null || viaggio.mezzo().isEmpty()) return "";
+        var m = viaggio.mezzo().get();
+        var s = new it.eone.carico.core.regole.CalcoloSaturazione().calcola(viaggio);
+        String kg = s.pesoLordoKg().map(p -> Formati.kg(p) + " di " + Formati.kg(m.portataKg()) + " kg"
+                + s.percentualePeso().map(x -> " (" + x.toPlainString().replace('.', ',') + "%)").orElse(""))
+                .orElse("peso lordo incompleto su " + Formati.kg(m.portataKg()) + " kg");
+        String pallet = m.postiPallet() > 0 ? ", " + s.pallet() + " di " + m.postiPallet() + " pallet" : ", " + s.pallet() + " pallet";
+        return "Mezzo " + m.codice() + ": " + kg + pallet;
+    }
+
+    /** Il carico stimato supera portata o posti pallet del mezzo. */
+    public boolean oltreCapienza() {
+        if (viaggio == null || viaggio.mezzo().isEmpty()) return false;
+        var s = new it.eone.carico.core.regole.CalcoloSaturazione().calcola(viaggio);
+        return s.superaPortata() || (viaggio.mezzo().get().postiPallet() > 0 && s.superaPosti());
+    }
     public String getPortataKg() { return portataKg; }
     public void setPortataKg(String v) { portataKg = v; }
     public String getPostiPallet() { return postiPallet; }

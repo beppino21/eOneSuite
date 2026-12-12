@@ -254,6 +254,91 @@ class JdbcViaggioRepositoryPostgresTest {
         assertTrue(repo.impegniAperti(societa).stream().noneMatch(ViaggioRepository.Impegno::inComposizione));
     }
 
+    private DataSource dataSource() {
+        assumeTrue(URL != null && !URL.isBlank(), "EONE_CARICO_TEST_DB_URL non impostata: prova saltata");
+        return new DataSourceSemplice(URL, System.getenv("EONE_CARICO_TEST_DB_USER"), System.getenv("EONE_CARICO_TEST_DB_PASSWD"));
+    }
+
+    /** Schema 0.3: riga con imballo di eccezione su due imballi e ordine delle tappe. */
+    @Test
+    void imballoDiEccezioneEOrdineDelleTappe() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio v = viaggioCompleto();
+        RigaBpm r3 = v.bpm().get(1).righe().get(0);
+        Imballo sacco = new Imballo("SACCO25EPL", new BigDecimal("25"), 40, "EPL", new BigDecimal("0.150"), new BigDecimal("25"), "SACCO25");
+        Imballo bigbag = new Imballo("BIGBAGIND", new BigDecimal("50"), 1, "IND", new BigDecimal("3"), new BigDecimal("30"), "BIGBAG");
+        r3.impostaImballo(new EsitoImballo.Eccezione(List.of(new EsitoImballo.Parte(sacco, new BigDecimal("50")),
+                new EsitoImballo.Parte(bigbag, new BigDecimal("50")))),
+                new StimaCarico(3, 2, new BigDecimal("100.000"), Optional.of(new BigDecimal("158.300"))));
+        java.util.Collections.reverse(v.bpm());   // il secondo destinatario diventa la prima tappa
+        repo.salva(v);
+
+        Viaggio letto = repo.trova(societa, v.id().orElseThrow()).orElseThrow();
+
+        assertEquals("1000789", letto.bpm().get(0).destinatario(), "l'ordine dei BPM e' la sequenza delle tappe");
+        EsitoImballo.Eccezione e = (EsitoImballo.Eccezione) letto.bpm().get(0).righe().get(0).imballo().orElseThrow();
+        assertEquals(2, e.parti().size());
+        assertEquals("Misto", e.codice());
+        assertEquals("BIGBAG", e.parti().get(1).imballo().collo());
+        assertEquals("IND", e.parti().get(1).imballo().tipoPallet());
+        assertEquals(0, new BigDecimal("30").compareTo(e.parti().get(1).imballo().taraPalletKg()));
+        assertEquals(0, new BigDecimal("50").compareTo(e.parti().get(0).quantita()));
+        assertEquals(2, letto.bpm().get(0).righe().get(0).stima().orElseThrow().pallet());
+
+        // risalvato senza cambiare niente: stesso ordine, stesse parti
+        repo.salva(letto);
+        Viaggio riletto = repo.trova(societa, v.id().orElseThrow()).orElseThrow();
+        assertEquals("1000789", riletto.bpm().get(0).destinatario());
+        assertEquals(2, ((EsitoImballo.Eccezione) riletto.bpm().get(0).righe().get(0).imballo().orElseThrow()).parti().size());
+    }
+
+    /** Anagrafica mezzi (0.3). */
+    @Test
+    void anagraficaMezzi() {
+        JdbcMezzi archivio = new JdbcMezzi(dataSource());
+        archivio.salva(societa, new it.eone.carico.core.modello.AnagraficaMezzo("BILICO", "Bilico centinato",
+                new BigDecimal("28000"), 33, new BigDecimal("90"), "ZTRUCK", true));
+        archivio.salva(societa, new it.eone.carico.core.modello.AnagraficaMezzo("MOTRICE", null,
+                new BigDecimal("12000"), 16, null, null, true));
+        archivio.salva(societa, new it.eone.carico.core.modello.AnagraficaMezzo("BILICO", "Bilico",
+                new BigDecimal("27500"), 33, null, null, false));   // aggiornamento
+
+        assertEquals(2, archivio.elenco(societa).size());
+        var b = archivio.trova(societa, "BILICO").orElseThrow();
+        assertEquals(0, new BigDecimal("27500").compareTo(b.portataKg()));
+        assertEquals("Bilico", b.descrizione());
+        assertEquals(null, b.volumeM3());
+        assertTrue(!b.attivo());
+        assertTrue(archivio.elimina(societa, "BILICO"));
+        assertTrue(archivio.elimina(societa, "MOTRICE"));
+        assertTrue(archivio.elenco(societa).isEmpty());
+    }
+
+    /** Imballi di eccezione per schedulazione (0.3). */
+    @Test
+    void eccezioniImballoPerSchedulazione() {
+        JdbcEccezioniImballo archivio = new JdbcEccezioniImballo(dataSource());
+        RiferimentoSchedulazione s = new RiferimentoSchedulazione("645", "10", "1");
+        archivio.salva(societa, new EccezioniImballo.Eccezione(s, new BigDecimal("2000"), List.of(
+                new EccezioniImballo.Parte("SACCO25", "EPL", new BigDecimal("25"), 40, new BigDecimal("1200")),
+                new EccezioniImballo.Parte("BIGBAG", "IND", new BigDecimal("800"), 1, new BigDecimal("800"))), "BEPPE"));
+
+        EccezioniImballo.Eccezione e = archivio.trova(societa, s).orElseThrow();
+        assertEquals(2, e.parti().size());
+        assertEquals("BIGBAG", e.parti().get(1).collo());
+        assertEquals(0, new BigDecimal("2000").compareTo(e.quantitaSchedulazione()));
+        assertEquals(1, archivio.tutte(societa).size());
+
+        // si sostituisce per intero
+        archivio.salva(societa, new EccezioniImballo.Eccezione(s, new BigDecimal("2000"), List.of(
+                new EccezioniImballo.Parte("BIGBAG", "IND", new BigDecimal("1000"), 1, new BigDecimal("2000"))), "BEPPE"));
+        assertEquals(1, archivio.trova(societa, s).orElseThrow().parti().size());
+
+        archivio.elimina(societa, s);
+        assertTrue(archivio.trova(societa, s).isEmpty());
+        assertTrue(archivio.tutte(societa).isEmpty());
+    }
+
     /** Controllo di allineamento (11/12): consegne note al flusso e giorno di creazione del Viaggio. */
     @Test
     void consegneDelFlussoEGiornoDiCreazione() {
