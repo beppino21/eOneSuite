@@ -84,7 +84,12 @@ public interface ConnettoreSap {
     }
 
     /** Una consegna di SAP che si riferisce a una posizione d'ordine. Data di creazione null se SAP non la da'. */
-    record ConsegnaDiPosizione(String consegna, String ordine, String posizione, LocalDate creataIl) {
+    record ConsegnaDiPosizione(String consegna, String ordine, String posizione, LocalDate creataIl,
+                               boolean uscitaMerciRegistrata) {
+        /** Senza lo stato dell'uscita merci: si considera aperta. */
+        public ConsegnaDiPosizione(String consegna, String ordine, String posizione, LocalDate creataIl) {
+            this(consegna, ordine, posizione, creataIl, false);
+        }
     }
 
     /**

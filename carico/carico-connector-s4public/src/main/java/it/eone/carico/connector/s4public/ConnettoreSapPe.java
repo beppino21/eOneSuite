@@ -358,8 +358,9 @@ public class ConnettoreSapPe implements ConnettoreSap {
         Map<String, RiferimentoSchedulazione> uniche = new java.util.LinkedHashMap<>();
         posizioni.forEach(p -> uniche.putIfAbsent(senzaZeri(p.ordine()) + "/" + senzaZeri(p.posizione()), p));
         List<RiferimentoSchedulazione> lista = new ArrayList<>(uniche.values());
-        List<ConsegnaDiPosizione> out = new ArrayList<>();
-        java.util.Set<String> viste = new java.util.HashSet<>();
+        // una voce per consegna e posizione d'ordine (le sottoposizioni di partita ripetono il riferimento);
+        // aperta se almeno una sua posizione non ha l'uscita merci (GoodsMovementStatus diverso da C)
+        Map<String, ConsegnaDiPosizione> perChiave = new java.util.LinkedHashMap<>();
         for (int i = 0; i < lista.size(); i += BLOCCO) {
             List<RiferimentoSchedulazione> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
             String filtro = String.join(" or ", blocco.stream().map(p -> "(ReferenceSDDocument eq " + lit(p.ordine())
@@ -368,13 +369,18 @@ public class ConnettoreSapPe implements ConnettoreSap {
                 String consegna = text(n, "DeliveryDocument");
                 String ordine = senzaZeri(text(n, "ReferenceSDDocument"));
                 String pos = senzaZeri(text(n, "ReferenceSDDocumentItem"));
-                // le sottoposizioni di partita ripetono il riferimento: una voce per consegna e posizione d'ordine
-                if (!consegna.isEmpty() && viste.add(consegna + "|" + ordine + "|" + pos)) {
-                    out.add(new ConsegnaDiPosizione(consegna, ordine, pos, data(n.get("CreationDate"))));
+                if (consegna.isEmpty()) {
+                    continue;
                 }
+                boolean chiusa = "C".equals(text(n, "GoodsMovementStatus"));
+                perChiave.merge(consegna + "|" + ordine + "|" + pos,
+                        new ConsegnaDiPosizione(consegna, ordine, pos, data(n.get("CreationDate")), chiusa),
+                        (a, b) -> new ConsegnaDiPosizione(a.consegna(), a.ordine(), a.posizione(),
+                                a.creataIl() != null ? a.creataIl() : b.creataIl(),
+                                a.uscitaMerciRegistrata() && b.uscitaMerciRegistrata()));
             }
         }
-        return out;
+        return new ArrayList<>(perChiave.values());
     }
 
     /** Nella consegna il riferimento alla posizione d'ordine arriva a 6 cifre ("000010", visto sul tenant il 6/12). */

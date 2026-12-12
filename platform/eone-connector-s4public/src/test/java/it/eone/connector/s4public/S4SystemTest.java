@@ -203,4 +203,19 @@ class S4SystemTest {
         assertEquals("'D''ALESSIO'", S4System.lit("D'ALESSIO"));
         assertEquals("a%20eq%20%271%27", S4System.enc("a eq '1'"));
     }
+
+    @Test
+    void erroreConIDettagliDiSap() {
+        String v2 = "{\"error\":{\"code\":\"LE_SHP_ODATA_API_OD/026\",\"message\":{\"lang\":\"it\",\"value\":\"Error while updating delivery 80000338\"},"
+                + "\"innererror\":{\"errordetails\":[{\"code\":\"LE_SHP_ODATA_API_OD/026\",\"message\":\"Error while updating delivery 80000338\"},"
+                + "{\"code\":\"VL/198\",\"message\":\"Partita TEST004: disponibili solo 0 KG\"}]}}}";
+        String m = S4System.odataError(v2);
+        assertTrue(m.startsWith("LE_SHP_ODATA_API_OD/026 Error while updating delivery 80000338"), m);
+        assertTrue(m.contains("dettagli: VL/198 Partita TEST004: disponibili solo 0 KG"), m);
+        assertTrue(!m.contains("; LE_SHP"), "il messaggio principale non si ripete: " + m);
+
+        String v4 = "{\"error\":{\"code\":\"X\",\"message\":\"Errore\",\"details\":[{\"code\":\"Y\",\"message\":\"Motivo vero\"}]}}";
+        assertTrue(S4System.odataError(v4).endsWith("dettagli: Y Motivo vero"));
+        assertEquals("X Errore", S4System.odataError("{\"error\":{\"code\":\"X\",\"message\":\"Errore\"}}"));
+    }
 }

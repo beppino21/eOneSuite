@@ -88,7 +88,7 @@ class AllineamentoSapTest {
         assertEquals(1, a.size());
         assertEquals(R637, a.get(0).schedulazione());
         assertTrue(a.get(0).testo().contains("non piu' aperta"), a.get(0).testo());
-        assertTrue(a.get(0).testo().contains("80000412 creata in SAP fuori dal flusso"), a.get(0).testo());
+        assertTrue(a.get(0).testo().contains("80000412 (aperta) creata in SAP fuori dal flusso"), a.get(0).testo());
 
         ViaggioNonAllineato e = assertThrows(ViaggioNonAllineato.class, () -> preparazione.rendiDisponibile(v));
         assertTrue(e.getMessage().contains("637/10/1"), e.getMessage());
@@ -123,8 +123,8 @@ class AllineamentoSapTest {
         altro.bpm().get(0).registraConsegna("80000300");
         repo.salva(altro);
         sap.consegne.add(new ConsegnaDiPosizione("80000300", "637", "10", OGGI));
-        // consegna fatta da VL01N prima che il Viaggio esistesse: storia, non un'anomalia di questo Viaggio
-        sap.consegne.add(new ConsegnaDiPosizione("80000100", "639", "000010", OGGI.minusDays(30)));
+        // consegna fatta da VL01N prima che il Viaggio esistesse e gia' uscita: storia, non un'anomalia di questo Viaggio
+        sap.consegne.add(new ConsegnaDiPosizione("80000100", "639", "000010", OGGI.minusDays(30), true));
 
         assertTrue(allineamento.verifica(v).isEmpty());
     }
@@ -159,5 +159,17 @@ class AllineamentoSapTest {
         assertThrows(ViaggioNonAllineato.class, () -> operazioni.iniziaCarico(SOC, v.id().orElseThrow()));
         assertThrows(ViaggioNonAllineato.class, () -> operazioni.avviaCaricoManuale(SOC, v.id().orElseThrow(), "BEPPE"));
         assertEquals(StatoCarico.DISPONIBILE, v.stato());
+    }
+
+    @Test
+    void unaConsegnaVecchiaMaAncoraApertaEUnAnomalia() {
+        Viaggio v = viaggio();
+        // prova del 4/12 rimasta senza uscita merci: impegna la partita anche se e' piu' vecchia del Viaggio
+        sap.consegne.add(new ConsegnaDiPosizione("80000290", "637", "10", OGGI.minusDays(8), false));
+
+        List<Anomalia> a = allineamento.verifica(v);
+
+        assertEquals(1, a.size());
+        assertTrue(a.get(0).testo().contains("80000290 (aperta)"), a.get(0).testo());
     }
 }

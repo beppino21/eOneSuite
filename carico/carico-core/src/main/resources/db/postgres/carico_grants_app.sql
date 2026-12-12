@@ -6,8 +6,7 @@
 --
 -- Principio (come eWF): carico_app legge tutto, scrive solo cio' che l'applicazione scrive davvero.
 -- Il REVOKE iniziale fa si' che un permesso tolto da una versione sparisca anche dai database esistenti.
-
-\set ON_ERROR_STOP on
+-- Senza \set: si esegue anche da pgAdmin (con psql aggiungere -v ON_ERROR_STOP=1). E' tutto in una transazione.
 
 BEGIN;
 

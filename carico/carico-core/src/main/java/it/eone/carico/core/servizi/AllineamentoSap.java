@@ -26,8 +26,9 @@ import java.util.Set;
  * avanti su dati che non valgono piu'.
  *
  * <p>Per ogni riga di BPM senza consegna del flusso si controlla che la schedulazione sia ancora aperta in SAP per
- * almeno la quantita' del BPM, e che sulla posizione d'ordine non ci siano consegne create fuori dal flusso dal giorno
- * di creazione del Viaggio in poi (quelle piu' vecchie sono storia, non un'anomalia di questo Viaggio).</p>
+ * almeno la quantita' del BPM, e che sulla posizione d'ordine non ci siano consegne fuori dal flusso ancora aperte
+ * (senza uscita merci: impegnano le partite, di qualunque data) o create dal giorno del Viaggio in poi. Le consegne
+ * chiuse e piu' vecchie del Viaggio sono storia, non un'anomalia di questo Viaggio.</p>
  *
  * <p>Le anomalie bloccano i passaggi in avanti (disponibile, inizio carico, carico manuale, spedizione); restano
  * liberi quelli che servono a rimettere a posto: togliere la riga, retrocedere, riaprire, annullare.</p>
@@ -92,10 +93,14 @@ public class AllineamentoSap {
                 : viaggi.consegneDelFlusso(v.societa(), consegne.stream().map(ConsegnaDiPosizione::consegna).distinct().toList());
         Map<String, List<String>> fuoriFlusso = new LinkedHashMap<>();
         for (ConsegnaDiPosizione c : consegne) {
-            if (delFlusso.contains(c.consegna()) || (c.creataIl() != null && c.creataIl().isBefore(dal))) {
+            // del flusso: nostra. Chiusa (uscita merci) e piu' vecchia del Viaggio: storia. Una consegna aperta invece
+            // impegna le partite qualunque sia la sua data (12/12: una prova del 4/12 teneva ferma TEST004).
+            boolean storia = c.uscitaMerciRegistrata() && c.creataIl() != null && c.creataIl().isBefore(dal);
+            if (delFlusso.contains(c.consegna()) || storia) {
                 continue;
             }
-            fuoriFlusso.computeIfAbsent(posizione(c.ordine(), c.posizione()), k -> new ArrayList<>()).add(c.consegna());
+            fuoriFlusso.computeIfAbsent(posizione(c.ordine(), c.posizione()), k -> new ArrayList<>())
+                    .add(c.consegna() + (c.uscitaMerciRegistrata() ? "" : " (aperta)"));
         }
 
         List<Anomalia> out = new ArrayList<>();

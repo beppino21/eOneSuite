@@ -579,3 +579,9 @@ collegare ai business partner di SAP (da chiarire con i funzionali).
 
 Archivi della suite attivati da `AvvioWebCarico` per tutte le webapp (`PreparazioneCaricoService.usaEccezioni`,
 `GestioneViaggiService.usaMezzi`): l'overlay del cliente non cambia, salvo il risolutore degli imballi.
+
+**Correzione del 12/12 (notte).** Una consegna di prova del 4/12 (con Freight Order), rimasta senza uscita merci,
+teneva impegnata la partita TEST004: la divisione per partita e' stata rifiutata con il generico
+LE_SHP_ODATA_API_OD/026. Ora: (1) il controllo di allineamento segnala le consegne fuori dal flusso ancora aperte
+(GoodsMovementStatus diverso da C) di qualunque data, e ignora solo quelle chiuse e piu' vecchie del Viaggio;
+(2) `S4System` aggiunge agli errori i messaggi di dettaglio di SAP (V2 `innererror.errordetails`, V4 `details`).

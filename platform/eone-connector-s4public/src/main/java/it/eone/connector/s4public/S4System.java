@@ -296,12 +296,40 @@ public final class S4System {
             if (e instanceof Map<?, ?> m) {
                 Object msg = m.get("message");
                 if (msg instanceof Map<?, ?> mm) msg = mm.get("value");        // formato V2
-                return m.get("code") + " " + msg;
+                String principale = m.get("code") + " " + msg;
+                return principale + dettagli(m, String.valueOf(msg));
             }
         } catch (IllegalArgumentException ignored) {
             // non JSON
         }
         return body.length() > 300 ? body.substring(0, 300) + "..." : body;
+    }
+
+    /**
+     * Messaggi di dettaglio di SAP (V2 {@code innererror.errordetails}, V4 {@code details}): spesso il motivo vero
+     * sta li' (12/12: "LE_SHP_ODATA_API_OD/026 Error while updating delivery" nascondeva la partita non disponibile).
+     * Al massimo 5, senza ripetere il messaggio principale; vuoto se non ce ne sono.
+     */
+    static String dettagli(Map<?, ?> errore, String principale) {
+        Object lista = errore.get("details");
+        if (!(lista instanceof List<?>) && errore.get("innererror") instanceof Map<?, ?> inner) {
+            lista = inner.get("errordetails");
+        }
+        if (!(lista instanceof List<?> l) || l.isEmpty()) return "";
+        java.util.LinkedHashSet<String> testi = new java.util.LinkedHashSet<>();
+        for (Object o : l) {
+            if (o instanceof Map<?, ?> d) {
+                Object msg = d.get("message");
+                if (msg instanceof Map<?, ?> mm) msg = mm.get("value");
+                String t = msg == null ? "" : msg.toString().trim();
+                if (!t.isEmpty() && !t.equals(principale == null ? "" : principale.trim())) {
+                    Object code = d.get("code");
+                    testi.add((code == null || code.toString().isBlank() ? "" : code + " ") + t);
+                }
+            }
+            if (testi.size() == 5) break;
+        }
+        return testi.isEmpty() ? "" : " – dettagli: " + String.join("; ", testi);
     }
 
     private Map<String, Object> parse(String body) {

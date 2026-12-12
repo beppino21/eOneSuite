@@ -157,6 +157,7 @@ class ConnettoreSapPeTest {
         assertEquals("80000305", consegne.get(0).consegna());
         assertEquals("10", consegne.get(0).posizione());
         assertTrue(consegne.get(0).creataIl() != null);
+        assertTrue(!consegne.get(0).uscitaMerciRegistrata(), "GoodsMovementStatus A: ancora aperta");
         String url = t.received().get(0).url();
         assertTrue(url.contains("ReferenceSDDocumentItem%20eq%20%27000010%27"), "posizione a 6 cifre: " + url);
     }
