@@ -127,6 +127,11 @@ public class GestioneViaggiService {
         return v != null ? v : VettoriService.nessuno(preparazione.sap());
     }
 
+    /** Dati delle stampe del Viaggio (buono di preparazione, etichette pallet). */
+    public it.eone.carico.core.stampe.DocumentiCarico documenti() {
+        return new it.eone.carico.core.stampe.DocumentiCarico(preparazione.sap(), societa -> vettori());
+    }
+
     /** Anagrafica dei mezzi, per la sua pagina e per la scelta del mezzo nel Viaggio. */
     public MezziService mezzi() {
         return mezzi;

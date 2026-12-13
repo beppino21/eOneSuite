@@ -158,6 +158,31 @@ class ConnettoreSapPeTest {
     }
 
     @Test
+    void ordineDelClienteECodiceMaterialeClientePerLeEtichette() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_SalesOrder?", 200, """
+                {"d":{"results":[{"SalesOrder":"700","PurchaseOrderByCustomer":"PO-55","SoldToParty":"1000076",
+                  "SalesOrganization":"VD01","DistributionChannel":"00","OrganizationDivision":"00","to_Item":{"results":[
+                  {"SalesOrderItem":"10","MaterialByCustomer":"1PPV 017"},
+                  {"SalesOrderItem":"20","MaterialByCustomer":""}]}}]}}""")
+                .on("GET", "A_CustomerSalesArea", 200, """
+                {"d":{"results":[
+                  {"Customer":"1000076","SalesOrganization":"VD02","DistributionChannel":"00","Division":"00","AccountByCustomer":"ALTRO"},
+                  {"Customer":"1000076","SalesOrganization":"VD01","DistributionChannel":"00","Division":"00","AccountByCustomer":"F-4711"}]}}""");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+        var r = new it.eone.carico.core.modello.RiferimentoSchedulazione("0000000700", "000010", "1");
+
+        var d = c.datiClienteDellePosizioni(List.of(r));
+
+        assertEquals("PO-55", d.get(r.ordine() + "/" + r.posizione()).ordineCliente(), "chiave come nel BPM, anche con gli zeri");
+        assertEquals("1PPV 017", d.get(r.ordine() + "/" + r.posizione()).codiceMaterialeCliente());
+        assertEquals("F-4711", d.get(r.ordine() + "/" + r.posizione()).nostroCodicePressoCliente(),
+                "il codice dell'area di vendita dell'ordine, non il primo trovato");
+        assertEquals(1, d.size());
+        assertTrue(t.received().get(0).url().contains("expand=to_Item"));
+        assertEquals(2, t.received().size(), "ordini e dati di vendita dei clienti: una richiesta ciascuno");
+    }
+
+    @Test
     void quantitaAncoraAperteAncheDegliOrdiniConsegnati() {
         RecordedTransport t = new RecordedTransport().on("GET", "A_SalesOrder?", 200, ORDINE_APERTO);
         ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");

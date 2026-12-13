@@ -467,6 +467,35 @@ anche per il mockup eTile). Il cruscotto compone i Viaggi dalle schedulazioni ap
 - **Trasporto a valle:** la FU nasce dalla consegna se la configurazione la rende rilevante per TM; il Freight Order resta
   dell'app (S10), perche' solo il Viaggio sa quali consegne viaggiano sullo stesso camion.
 
+## Stampe: buono di preparazione ed etichette pallet (12/12)
+
+Due stampe PDF (OpenPDF, gia' nel classpath di CaptainCasa), dai pulsanti della pagina Viaggio, in anteprima con
+il dialogo di stampa del browser.
+
+- **Buono di preparazione merci** (A4 orizzontale). E' un solo documento per Viaggio: testata con i dati del
+  trasporto (data, vettori, automezzo, targhe, container, sigilli, VGM) e "Viaggio N - Pag. x di y" su ogni pagina.
+  Nel groupage c'e' una **rottura per tappa**: una fascia colorata "Tappa n di N · BPM · Destinatario" con indirizzo
+  e committente, le righe (una per partita, con imballo e pallet stimati) e il totale della tappa. In fondo le firme
+  e i controlli, che il magazzino compila a mano: il buono torna firmato e solo allora l'ufficio procede.
+  La colonna "Qta' caricata" e' un riquadro vuoto da scrivere a penna. Con un imballo **misto** (eccezione con piu'
+  imballi) sotto la posizione c'e' una riga per parte ("» 2 × Z5BB da 500", colli, pallet, kg), calcolata come la
+  stima: la composizione vale per la posizione, non per la partita. Nella pagina Viaggio la stessa composizione e'
+  nel tooltip della cella Imballo, come nel Cruscotto.
+- **Etichette pallet** (A4 verticale): due etichette uguali per foglio, un foglio per pallet, come lo Smartform
+  ZETICH_PALLET di R/3. Pallet stimati della riga ripartiti tra le partite in proporzione (almeno uno ciascuna).
+  Il **codice a barre (Code 128) contiene l'id del BPM**, come l'"Id buono" di R/3 (decodificato da una stampa vera:
+  "1199"); e' quello che legge FCS. Ordine del cliente e codice materiale del cliente si leggono da `A_SalesOrder`
+  (`PurchaseOrderByCustomer`, `MaterialByCustomer`), in blocchi di 15 ordini.
+- **Testi fissi** in `carico/stampe/stampe.properties` (UTF-8): intestazione e piede del buono, intestazione
+  dell'etichetta, logo, colore, firme e controlli (`testo;FIRMA|SINO|TESTO`). La suite ha una versione neutra; il
+  cliente la sostituisce nella sua webapp (overlay) con la sua e il suo logo. Lamplast: testi del listino, verde
+  #1A7B52.
+- Dati: `DocumentiCarico` (core, senza dipendenze di stampa) prepara buono ed etichette; `BuonoPdf` ed
+  `EtichettePdf` (web) impaginano. Se SAP non risponde sugli indirizzi si stampa con i soli codici.
+- "Cod. forn." dell'etichetta = il codice con cui il cliente conosce Lamplast come fornitore: "nostro numero conto
+  presso il cliente" (KNVV-EIKTO in R/3), letto da `A_CustomerSalesArea.AccountByCustomer` del committente,
+  nell'area di vendita dell'ordine. Vuoto se non e' compilato o se la lettura non e' autorizzata.
+
 ## Registro delle decisioni
 
 | Data | Decisione | Motivo |

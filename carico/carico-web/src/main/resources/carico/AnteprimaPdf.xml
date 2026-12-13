@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="ap_0" beanbinding="#{d.AnteprimaPdfUI}" />
+<t:rowbodypane id="ap_1" padding="6" rowdistance="6" >
+<t:row id="ap_2" >
+<t:pdfrenderer id="ap_2p" height="100%" pdf="#{d.AnteprimaPdfUI.pdf}" width="100%" withprintdialog="true" />
+</t:row>
+<t:row id="ap_3" >
+<t:coldistance id="ap_3d" width="100%" />
+<t:button id="ap_3c" actionListener="#{d.AnteprimaPdfUI.onChiudi}" text="Chiudi" width="100" />
+</t:row>
+</t:rowbodypane>
+
+</t:layoutdefinition>

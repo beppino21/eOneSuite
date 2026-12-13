@@ -45,3 +45,12 @@ Con `oidc.issuer` impostato l'ingresso senza login è ignorato.
 - che CaptainCasa trovi le pagine del jar (`/carico/Cruscotto.xml` dentro `carico-ui`);
 - gli attributi della pagina del cruscotto, in particolare `selected` della spunta;
 - che una pagina con lo stesso nome messa in questa webapp prenda il posto di quella del jar (R27).
+
+## Stampe (12/12)
+
+Pagina Viaggio: "Buono di preparazione" ed "Etichette" in testata, "Etichette" sulla riga di ogni BPM (ristampa del
+solo BPM). Anteprima in popup (`AnteprimaPdf.xml`, `t:pdfrenderer` con dialogo di stampa).
+
+Testi fissi e logo: `src/main/resources/carico/stampe/stampe.properties` (versione neutra). Il cliente mette nella
+sua webapp lo stesso file (e il logo indicato dalla chiave `logo`): l'overlay lo sostituisce. Nessuna impostazione
+nel `.properties` dell'applicazione, nessuno script DB.

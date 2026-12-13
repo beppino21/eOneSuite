@@ -219,6 +219,86 @@ public class ConnettoreSapPe implements ConnettoreSap {
     }
 
     /** Zona di trasporto del business partner (indirizzo standard); null se non c'e'. */
+    /**
+     * Ordine d'acquisto del cliente ({@code PurchaseOrderByCustomer} della testata) e codice materiale del cliente
+     * ({@code MaterialByCustomer} della posizione), per le etichette: {@value #BLOCCO} ordini per richiesta.
+     */
+    @Override
+    public Map<String, DatiClientePosizione> datiClienteDellePosizioni(java.util.Collection<RiferimentoSchedulazione> posizioni) {
+        Map<String, List<String>> chiaviPerNormale = new HashMap<>();
+        java.util.Set<String> ordini = new java.util.LinkedHashSet<>();
+        for (RiferimentoSchedulazione p : posizioni) {
+            chiaviPerNormale.computeIfAbsent(senzaZeri(p.ordine()) + "/" + senzaZeri(p.posizione()), k -> new ArrayList<>())
+                    .add(p.ordine() + "/" + p.posizione());
+            ordini.add(senzaZeri(p.ordine()));
+        }
+        List<String> lista = new ArrayList<>(ordini);
+        // prima gli ordini (OdA del cliente, codice materiale del cliente, cliente e area di vendita) ...
+        Map<String, String[]> letti = new HashMap<>();          // chiave BPM -> {OdA, cod. materiale, cliente, area}
+        for (int i = 0; i < lista.size(); i += BLOCCO) {
+            List<String> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
+            String filtro = String.join(" or ", blocco.stream().map(o -> "SalesOrder eq " + lit(o)).toList());
+            for (Map<String, Object> o : s4.getCollection(SO + "A_SalesOrder?$format=json&$filter=" + enc(filtro)
+                    + "&$expand=to_Item")) {
+                String ordine = senzaZeri(text(o, "SalesOrder"));
+                String[] testata = {text(o, "PurchaseOrderByCustomer"), "", senzaZeri(text(o, "SoldToParty")),
+                        areaVendite(text(o, "SalesOrganization"), text(o, "DistributionChannel"),
+                                text(o, "OrganizationDivision"))};
+                for (Map<String, Object> it : risultati(o.get("to_Item"))) {
+                    List<String> chiavi = chiaviPerNormale.get(ordine + "/" + senzaZeri(text(it, "SalesOrderItem")));
+                    if (chiavi != null) {
+                        String[] r = testata.clone();
+                        r[1] = text(it, "MaterialByCustomer");
+                        chiavi.forEach(k -> letti.put(k, r));
+                    }
+                }
+            }
+        }
+        // ... poi il nostro codice presso ciascun cliente, dai dati di vendita del cliente
+        Map<String, String> nostroCodice = nostroCodicePressoClienti(
+                letti.values().stream().map(r -> r[2]).filter(c -> !c.isEmpty()).distinct().toList());
+        Map<String, DatiClientePosizione> out = new HashMap<>();
+        letti.forEach((k, r) -> out.put(k, new DatiClientePosizione(r[0], r[1],
+                nostroCodice.getOrDefault(r[2] + "|" + r[3], nostroCodice.getOrDefault(r[2], "")))));
+        return out;
+    }
+
+    private static String areaVendite(String org, String canale, String divisione) {
+        return (org == null ? "" : org.trim()) + "/" + (canale == null ? "" : canale.trim()) + "/"
+                + (divisione == null ? "" : divisione.trim());
+    }
+
+    /**
+     * "Nostro numero conto presso il cliente" ({@code AccountByCustomer} di {@code A_CustomerSalesArea}, KNVV-EIKTO di
+     * R/3). Chiavi "cliente|org/canale/divisione" e, per ripiego, "cliente" (primo valore non vuoto). Se la lettura non
+     * e' autorizzata si stampa senza: e' un dato dell'etichetta, non deve bloccarla.
+     */
+    private Map<String, String> nostroCodicePressoClienti(List<String> clienti) {
+        Map<String, String> out = new HashMap<>();
+        try {
+            for (int i = 0; i < clienti.size(); i += BLOCCO) {
+                List<String> blocco = clienti.subList(i, Math.min(clienti.size(), i + BLOCCO));
+                String filtro = String.join(" or ", blocco.stream().map(c -> "Customer eq " + lit(c)).toList());
+                for (Map<String, Object> a : s4.getCollection(BP + "A_CustomerSalesArea?$format=json"
+                        + "&$select=Customer,SalesOrganization,DistributionChannel,Division,AccountByCustomer&$filter="
+                        + enc(filtro))) {
+                    String conto = text(a, "AccountByCustomer");
+                    if (conto == null || conto.isBlank()) {
+                        continue;
+                    }
+                    String cliente = senzaZeri(text(a, "Customer"));
+                    out.put(cliente + "|" + areaVendite(text(a, "SalesOrganization"), text(a, "DistributionChannel"),
+                            text(a, "Division")), conto.trim());
+                    out.putIfAbsent(cliente, conto.trim());
+                }
+            }
+        } catch (RuntimeException e) {
+            System.getLogger(ConnettoreSapPe.class.getName()).log(System.Logger.Level.WARNING,
+                    "Nostro codice presso i clienti non letto (A_CustomerSalesArea): " + e.getMessage());
+        }
+        return out;
+    }
+
     /** Fornitore da {@code A_Supplier} (API_BUSINESS_PARTNER, gia' usata per gli indirizzi). */
     @Override
     public java.util.Optional<Fornitore> fornitore(String codice) {

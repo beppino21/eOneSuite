@@ -8,6 +8,7 @@ import it.eone.carico.core.servizi.GestioneViaggiService;
 import it.eone.carico.ui.ViaggioModello.Voce;
 import org.eclnt.editor.annotations.CCGenClass;
 import org.eclnt.jsfserver.base.faces.event.ActionEvent;
+import org.eclnt.jsfserver.defaultscreens.ModalPopup;
 import org.eclnt.jsfserver.defaultscreens.Statusbar;
 import org.eclnt.jsfserver.elements.impl.FIXGRIDItem;
 import org.eclnt.jsfserver.elements.impl.FIXGRIDListBinding;
@@ -178,6 +179,51 @@ public class ViaggioUI extends PageBean implements Serializable {
         return vvb;
     }
 
+    // ------------------------------------------------------------------ stampe (12/12)
+
+    /** Buono di preparazione merci del Viaggio (un documento, una rottura per tappa). */
+    public void onBuono(ActionEvent ae) {
+        stampa("Buono preparazione merci", () -> {
+            var d = CaricoUi.get().viaggi().documenti();
+            return new it.eone.carico.ui.stampe.BuonoPdf(new it.eone.carico.ui.stampe.CartaIntestata())
+                    .crea(d.buono(m_modello.viaggio()));
+        });
+    }
+
+    /** Etichette pallet di tutto il Viaggio (due copie per foglio, un foglio per pallet). */
+    public void onEtichette(ActionEvent ae) {
+        etichette(null, "Etichette pallet");
+    }
+
+    private void etichette(Long idBpm, String titolo) {
+        stampa(titolo, () -> {
+            var d = CaricoUi.get().viaggi().documenti();
+            return new it.eone.carico.ui.stampe.EtichettePdf(new it.eone.carico.ui.stampe.CartaIntestata())
+                    .crea(d.etichette(m_modello.viaggio(), idBpm, null));
+        });
+    }
+
+    private void stampa(String titolo, java.util.function.Supplier<byte[]> pdf) {
+        byte[] contenuto;
+        try {
+            contenuto = pdf.get();
+        } catch (TransizioneNonAmmessa e) {
+            Statusbar.outputError(e.getMessage());
+            return;
+        } catch (RuntimeException e) {
+            Statusbar.outputError("Stampa non riuscita: " + e.getMessage());
+            return;
+        }
+        AnteprimaPdfUI ui = new AnteprimaPdfUI();
+        ui.prepare(contenuto, () -> closePopup(ui));
+        openModalPopup(ui, titolo + " – Viaggio " + m_modello.viaggio().id().orElse(0L), 1100, 780,
+                new ModalPopup.IModalPopupListener() {
+                    @Override public void reactOnPopupClosedByUser() { closePopup(ui); }
+                });
+    }
+
+    public boolean isStampabile() { return m_modello.viaggio() != null && !m_modello.viaggio().bpm().isEmpty(); }
+
     public String getCapienza() { return m_modello.viaggio() == null ? "" : m_modello.capienza(); }
     public boolean isConCapienza() { return !getCapienza().isEmpty(); }
     public String getColoreCapienza() { return m_modello.viaggio() != null && m_modello.oltreCapienza() ? "#B00020" : "#1B5E20"; }
@@ -282,6 +328,13 @@ public class ViaggioUI extends PageBean implements Serializable {
             return String.join(", ", r().partite().stream().map(p -> p.partita()).toList());
         }
         public String getImballo() { return isBpm() ? "" : Formati.imballo(r().imballo().orElse(null)); }
+
+        /** Tooltip come nel Cruscotto: composizione dell'imballo, parti dell'eccezione (Misto) o motivo per cui manca. */
+        public String getDettaglioImballo() {
+            if (isBpm()) return "";
+            String d = Formati.dettaglioImballo(r().imballo().orElse(null));
+            return (d.isEmpty() ? "" : d + "\n") + "S = specifico per il cliente, G = generale, E = eccezione.";
+        }
         public String getAvviso() {
             if (isBpm()) {
                 if (m_modello.bpmConAnomalie(b())) return "Non allineato con SAP";
@@ -316,6 +369,13 @@ public class ViaggioUI extends PageBean implements Serializable {
         public boolean isPuoScendere() { return isPuoSpostare() && m_modello.tappa(b()) < m_modello.numeroTappe(); }
         public void onSu(ActionEvent ae) { esegui(() -> m_modello.spostaTappa(b(), -1), null); }
         public void onGiu(ActionEvent ae) { esegui(() -> m_modello.spostaTappa(b(), 1), null); }
+
+        /** Etichette pallet del solo BPM (ristampa). */
+        public void onEtichetteBpm(ActionEvent ae) {
+            etichette(id(), "Etichette pallet BPM " + id());
+        }
+
+        private Long id() { return b().id().orElse(null); }
 
         public void onRetrocedi(ActionEvent ae) { esegui(() -> m_modello.retrocedi(b()), "BPM retrocesso"); }
         public void onTogli(ActionEvent ae) { esegui(() -> m_modello.togliRiga(b(), r()), "Riga tolta: torna nel cruscotto"); }

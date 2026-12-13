@@ -83,6 +83,24 @@ public interface ConnettoreSap {
         return null;
     }
 
+    /**
+     * Dati del cliente su una posizione d'ordine, per le etichette: suo ordine d'acquisto, suo codice materiale e il
+     * codice con cui il cliente conosce noi come fornitore ("nostro conto presso il cliente", KNVV-EIKTO di R/3).
+     */
+    record DatiClientePosizione(String ordineCliente, String codiceMaterialeCliente, String nostroCodicePressoCliente) {
+        public DatiClientePosizione(String ordineCliente, String codiceMaterialeCliente) {
+            this(ordineCliente, codiceMaterialeCliente, "");
+        }
+    }
+
+    /**
+     * Ordine d'acquisto del cliente (testata) e codice materiale del cliente (posizione) per le posizioni date;
+     * chiave ordine + "/" + posizione come arrivano. Di base nessuno: le etichette li lasciano vuoti.
+     */
+    default java.util.Map<String, DatiClientePosizione> datiClienteDellePosizioni(java.util.Collection<RiferimentoSchedulazione> posizioni) {
+        return java.util.Map.of();
+    }
+
     /** Un fornitore di SAP (per abilitarlo come vettore). */
     record Fornitore(String codice, String nome) {
     }

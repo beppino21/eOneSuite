@@ -15,6 +15,9 @@
 <t:button id="vd_2mno" actionListener="#{d.ViaggioUI.onNonCaricoManuale}" rendered="#{d.ViaggioUI.chiediConfermaManuale}" text="No" width="50" />
 <t:button id="vd_2m" actionListener="#{d.ViaggioUI.onCaricoManuale}" foreground="#E65100" rendered="#{d.ViaggioUI.caricoManualePossibile}" text="#{d.ViaggioUI.testoCaricoManuale}" width="250" />
 <t:button id="vd_2mo" actionListener="#{d.ViaggioUI.onApriCaricoManuale}" foreground="#E65100" rendered="#{d.ViaggioUI.inCaricoManuale}" text="Carico manuale »" width="140" />
+<t:coldistance id="vd_2st" width="12" />
+<t:button id="vd_2bu" actionListener="#{d.ViaggioUI.onBuono}" enabled="#{d.ViaggioUI.stampabile}" text="Buono di preparazione" width="170" />
+<t:button id="vd_2et" actionListener="#{d.ViaggioUI.onEtichette}" enabled="#{d.ViaggioUI.stampabile}" text="Etichette" width="90" />
 <t:coldistance id="vd_2e" width="100%" />
 <t:button id="vd_2no" actionListener="#{d.ViaggioUI.onNonAnnullare}" rendered="#{d.ViaggioUI.chiediConferma}" text="No, lascia stare" width="120" />
 <t:button id="vd_2a" actionListener="#{d.ViaggioUI.onAnnulla}" enabled="#{d.ViaggioUI.inComposizione}" foreground="#B00020" text="#{d.ViaggioUI.testoAnnulla}" width="160" />
@@ -84,7 +87,7 @@
 <t:label id="vd_c5l" align="right" background=".{sfondo}" font=".{carattere}" text=".{kg}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vd_c5i" text="Imballo" width="95" >
-<t:label id="vd_c5il" background=".{sfondo}" text=".{imballo}" tooltip="S = specifico per il cliente, G = generale per il materiale" width="100%" />
+<t:label id="vd_c5il" background=".{sfondo}" text=".{imballo}" tooltip=".{dettaglioImballo}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vd_c6" align="right" text="Pallet" width="50" >
 <t:label id="vd_c6l" align="right" background=".{sfondo}" text=".{pallet}" width="100%" />
@@ -118,6 +121,7 @@
 <t:button id="vd_bp" actionListener=".{onPrelievo}" rendered=".{puoPrelievo}" text="Prelievo effettuato (3)" width="150" />
 <t:button id="vd_br" actionListener=".{onRetrocedi}" rendered=".{puoRetrocedere}" text="Retrocedi" width="90" />
 <t:button id="vd_bt" actionListener=".{onTogli}" rendered=".{puoTogliere}" text="Togli" width="60" />
+<t:button id="vd_bet" actionListener=".{onEtichetteBpm}" rendered=".{bpm}" text="Etichette" tooltip="Etichette pallet di questo BPM" width="80" />
 </t:row>
 </t:pane>
 </t:gridcol>
