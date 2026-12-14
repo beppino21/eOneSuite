@@ -30,11 +30,32 @@ public class VettoriModello implements Serializable {
         this.societa = Objects.requireNonNull(societa);
     }
 
-    public void carica() { elenco = servizio.elenco(societa); }
+    /** Fornitori (elenco e trovati) con il ruolo Carrier in SAP; null = non si sa. */
+    private java.util.Set<String> carrier;
+
+    public void carica() {
+        elenco = servizio.elenco(societa);
+        rileggiCarrier();
+    }
+
+    private void rileggiCarrier() {
+        java.util.Set<String> codici = new java.util.LinkedHashSet<>();
+        elenco.forEach(v -> codici.add(v.fornitore()));
+        trovati.forEach(f -> codici.add(f.codice()));
+        carrier = servizio.carrier(codici).orElse(null);
+    }
+
+    /** "Si'", "No" o "?" (SAP non ha risposto): il ruolo Carrier serve per l'ordine di trasporto. */
+    public String carrier(String fornitore) {
+        return carrier == null ? "?" : carrier.contains(fornitore) ? "Si'" : "No";
+    }
     public List<AnagraficaVettore> elenco() { return elenco; }
     public List<Fornitore> trovati() { return trovati; }
 
-    public void cerca() { trovati = servizio.cercaInSap(ricerca); }
+    public void cerca() {
+        trovati = servizio.cercaInSap(ricerca);
+        rileggiCarrier();
+    }
 
     /** Abilita il fornitore trovato in SAP e lo mette in modifica. */
     public AnagraficaVettore abilita(Fornitore f) {

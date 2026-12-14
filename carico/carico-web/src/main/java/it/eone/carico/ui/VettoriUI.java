@@ -109,6 +109,8 @@ public class VettoriUI extends PageBean implements Serializable {
         public String getNome() { return v.nome() == null ? "" : v.nome(); }
         public String getNota() { return v.nota() == null ? "" : v.nota(); }
         public String getAttivo() { return v.attivo() ? "Si'" : "No"; }
+        public String getCarrier() { return m_modello.carrier(v.fornitore()); }
+        public String getColoreCarrier() { return "No".equals(getCarrier()) ? "#E65100" : getColore(); }
         public String getColore() { return v.attivo() ? null : "#9E9E9E"; }
         @Override public void onRowSelect() { m_modello.modifica(v); }
     }
@@ -119,6 +121,8 @@ public class VettoriUI extends PageBean implements Serializable {
         RigaFornitore(Fornitore f) { this.f = f; }
         public String getCodice() { return f.codice(); }
         public String getNome() { return f.nome(); }
+        public String getCarrier() { return m_modello.carrier(f.codice()); }
+        public String getColoreCarrier() { return "No".equals(getCarrier()) ? "#E65100" : null; }
         public boolean isAbilitabile() { return !m_modello.abilitato(f); }
         public String getTestoAbilita() { return m_modello.abilitato(f) ? "Gia' vettore" : "Abilita come vettore"; }
         public void onAbilita(ActionEvent ae) {

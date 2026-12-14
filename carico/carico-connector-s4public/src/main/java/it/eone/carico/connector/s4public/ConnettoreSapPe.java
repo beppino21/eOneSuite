@@ -337,6 +337,36 @@ public class ConnettoreSapPe implements ConnettoreSap {
     }
 
     /**
+     * Ruolo Carrier (CRM010) dei fornitori, da {@code A_BusinessPartnerRole}: {@value #BLOCCO} fornitori per richiesta.
+     * Codici restituiti come indicati dal chiamante. Se SAP non risponde: vuoto ("non so").
+     */
+    @Override
+    public java.util.Optional<java.util.Set<String>> fornitoriCarrier(java.util.Collection<String> fornitori) {
+        List<String> lista = new ArrayList<>(new java.util.LinkedHashSet<>(fornitori));
+        lista.removeIf(f -> f == null || f.isBlank());
+        Map<String, String> perNormale = new HashMap<>();
+        lista.forEach(f -> perNormale.put(senzaZeri(f.trim()), f));
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        try {
+            for (int i = 0; i < lista.size(); i += BLOCCO) {
+                List<String> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
+                String chi = String.join(" or ", blocco.stream().map(f -> "BusinessPartner eq " + lit(f.trim())).toList());
+                String filtro = "BusinessPartnerRole eq 'CRM010' and (" + chi + ")";
+                for (Map<String, Object> r : s4.getCollection(BP + "A_BusinessPartnerRole?$format=json"
+                        + "&$select=BusinessPartner,BusinessPartnerRole&$filter=" + enc(filtro))) {
+                    String f = perNormale.get(senzaZeri(text(r, "BusinessPartner")));
+                    if (f != null) out.add(f);
+                }
+            }
+        } catch (RuntimeException e) {
+            System.getLogger(ConnettoreSapPe.class.getName()).log(System.Logger.Level.WARNING,
+                    "Ruolo Carrier dei vettori non letto (A_BusinessPartnerRole): " + e.getMessage());
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(out);
+    }
+
+    /**
      * Indirizzi dei destinatari dall'anagrafica BP ({@code A_BusinessPartnerAddress}, primo indirizzo), con il nome
      * da {@code A_BusinessPartner}: {@value #BLOCCO} destinatari per richiesta.
      */

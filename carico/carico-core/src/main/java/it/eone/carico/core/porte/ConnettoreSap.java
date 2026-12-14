@@ -110,6 +110,15 @@ public interface ConnettoreSap {
         return java.util.Optional.empty();
     }
 
+    /**
+     * Fornitori, tra quelli indicati, che in SAP hanno il ruolo di vettore del Transportation Management (Carrier,
+     * CRM010): solo loro possono essere il vettore di un ordine di trasporto. Vuoto se il dato non si puo' leggere
+     * (di base, o SAP non raggiungibile): "non so", diverso da "nessuno".
+     */
+    default java.util.Optional<java.util.Set<String>> fornitoriCarrier(java.util.Collection<String> fornitori) {
+        return java.util.Optional.empty();
+    }
+
     /** Fornitori il cui codice e' il testo o il cui nome lo contiene (al massimo 50). Di base nessuno. */
     default List<Fornitore> cercaFornitori(String testo) {
         return List.of();

@@ -339,6 +339,39 @@ public class ViaggioModello implements Serializable {
         }
     }
 
+    /** Ruolo Carrier gia' letto per vettore (Boolean.TRUE/FALSE; assente = non letto o non si sa). */
+    private final java.util.Map<String, Boolean> carrierLetto = new java.util.HashMap<>();
+
+    /**
+     * Avviso se il vettore (o il vettore 2) scelto non ha il ruolo Carrier in SAP: il Viaggio si fa lo stesso, ma non
+     * si potra' creare l'ordine di trasporto. Vuoto se e' Carrier, se non c'e' vettore o se SAP non risponde.
+     */
+    public String avvisoCarrier() {
+        StringBuilder sb = new StringBuilder();
+        for (String v : new String[]{vettore, vettore2}) {
+            if (v == null || v.isBlank()) continue;
+            String c = v.trim();
+            Boolean ok = carrierLetto.get(c);
+            if (ok == null) {
+                try {
+                    var s = servizio().vettori().carrier(java.util.List.of(c));
+                    if (s.isPresent()) {
+                        ok = s.get().contains(c);
+                        carrierLetto.put(c, ok);
+                    }
+                } catch (RuntimeException e) {
+                    // anagrafica vettori non attiva: nessun avviso
+                }
+            }
+            if (Boolean.FALSE.equals(ok)) {
+                if (sb.length() > 0) sb.append(" ");
+                sb.append("Il vettore ").append(c).append(" non ha il ruolo Carrier in SAP: il Viaggio si fa,")
+                        .append(" ma non si potra' creare l'ordine di trasporto finche' il ruolo non viene aggiunto.");
+            }
+        }
+        return sb.toString();
+    }
+
     /** Vettori proponibili: gli attivi abilitati, piu' quello gia' nel Viaggio. Codice e "codice – nome". */
     public java.util.LinkedHashMap<String, String> vettoriProponibili(String attuale) {
         java.util.LinkedHashMap<String, String> out = new java.util.LinkedHashMap<>();

@@ -36,6 +36,19 @@ public class VettoriService {
         return fornitore == null || fornitore.isBlank() ? Optional.empty() : vettori.trova(societa, fornitore.trim());
     }
 
+    /**
+     * Quali dei fornitori hanno in SAP il ruolo Carrier (CRM010), necessario per l'ordine di trasporto. Vuoto se non
+     * si sa (SAP non raggiungibile): e' un'informazione, non blocca niente.
+     */
+    public Optional<java.util.Set<String>> carrier(java.util.Collection<String> fornitori) {
+        if (fornitori == null || fornitori.isEmpty()) return Optional.of(java.util.Set.of());
+        try {
+            return sap.fornitoriCarrier(fornitori);
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
     /** Fornitori di SAP per codice o parte del nome, per sceglierli. */
     public List<Fornitore> cercaInSap(String testo) {
         if (testo == null || testo.isBlank()) {

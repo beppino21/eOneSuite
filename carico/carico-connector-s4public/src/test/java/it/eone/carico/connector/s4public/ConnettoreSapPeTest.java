@@ -158,6 +158,25 @@ class ConnettoreSapPeTest {
     }
 
     @Test
+    void ruoloCarrierDeiFornitoriConCodiciComeIndicati() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_BusinessPartnerRole", 200, """
+                {"d":{"results":[{"BusinessPartner":"0001000029","BusinessPartnerRole":"CRM010"}]}}""");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+
+        var r = c.fornitoriCarrier(List.of("1000029", "1000031"));
+
+        assertEquals(java.util.Optional.of(java.util.Set.of("1000029")), r);
+        assertTrue(t.received().get(0).url().contains("CRM010"));
+    }
+
+    @Test
+    void ruoloCarrierNonLeggibileENonSo() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_BusinessPartnerRole", 403, "{}");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+        assertTrue(c.fornitoriCarrier(List.of("1000029")).isEmpty(), "senza autorizzazione: non so, non 'nessuno'");
+    }
+
+    @Test
     void ordineDelClienteECodiceMaterialeClientePerLeEtichette() {
         RecordedTransport t = new RecordedTransport().on("GET", "A_SalesOrder?", 200, """
                 {"d":{"results":[{"SalesOrder":"700","PurchaseOrderByCustomer":"PO-55","SoldToParty":"1000076",
