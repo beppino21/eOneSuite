@@ -90,6 +90,21 @@ public class ViaggioUI extends PageBean implements Serializable {
     // ------------------------------------------------------------------ azioni di testata
 
     public void onLista(ActionEvent ae) { if (m_listener != null) m_listener.tornaAllaLista(); }
+    /** Rilegge da SAP lo stato delle consegne del Viaggio (uscita merci registrata o consegna cancellata in SAP). */
+    public void onVerificaSap(ActionEvent ae) {
+        String errore = CaricoUi.get().allineaConSap(m_modello.viaggio().id().orElseThrow());
+        ricaricaSenzaStock();
+        mostra();
+        if (errore != null) Statusbar.outputError(errore);
+        else Statusbar.outputSuccess("Stato delle consegne verificato in SAP");
+    }
+
+    /** Il pulsante ha senso solo se il Viaggio ha consegne in SAP. */
+    public boolean isVerificaSapPossibile() {
+        return CaricoUi.get().operazioni() != null && m_modello.viaggio() != null
+                && m_modello.viaggio().bpm().stream().anyMatch(b -> b.consegna().isPresent());
+    }
+
     public void onAggiornaStock(ActionEvent ae) { esegui(() -> m_modello.carica(true), "Stock E riletto, copertura ricalcolata"); }
     public void onSalvaTestata(ActionEvent ae) { esegui(m_modello::salvaTestata, "Dati del trasporto salvati"); }
     public void onDisponibile(ActionEvent ae) { esegui(m_modello::rendiDisponibile, "Viaggio disponibile per il carico"); }
@@ -161,6 +176,9 @@ public class ViaggioUI extends PageBean implements Serializable {
         }
         return vvb;
     }
+
+    public String getAvvisoCarrier() { return m_modello == null || m_modello.viaggio() == null ? "" : m_modello.avvisoCarrier(); }
+    public boolean isConAvvisoCarrier() { return !getAvvisoCarrier().isEmpty(); }
 
     /** Elenco dei vettori abilitati per vettore e vettore 2. */
     public org.eclnt.jsfserver.elements.util.ValidValuesBinding getVettoriVvb() {

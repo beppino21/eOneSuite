@@ -11,6 +11,7 @@ import org.eclnt.jsfserver.pagebean.PageBean;
 
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.util.List;
 
 /** Lista dei Viaggi (pagina {@code /carico/Viaggi.xml}). Un clic su una riga apre il dettaglio. */
 @CCGenClass(expressionBase = "#{d.ViaggiUI}")
@@ -44,10 +45,19 @@ public class ViaggiUI extends PageBean implements Serializable {
         ricarica();
     }
 
+    /**
+     * Viaggi verificati in SAP in automatico a ogni lettura della lista: solo quelli con uscita merci ancora da
+     * registrare, per non rallentare la lista. Oltre questo numero resta il pulsante "Verifica consegne in SAP".
+     */
+    private static final int VERIFICA_AUTOMATICA_MAX = 20;
+
     /** Da richiamare tornando dal dettaglio: i Viaggi possono essere cambiati. */
     public void ricarica() {
         try {
             m_modello.carica();
+            if (verificaAutomatica()) {
+                m_modello.carica();
+            }
             m_griglia.getItems().clear();
             m_modello.righe().forEach(s -> m_griglia.getItems().add(new Riga(s)));
             m_stato = m_modello.righe().size() + " Viaggi";
@@ -56,6 +66,27 @@ public class ViaggiUI extends PageBean implements Serializable {
             m_stato = "";
             Statusbar.outputError("Lettura dei Viaggi non riuscita: " + e.getMessage());
         }
+    }
+
+    /**
+     * Allinea a SAP i Viaggi in lista con l'uscita merci ancora da registrare (registrata nel frattempo dal backoffice,
+     * o consegna cancellata). Vero se ne ha verificato almeno uno; un errore SAP non blocca la lista.
+     */
+    private boolean verificaAutomatica() {
+        CaricoUi.Installazione i = CaricoUi.get();
+        if (i.operazioni() == null) return false;
+        List<Sintesi> daVerificare = m_modello.righe().stream()
+                .filter(s -> s.uscitaMerciDaRegistrare() && !s.consegne().isEmpty())
+                .limit(VERIFICA_AUTOMATICA_MAX)
+                .toList();
+        for (Sintesi s : daVerificare) {
+            String e = i.allineaConSap(s.id());
+            if (e != null) {
+                Statusbar.outputError(e);
+                break;
+            }
+        }
+        return !daVerificare.isEmpty();
     }
 
     public void onMenu(ActionEvent ae) { if (m_listener != null) m_listener.tornaAlMenu(); }

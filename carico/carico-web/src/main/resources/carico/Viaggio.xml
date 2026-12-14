@@ -19,6 +19,8 @@
 <t:button id="vd_2bu" actionListener="#{d.ViaggioUI.onBuono}" enabled="#{d.ViaggioUI.stampabile}" text="Buono di preparazione" width="170" />
 <t:button id="vd_2et" actionListener="#{d.ViaggioUI.onEtichette}" enabled="#{d.ViaggioUI.stampabile}" text="Etichette" width="90" />
 <t:coldistance id="vd_2e" width="100%" />
+<t:button id="vd_2vs" actionListener="#{d.ViaggioUI.onVerificaSap}" rendered="#{d.ViaggioUI.verificaSapPossibile}" text="Verifica consegne in SAP" tooltip="Rilegge da SAP uscite merci registrate e consegne cancellate dal backoffice" width="170" />
+<t:coldistance id="vd_2vs0" width="24" />
 <t:button id="vd_2no" actionListener="#{d.ViaggioUI.onNonAnnullare}" rendered="#{d.ViaggioUI.chiediConferma}" text="No, lascia stare" width="120" />
 <t:button id="vd_2a" actionListener="#{d.ViaggioUI.onAnnulla}" enabled="#{d.ViaggioUI.inComposizione}" foreground="#B00020" text="#{d.ViaggioUI.testoAnnulla}" width="160" />
 </t:rowheader>
@@ -35,11 +37,14 @@
 </t:row>
 <t:row id="vd_6" coldistance="6" >
 <t:calendarfield id="vd_6d" enabled="#{d.ViaggioUI.testataModificabile}" format="date" formatmask="dd/MM/yyyy" labeltext="Data carico" timezone="LOCAL" value="#{d.ViaggioUI.testata.dataCarico}" width="110" />
-<t:combobox id="vd_6v" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Vettore" validvaluesbinding="#{d.ViaggioUI.vettoriVvb}" value="#{d.ViaggioUI.testata.vettore}" width="240" />
-<t:combobox id="vd_6v2" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Vettore 2 (subappalto)" validvaluesbinding="#{d.ViaggioUI.vettori2Vvb}" value="#{d.ViaggioUI.testata.vettore2}" width="240" />
+<t:combobox id="vd_6v" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Vettore" validvaluesbinding="#{d.ViaggioUI.vettoriVvb}" value="#{d.ViaggioUI.testata.vettore}" width="240" />
+<t:combobox id="vd_6v2" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Vettore 2 (subappalto)" validvaluesbinding="#{d.ViaggioUI.vettori2Vvb}" value="#{d.ViaggioUI.testata.vettore2}" width="240" />
 <t:combobox id="vd_6m" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Mezzo" validvaluesbinding="#{d.ViaggioUI.mezziVvb}" value="#{d.ViaggioUI.testata.mezzo}" width="220" />
 <t:field id="vd_6p" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Portata kg" text="#{d.ViaggioUI.testata.portataKg}" width="80" />
 <t:field id="vd_6pp" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Posti pallet" text="#{d.ViaggioUI.testata.postiPallet}" width="60" />
+</t:row>
+<t:row id="vd_6c" rendered="#{d.ViaggioUI.conAvvisoCarrier}" >
+<t:label id="vd_6cl" background="#FFF3E0" foreground="#E65100" text="#{d.ViaggioUI.avvisoCarrier}" width="100%" />
 </t:row>
 <t:row id="vd_7" coldistance="6" >
 <t:field id="vd_7t" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa" text="#{d.ViaggioUI.testata.targa}" width="90" />
