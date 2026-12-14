@@ -200,6 +200,21 @@ public interface ConnettoreSap {
     /** Crea la consegna in uscita con riferimento agli ordini; restituisce il numero consegna. */
     String creaConsegna(List<RigaConsegna> righe);
 
+    /**
+     * Dati del trasporto che vanno in SAP con la consegna (14/12): il vettore (fornitore SAP) diventa lo spedizioniere
+     * della consegna, la targa il "mezzo di trasporto". Servono al DDT, che si stampa dalla consegna.
+     */
+    record Trasporto(String vettore, String targa) {
+    }
+
+    /**
+     * Crea la consegna con i dati del trasporto. Di base ignora il trasporto (connettori che non sanno scriverlo); il
+     * connettore S/4 Public scrive il vettore sugli ordini prima della consegna, che lo eredita.
+     */
+    default String creaConsegna(List<RigaConsegna> righe, Trasporto trasporto) {
+        return creaConsegna(righe);
+    }
+
     /** Stato di una consegna in SAP, per allineare il Viaggio a quello che fa il backoffice. */
     enum StatoConsegna {
         /** cancellata (o mai esistita) */

@@ -78,6 +78,7 @@ class CaricoManualeTest {
     private Viaggio disponibile() {
         Viaggio v = preparazione.nuovoViaggio("LAMP", LocalDate.of(2026, 12, 10), "1000076", "1000076");
         preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("645", "1", "200"));
+        v.impostaVettori("22", null);   // senza vettore niente consegne (14/12)
         repo.salva(v);
         sap.stock.add(new ConnettoreSap.StockPartita(new RiferimentoSchedulazione("645", "10", "0"), "A62915",
                 "P300", new BigDecimal("300"), "KG"));
@@ -263,5 +264,17 @@ class CaricoManualeTest {
         v.bpm().get(0).registraConsegna("80000399");
         assertThrows(TransizioneNonAmmessa.class, () -> operazioni.riapriCamionManuale("LAMP", id, "beppe"),
                 "con una consegna gia' in SAP il camion non si riapre");
+    }
+
+    @Test
+    void senzaVettoreLaConsegnaNonSiCrea() {
+        Viaggio v = chiusoAMano();
+        long id = v.id().orElseThrow();
+        Viaggio letto = repo.trova("LAMP", id).orElseThrow();
+        letto.impostaVettori(null, null);
+        repo.salva(letto);
+        var e = assertThrows(it.eone.carico.core.modello.TransizioneNonAmmessa.class,
+                () -> operazioni.spedisci("LAMP", id, "beppe", Registro.Origine.UI));
+        assertTrue(e.getMessage().contains("vettore"), e.getMessage());
     }
 }

@@ -154,4 +154,52 @@ class CreaConsegnaTest {
         assertEquals(ConnettoreSap.StatoConsegna.USCITA_MERCI_REGISTRATA, c.statoConsegna("80000314"));
         assertEquals(ConnettoreSap.StatoConsegna.INESISTENTE, c.statoConsegna("80000312"));
     }
+
+    @Test
+    void ilVettoreVaSullOrdineComeSpedizionierePrimaDellaConsegnaELaTargaSullaConsegna() {
+        RecordedTransport t = sapDel6Dicembre()
+                .on("GET", "A_SalesOrder('645')/to_Partner", 200,
+                        "{\"d\":{\"results\":[{\"PartnerFunction\":\"SP\",\"PartnerFunctionInternalCode\":\"AG\",\"Customer\":\"1000076\",\"Supplier\":\"\"}]}}")
+                .on("POST", "A_SalesOrder('645')/to_Partner", 201, "{\"d\":{\"PartnerFunction\":\"CR\",\"Supplier\":\"22\"}}")
+                .on("PATCH", "A_OutbDeliveryHeader('80000305')", 204, "");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+
+        assertEquals("80000305", c.creaConsegna(righe(), new ConnettoreSap.Trasporto("22", "AB123CD")));
+
+        var chiamate = t.received().stream().map(r -> r.method() + " " + r.url()).toList();
+        int partner = indice(chiamate, "POST", "/to_Partner");
+        int consegna = indice(chiamate, "POST", "A_OutbDeliveryHeader");
+        assertTrue(partner >= 0 && partner < consegna, "lo spedizioniere va sull'ordine PRIMA della consegna: " + chiamate);
+        assertTrue(t.received().get(partner).body().contains("\"CR\"") && t.received().get(partner).body().contains("\"22\""));
+        assertTrue(chiamate.stream().anyMatch(x -> x.startsWith("PATCH") && x.contains("A_OutbDeliveryHeader('80000305')")),
+                "targa sulla consegna");
+    }
+
+    @Test
+    void spedizioniereGiaGiustoNonSiRiscriveEOrdineBloccatoFermaLaConsegna() {
+        RecordedTransport gia = sapDel6Dicembre().on("GET", "A_SalesOrder('645')/to_Partner", 200,
+                "{\"d\":{\"results\":[{\"PartnerFunction\":\"CR\",\"PartnerFunctionInternalCode\":\"SP\",\"Supplier\":\"0000000022\"}]}}");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", gia), "PL01");
+        c.creaConsegna(righe(), new ConnettoreSap.Trasporto("22", null));
+        assertTrue(gia.received().stream().noneMatch(r -> r.url().contains("to_Partner") && !"GET".equals(r.method())),
+                "gia' lui: nessuna scrittura sull'ordine");
+
+        RecordedTransport bloccato = sapDel6Dicembre()
+                .on("GET", "A_SalesOrder('645')/to_Partner", 200, "{\"d\":{\"results\":[]}}")
+                .on("POST", "A_SalesOrder('645')/to_Partner", 400,
+                        "{\"error\":{\"message\":{\"value\":\"Sales order 645 is being processed by user ROSSI\"}}}");
+        ConnettoreSapPe c2 = new ConnettoreSapPe(new S4System("TEST", "https://x", bloccato), "PL01");
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> c2.creaConsegna(righe(), new ConnettoreSap.Trasporto("22", null)));
+        assertTrue(e.getMessage().contains("ordine 645"), e.getMessage());
+        assertTrue(bloccato.received().stream().noneMatch(r -> "POST".equals(r.method()) && r.url().contains("A_OutbDeliveryHeader")),
+                "consegna non creata");
+    }
+
+    private static int indice(List<String> chiamate, String metodo, String pezzo) {
+        for (int i = 0; i < chiamate.size(); i++) {
+            if (chiamate.get(i).startsWith(metodo) && chiamate.get(i).contains(pezzo)) return i;
+        }
+        return -1;
+    }
 }

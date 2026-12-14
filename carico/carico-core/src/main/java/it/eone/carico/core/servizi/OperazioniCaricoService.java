@@ -331,6 +331,15 @@ public class OperazioniCaricoService {
             throw new TransizioneNonAmmessa("Spedizione ammessa solo a camion chiuso, stato " + v.stato());
         }
         allineamento.richiediAllineato(v, "creare le consegne");
+        // il DDT si stampa dalla consegna: senza vettore uscirebbe senza (14/12)
+        String vettore = v.vettore().map(String::trim).filter(s -> !s.isEmpty()).orElse(null);
+        if (vettore == null && v.bpm().stream().anyMatch(b -> b.consegna().isEmpty())) {
+            throw new TransizioneNonAmmessa("Indicare il vettore del Viaggio prima di creare le consegne: "
+                    + "va sulla consegna e sul DDT");
+        }
+        String targa = v.datiCamion().targa();
+        ConnettoreSap.Trasporto trasporto = new ConnettoreSap.Trasporto(vettore,
+                targa == null || targa.isBlank() ? null : targa.trim());
         List<String> consegne = new ArrayList<>();
         for (Bpm b : v.bpm()) {
             long idBpm = b.id().orElseThrow();
@@ -339,7 +348,7 @@ public class OperazioniCaricoService {
                 if (righe.isEmpty()) {
                     continue;   // BPM non caricato: niente consegna
                 }
-                String consegna = sap.creaConsegna(righe);
+                String consegna = sap.creaConsegna(righe, trasporto);
                 b.registraConsegna(consegna);
                 viaggi.salva(v);
                 annota(v, idBpm, "CONSEGNA_CREATA", consegna, utente, origine);

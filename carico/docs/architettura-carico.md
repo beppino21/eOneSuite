@@ -629,3 +629,21 @@ nome, abilita, disattiva, annota. Nella testata del Viaggio vettore e vettore 2 
 sull'ordine (destinatario occasionale): per quello va letto l'indirizzo del partner dell'ordine.
 
 **Tappe.** Le frecce ▲▼ sono nella prima colonna della griglia del Viaggio, sempre visibili.
+
+### Vettore e targa sulla consegna (14/12)
+
+Il DDT si stampa dalla consegna, quindi vettore e targa devono esserci. L'API delle consegne non permette di scrivere
+un partner, ne' alla creazione ne' dopo: tutti i campi di `A_OutbDeliveryPartner` sono non creabili e non modificabili
+(metadata del tenant), e la nota SAP 3401834 lo conferma. Si e' quindi scelto di passare dall'ordine:
+
+1. al passo "Crea consegna", per ogni ordine del BPM, il vettore del Viaggio si scrive come **spedizioniere** in testata
+   dell'ordine (`A_SalesOrder(...)/to_Partner`, funzione `CR`, codice interno `SP`): POST se manca, PATCH se e' un altro
+   vettore, niente se e' gia' lui;
+2. subito dopo si crea la consegna, che eredita lo spedizioniere dall'ordine (provato sul tenant il 14/12: ordine 657);
+3. la targa del Viaggio va sulla testata della consegna (`MeansOfTransport`, PATCH dopo la creazione).
+
+Regole: senza vettore nel Viaggio la consegna non si crea; se la scrittura su un ordine fallisce (per esempio ordine
+aperto in SAP da un utente) la consegna non si crea e il messaggio dice quale ordine; se fallisce solo la targa la
+consegna resta valida e lo si annota nel log. Lo spedizioniere e' un fornitore qualunque: il ruolo Carrier serve solo
+per l'ordine di trasporto. Scelta tecnica presa senza i funzionali: e' il modo in cui il dato del Viaggio arriva in SAP,
+non una regola di processo.

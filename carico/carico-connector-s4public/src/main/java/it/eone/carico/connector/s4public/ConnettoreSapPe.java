@@ -28,7 +28,8 @@ import static it.eone.connector.s4public.S4System.text;
  * <p><b>Stato:</b> letture del cruscotto verificate il 7/12 sul tenant di test (risposte registrate nei test);
  * consegna verificata il 6/12 con Postman, da portare qui.</p>
  * <ul>
- *   <li>Ordini e schedulazioni: {@code API_SALES_ORDER_SRV} / {@code A_SalesOrder} con partner, posizioni e schedulazioni</li>
+ *   <li>Ordini e schedulazioni: {@code API_SALES_ORDER_SRV} / {@code A_SalesOrder} con partner, posizioni e schedulazioni;
+ *       scrive lo spedizioniere (partner CR) in testata prima della consegna (14/12): serve la scrittura sugli ordini</li>
  *   <li>Zona del destinatario: {@code API_BUSINESS_PARTNER} / {@code A_BusinessPartnerAddress}</li>
  *   <li>Stock E e stock libero: {@code API_MATERIAL_STOCK_SRV} / {@code A_MatlStkInAcctMod} (SAP_COM_0164)</li>
  *   <li>Consegne e uscita merci: {@code API_OUTBOUND_DELIVERY_SRV;v=0002} (SAP_COM_0106)</li>
@@ -38,6 +39,7 @@ public class ConnettoreSapPe implements ConnettoreSap {
 
     static final String SO = "/sap/opu/odata/sap/API_SALES_ORDER_SRV/";
     static final String STOCK = "/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/";
+    private static final System.Logger LOG = System.getLogger(ConnettoreSapPe.class.getName());
     static final String DLV = "/sap/opu/odata/sap/API_OUTBOUND_DELIVERY_SRV;v=0002/";
     static final String BP = "/sap/opu/odata/sap/API_BUSINESS_PARTNER/";
 
@@ -676,6 +678,75 @@ public class ConnettoreSapPe implements ConnettoreSap {
      * numero, da completare o cancellare in SAP (VL02N) prima di riprovare. Se la creazione stessa ha esito INCERTO
      * (nessuna risposta), la consegna potrebbe esistere: l'errore lo dice, e non si riprova alla cieca.</p>
      */
+    /**
+     * Consegna con i dati del trasporto (14/12). L'API delle consegne non permette di scrivere un partner (ne' alla
+     * creazione ne' dopo): il vettore si scrive quindi come spedizioniere (CR, interno SP) sulla testata di ogni ordine,
+     * subito prima di creare la consegna, che lo eredita (provato sul tenant il 14/12, ordine 657). Se la scrittura
+     * su un ordine fallisce la consegna non si crea. La targa va poi sulla testata della consegna ("MeansOfTransport");
+     * se quella scrittura fallisce la consegna resta valida e si annota solo nel log.
+     */
+    @Override
+    public String creaConsegna(List<RigaConsegna> righe, Trasporto trasporto) {
+        if (trasporto != null && trasporto.vettore() != null && !trasporto.vettore().isBlank()) {
+            java.util.LinkedHashSet<String> ordini = new java.util.LinkedHashSet<>();
+            righe.forEach(r -> ordini.add(r.riferimento().ordine()));
+            for (String ordine : ordini) {
+                spedizioniereSullOrdine(ordine, trasporto.vettore().trim());
+            }
+        }
+        String consegna = creaConsegna(righe);
+        if (trasporto != null && trasporto.targa() != null && !trasporto.targa().isBlank()) {
+            String targa = trasporto.targa().trim();
+            targa = targa.length() > 20 ? targa.substring(0, 20) : targa;
+            try {
+                String path = DLV + "A_OutbDeliveryHeader(" + lit(consegna) + ")";
+                Entity e = s4.read(path + "?$format=json&$select=DeliveryDocument");
+                WriteResult r = s4.patch(path, etagO(e.etag()), Map.of("MeansOfTransport", targa));
+                if (!r.done()) {
+                    LOG.log(System.Logger.Level.WARNING, "Targa non scritta sulla consegna " + consegna + ": "
+                            + r.outcome() + " " + r.message());
+                }
+            } catch (RuntimeException ex) {
+                LOG.log(System.Logger.Level.WARNING, "Targa non scritta sulla consegna " + consegna + ": " + ex.getMessage());
+            }
+        }
+        return consegna;
+    }
+
+    /** Funzione partner dello spedizioniere: codice esterno dell'API e codice interno (VBPA-PARVW). */
+    static final String SPEDIZIONIERE = "CR", SPEDIZIONIERE_INTERNO = "SP";
+
+    /** Spedizioniere in testata dell'ordine: lo aggiunge se manca, lo cambia se e' un altro, non fa nulla se e' gia' lui. */
+    void spedizioniereSullOrdine(String ordine, String vettore) {
+        String attuale = null;
+        boolean presente = false;
+        for (Map<String, Object> p : s4.getCollection(SO + "A_SalesOrder(" + lit(ordine) + ")/to_Partner?$format=json")) {
+            if (SPEDIZIONIERE.equals(text(p, "PartnerFunction"))
+                    || SPEDIZIONIERE_INTERNO.equals(text(p, "PartnerFunctionInternalCode"))) {
+                presente = true;
+                attuale = text(p, "Supplier");
+            }
+        }
+        if (presente && senzaZeri(vettore).equals(senzaZeri(attuale == null ? "" : attuale))) {
+            return;
+        }
+        WriteResult r;
+        if (presente) {
+            String path = SO + "A_SalesOrderHeaderPartner(SalesOrder=" + lit(ordine) + ",PartnerFunction='"
+                    + SPEDIZIONIERE + "')";
+            Entity e = s4.read(path + "?$format=json");
+            r = s4.patch(path, e.etag() == null ? "*" : e.etag(), Map.of("Supplier", vettore));
+        } else {
+            r = s4.post(SO + "A_SalesOrder(" + lit(ordine) + ")/to_Partner",
+                    Map.of("PartnerFunction", SPEDIZIONIERE, "Supplier", vettore));
+        }
+        if (!r.done()) {
+            throw new IllegalStateException("Vettore " + vettore + " non scritto come spedizioniere sull'ordine " + ordine
+                    + " (" + r.outcome() + ": " + r.message() + "): consegna non creata. Se l'ordine e' aperto in SAP,"
+                    + " chiuderlo e riprovare");
+        }
+    }
+
     @Override
     public String creaConsegna(List<RigaConsegna> righe) {
         if (righe == null || righe.isEmpty()) {
