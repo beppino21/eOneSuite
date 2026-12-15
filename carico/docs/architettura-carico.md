@@ -647,3 +647,16 @@ aperto in SAP da un utente) la consegna non si crea e il messaggio dice quale or
 consegna resta valida e lo si annota nel log. Lo spedizioniere e' un fornitore qualunque: il ruolo Carrier serve solo
 per l'ordine di trasporto. Scelta tecnica presa senza i funzionali: e' il modo in cui il dato del Viaggio arriva in SAP,
 non una regola di processo.
+
+### Decisioni dei funzionali del 15/12 (prima parte)
+
+- **Buono di preparazione ed etichette** si stampano solo con il Viaggio coperto da stock: tutti i BPM interessati
+  almeno "completi" (stato 1). Pulsanti disattivati e controllo anche nel servizio di stampa.
+- **Condizioni di spedizione rilevanti per il trasporto** nel `.properties` del cliente
+  (`carico.tm.condizioniSpedizione`, Lamplast `05,06`): solo queste generano la freight unit. Il Viaggio avvisa,
+  con una fascia arancione, quali tappe hanno ordini con un'altra condizione e resterebbero fuori dall'ordine di
+  trasporto. La condizione si legge dalla testata degli ordini (`A_SalesOrder.ShippingCondition`).
+- **Organizzazione e gruppo acquisti di trasporto** (`carico.tm.organizzazioneAcquisti`, `carico.tm.gruppoAcquisti`,
+  Lamplast `OA01` e `001`, verificati il 15/12 sull'ordine di trasporto 6600000350): useranno il pulsante
+  "Crea ordine di trasporto".
+- **Ricerca dei vettori** anche in minuscolo e con l'iniziale maiuscola di ogni parola.

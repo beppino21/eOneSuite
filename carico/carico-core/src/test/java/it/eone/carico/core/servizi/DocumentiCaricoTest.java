@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DocumentiCaricoTest {
@@ -79,6 +81,7 @@ class DocumentiCaricoTest {
     void buonoConTappeNomiEIndirizziEdEtichettePerPallet() {
         Viaggio v = preparazione.nuovoViaggio("LAMP", LocalDate.of(2026, 12, 15), "1000076", "1000076");
         preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("637", "1", "900"));
+        v.bpm().get(0).ripristinaStatoPreparazione(it.eone.carico.core.modello.StatoPreparazione.COMPLETO);  // merce in stock
         repo.salva(v);
         DocumentiCarico d = new DocumentiCarico(sap, null);
 
@@ -97,5 +100,37 @@ class DocumentiCaricoTest {
         assertEquals("F-4711", e.get(0).codiceFornitore(), "Cod. forn.: come il cliente conosce Lamplast");
         assertEquals(String.valueOf(v.bpm().get(0).id().orElseThrow()), e.get(0).codiceABarre(), "barcode = id BPM");
         assertThrows(TransizioneNonAmmessa.class, () -> d.etichette(v, 999_999L, null));
+    }
+
+    @Test
+    void buonoEdEtichetteSoloConLaMerceInStock() {
+        Viaggio v = preparazione.nuovoViaggio("LAMP", LocalDate.of(2026, 12, 15), "1000076", "1000076");
+        preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("637", "1", "900"));
+        repo.salva(v);
+        DocumentiCarico d = new DocumentiCarico(sap, null);
+        assertEquals(it.eone.carico.core.modello.StatoPreparazione.INCOMPLETO, v.bpm().get(0).statoPreparazione());
+        var e = assertThrows(TransizioneNonAmmessa.class, () -> d.buono(v));
+        assertTrue(e.getMessage().contains("in stock"), e.getMessage());
+        assertThrows(TransizioneNonAmmessa.class, () -> d.etichette(v, null, null));
+        assertFalse(DocumentiCarico.coperto(v.bpm()));
+    }
+
+    @Test
+    void tappeSenzaFreightUnitPerCondizioneDiSpedizione() {
+        Viaggio v = preparazione.nuovoViaggio("LAMP", LocalDate.of(2026, 12, 15), "1000076", "1000076");
+        preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("675", "1", "900"));
+        repo.salva(v);
+        SapFinto conCondizioni = new SapFinto() {
+            @Override public Map<String, String> condizioniSpedizione(Collection<String> ordini) {
+                return Map.of("675", "10");
+            }
+        };
+        GestioneViaggiService g = new GestioneViaggiService(repo, new PreparazioneCaricoService(repo, conCondizioni,
+                PreparazioneCaricoServiceTest.IMBALLI, PreparazioneCaricoServiceTest.UN_DESTINATARIO, new CalcoloStima()));
+        assertTrue(g.tappeSenzaTrasporto(v).isEmpty(), "senza configurazione nessun avviso");
+        g.usaCondizioniTrasporto(java.util.Set.of("05", "06"));
+        var t = g.tappeSenzaTrasporto(v);
+        assertEquals(1, t.size());
+        assertTrue(t.get(0).contains("ordine 675 (condizione 10)"), t.get(0));
     }
 }

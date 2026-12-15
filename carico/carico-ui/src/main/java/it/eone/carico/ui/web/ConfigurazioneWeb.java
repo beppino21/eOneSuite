@@ -75,6 +75,25 @@ public record ConfigurazioneWeb(
     /** Tipi d'ordine da preparare, separati da virgola (es. OR,ZOR); senza chiave tutti. */
     public static final String TIPI_ORDINE = "cruscotto.tipiOrdine";
 
+    /**
+     * Chiave del file: condizioni di spedizione rilevanti per il trasporto (freight unit, ordine di trasporto),
+     * separate da virgola (Lamplast: 05,06). Senza la chiave nessun avviso nel Viaggio.
+     */
+    public static final String CONDIZIONI_TRASPORTO = "carico.tm.condizioniSpedizione";
+    /** Chiavi del file: organizzazione e gruppo acquisti di trasporto (ID esterni TM), per l'ordine di trasporto. */
+    public static final String ORG_ACQUISTI = "carico.tm.organizzazioneAcquisti";
+    public static final String GRUPPO_ACQUISTI = "carico.tm.gruppoAcquisti";
+
+    public java.util.Set<String> condizioniTrasporto() {
+        String v = valore(CONDIZIONI_TRASPORTO);
+        if (v == null) return java.util.Set.of();
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        for (String t : v.split(",")) {
+            if (!t.isBlank()) out.add(t.trim());
+        }
+        return out;
+    }
+
     public Integer giorniPrima() { return intero(GIORNI_PRIMA); }
     public Integer giorniDopo() { return intero(GIORNI_DOPO); }
 

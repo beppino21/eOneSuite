@@ -43,6 +43,9 @@
 <t:field id="vd_6p" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Portata kg" text="#{d.ViaggioUI.testata.portataKg}" width="80" />
 <t:field id="vd_6pp" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Posti pallet" text="#{d.ViaggioUI.testata.postiPallet}" width="60" />
 </t:row>
+<t:row id="vd_6t" rendered="#{d.ViaggioUI.conAvvisoTrasporto}" >
+<t:label id="vd_6tl" background="#FFF3E0" foreground="#E65100" text="#{d.ViaggioUI.avvisoTrasporto}" width="100%" />
+</t:row>
 <t:row id="vd_6c" rendered="#{d.ViaggioUI.conAvvisoCarrier}" >
 <t:label id="vd_6cl" background="#FFF3E0" foreground="#E65100" text="#{d.ViaggioUI.avvisoCarrier}" width="100%" />
 </t:row>
@@ -126,7 +129,7 @@
 <t:button id="vd_bp" actionListener=".{onPrelievo}" rendered=".{puoPrelievo}" text="Prelievo effettuato (3)" width="150" />
 <t:button id="vd_br" actionListener=".{onRetrocedi}" rendered=".{puoRetrocedere}" text="Retrocedi" width="90" />
 <t:button id="vd_bt" actionListener=".{onTogli}" rendered=".{puoTogliere}" text="Togli" width="60" />
-<t:button id="vd_bet" actionListener=".{onEtichetteBpm}" rendered=".{bpm}" text="Etichette" tooltip="Etichette pallet di questo BPM" width="80" />
+<t:button id="vd_bet" actionListener=".{onEtichetteBpm}" enabled=".{etichetteStampabili}" rendered=".{bpm}" text="Etichette" tooltip="Etichette pallet di questo BPM (con la merce in stock)" width="80" />
 </t:row>
 </t:pane>
 </t:gridcol>

@@ -71,6 +71,7 @@ public class ViaggioModello implements Serializable {
 
     /** Rilegge il Viaggio; con {@code daStock} rilegge anche lo stock E e riapplica la copertura. */
     public void carica(boolean daStock) {
+        avvisoTrasporto = null;
         viaggio = servizio().dettaglio(societa, idViaggio);
         if (daStock) {
             esiti = new HashMap<>(servizio().aggiornaDaStock(viaggio));
@@ -337,6 +338,24 @@ public class ViaggioModello implements Serializable {
                 // anagrafica non leggibile: restano i valori scritti
             }
         }
+    }
+
+    /** Avviso tappe senza freight unit, calcolato una volta per lettura del Viaggio (null = da calcolare). */
+    private String avvisoTrasporto;
+
+    /** Avviso se alcune tappe non avranno la freight unit (condizione di spedizione non rilevante per il trasporto). */
+    public String avvisoTrasporto() {
+        if (avvisoTrasporto == null) {
+            java.util.List<String> t;
+            try {
+                t = servizio().tappeSenzaTrasporto(viaggio());
+            } catch (RuntimeException e) {
+                t = java.util.List.of();
+            }
+            avvisoTrasporto = t.isEmpty() ? "" : "Senza freight unit, quindi fuori dall'ordine di trasporto: "
+                    + String.join("; ", t) + ". Condizione di spedizione da correggere sull'ordine prima della consegna.";
+        }
+        return avvisoTrasporto;
     }
 
     /** Ruolo Carrier gia' letto per vettore (Boolean.TRUE/FALSE; assente = non letto o non si sa). */

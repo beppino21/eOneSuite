@@ -75,6 +75,7 @@ public abstract class AvvioWebCarico implements ServletContextListener {
             s.viaggi().preparazione().usaEccezioni(new JdbcEccezioniImballo(pool));
             s.viaggi().usaMezzi(new it.eone.carico.core.persistenza.JdbcMezzi(pool));
             s.viaggi().usaVettori(new it.eone.carico.core.persistenza.JdbcVettori(pool));   // schema 0.4
+            s.viaggi().usaCondizioniTrasporto(config.condizioniTrasporto());
             CaricoUi.installa(new CaricoUi.Installazione(FonteCruscotto.di(s.cruscotto()), s.viaggi(),
                     config.societa(), config.stabilimento(), SessioneCarico::verifica,
                     s.operazioni(), config::caricoManualeAmmesso, SessioneCarico::loginCollegato,

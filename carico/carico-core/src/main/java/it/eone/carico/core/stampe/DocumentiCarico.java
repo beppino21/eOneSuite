@@ -110,6 +110,7 @@ public class DocumentiCarico {
         if (v.bpm().isEmpty()) {
             throw new TransizioneNonAmmessa("Viaggio " + id + " senza BPM: niente da stampare");
         }
+        richiediCoperto(v.bpm(), "il buono di preparazione");
         Map<String, IndirizzoSpedizione> indirizzi = indirizzi(v);
         List<Tappa> tappe = new ArrayList<>();
         int n = 0;
@@ -140,7 +141,26 @@ public class DocumentiCarico {
      * @param idBpm null = tutti i BPM
      * @param riga  null = tutte le righe (con idBpm)
      */
+    /**
+     * Buono ed etichette solo con la merce in stock (15/12, decisione dei funzionali): tutti i BPM interessati almeno
+     * "completi" (quantita' e partite in stock E). Prima il buono non serve al magazzino e l'etichetta non ha la partita.
+     */
+    public static boolean coperto(java.util.Collection<Bpm> bpm) {
+        return !bpm.isEmpty() && bpm.stream().allMatch(b -> b.statoPreparazione().codice() >= 1);
+    }
+
+    private static void richiediCoperto(java.util.Collection<Bpm> bpm, String cosa) {
+        if (!coperto(bpm)) {
+            String scoperti = bpm.stream().filter(b -> b.statoPreparazione().codice() < 1)
+                    .map(b -> "BPM " + b.id().map(String::valueOf).orElse("?")).collect(java.util.stream.Collectors.joining(", "));
+            throw new TransizioneNonAmmessa("Si stampa " + cosa + " quando la merce e' in stock: "
+                    + (scoperti.isEmpty() ? "niente da stampare" : scoperti + " non ancora coperti"));
+        }
+    }
+
     public List<Etichetta> etichette(Viaggio v, Long idBpm, Integer riga) {
+        richiediCoperto(v.bpm().stream().filter(b -> idBpm == null || b.id().orElse(0L) == idBpm).toList(),
+                "le etichette");
         Map<String, IndirizzoSpedizione> indirizzi = indirizzi(v);
         List<RiferimentoSchedulazione> posizioni = new ArrayList<>();
         v.bpm().forEach(b -> b.righe().forEach(r -> posizioni.add(r.schedulazione())));

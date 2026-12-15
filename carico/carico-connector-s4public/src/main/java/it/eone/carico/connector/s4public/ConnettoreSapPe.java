@@ -316,8 +316,9 @@ public class ConnettoreSapPe implements ConnettoreSap {
     }
 
     /**
-     * Fornitori per codice esatto o parte del nome. Il nome si cerca cosi' com'e' scritto e in maiuscolo (OData V2 non
-     * ha un confronto senza maiuscole affidabile su tutti i servizi): "rossi" trova anche "ROSSI".
+     * Fornitori per codice esatto o parte del nome. OData V2 non ha un confronto senza maiuscole affidabile su tutti i
+     * servizi: il nome si cerca com'e' scritto, in maiuscolo, in minuscolo, con l'iniziale maiuscola e con ogni parola
+     * con l'iniziale maiuscola (15/12): "lc trasporti" trova "LC TRASPORTI", "Lc Trasporti", "lc trasporti".
      */
     @Override
     public List<Fornitore> cercaFornitori(String testo) {
@@ -327,7 +328,13 @@ public class ConnettoreSapPe implements ConnettoreSap {
         }
         String up = t.toUpperCase(java.util.Locale.ROOT);
         String cap = t.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + t.substring(1);
-        java.util.Set<String> varianti = new java.util.LinkedHashSet<>(List.of(t, up, cap));
+        String low = t.toLowerCase(java.util.Locale.ROOT);
+        StringBuilder parole = new StringBuilder();   // "lc trasporti" -> "Lc Trasporti"
+        for (String w : low.split(" ", -1)) {
+            if (parole.length() > 0) parole.append(' ');
+            parole.append(w.isEmpty() ? w : w.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + w.substring(1));
+        }
+        java.util.Set<String> varianti = new java.util.LinkedHashSet<>(List.of(t, up, cap, low, parole.toString()));
         String filtro = "Supplier eq '" + up + "'" + varianti.stream()
                 .map(v -> " or substringof('" + v + "',SupplierName)").reduce("", String::concat);
         Map<String, Fornitore> out = new java.util.LinkedHashMap<>();
@@ -711,6 +718,24 @@ public class ConnettoreSapPe implements ConnettoreSap {
             }
         }
         return consegna;
+    }
+
+    @Override
+    public Map<String, String> condizioniSpedizione(java.util.Collection<String> ordini) {
+        List<String> lista = new ArrayList<>(new java.util.LinkedHashSet<>(ordini));
+        Map<String, String> perNormale = new HashMap<>();
+        lista.forEach(o -> perNormale.put(senzaZeri(o), o));
+        Map<String, String> out = new HashMap<>();
+        for (int i = 0; i < lista.size(); i += BLOCCO) {
+            List<String> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
+            String filtro = String.join(" or ", blocco.stream().map(o -> "SalesOrder eq " + lit(o)).toList());
+            for (Map<String, Object> o : s4.getCollection(SO + "A_SalesOrder?$format=json"
+                    + "&$select=SalesOrder,ShippingCondition&$filter=" + enc(filtro))) {
+                String chiave = perNormale.get(senzaZeri(text(o, "SalesOrder")));
+                if (chiave != null) out.put(chiave, text(o, "ShippingCondition"));
+            }
+        }
+        return out;
     }
 
     /** Funzione partner dello spedizioniere: codice esterno dell'API e codice interno (VBPA-PARVW). */

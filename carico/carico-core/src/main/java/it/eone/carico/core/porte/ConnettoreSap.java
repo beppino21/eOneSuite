@@ -201,6 +201,14 @@ public interface ConnettoreSap {
     String creaConsegna(List<RigaConsegna> righe);
 
     /**
+     * Condizione di spedizione degli ordini (testata), per ordine come indicato dal chiamante. Decide se la consegna
+     * e' rilevante per il trasporto (freight unit, ordine di trasporto). Di base nessuna (non si sa).
+     */
+    default java.util.Map<String, String> condizioniSpedizione(java.util.Collection<String> ordini) {
+        return java.util.Map.of();
+    }
+
+    /**
      * Dati del trasporto che vanno in SAP con la consegna (14/12): il vettore (fornitore SAP) diventa lo spedizioniere
      * della consegna, la targa il "mezzo di trasporto". Servono al DDT, che si stampa dalla consegna.
      */

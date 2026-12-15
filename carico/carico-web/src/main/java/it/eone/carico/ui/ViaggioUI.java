@@ -177,6 +177,9 @@ public class ViaggioUI extends PageBean implements Serializable {
         return vvb;
     }
 
+    public String getAvvisoTrasporto() { return m_modello == null || m_modello.viaggio() == null ? "" : m_modello.avvisoTrasporto(); }
+    public boolean isConAvvisoTrasporto() { return !getAvvisoTrasporto().isEmpty(); }
+
     public String getAvvisoCarrier() { return m_modello == null || m_modello.viaggio() == null ? "" : m_modello.avvisoCarrier(); }
     public boolean isConAvvisoCarrier() { return !getAvvisoCarrier().isEmpty(); }
 
@@ -240,7 +243,10 @@ public class ViaggioUI extends PageBean implements Serializable {
                 });
     }
 
-    public boolean isStampabile() { return m_modello.viaggio() != null && !m_modello.viaggio().bpm().isEmpty(); }
+    /** Buono ed etichette solo con il Viaggio coperto da stock (decisione 15/12). */
+    public boolean isStampabile() {
+        return m_modello.viaggio() != null && it.eone.carico.core.stampe.DocumentiCarico.coperto(m_modello.viaggio().bpm());
+    }
 
     public String getCapienza() { return m_modello.viaggio() == null ? "" : m_modello.capienza(); }
     public boolean isConCapienza() { return !getCapienza().isEmpty(); }
@@ -389,6 +395,10 @@ public class ViaggioUI extends PageBean implements Serializable {
         public void onGiu(ActionEvent ae) { esegui(() -> m_modello.spostaTappa(b(), 1), null); }
 
         /** Etichette pallet del solo BPM (ristampa). */
+        public boolean isEtichetteStampabili() {
+            return isBpm() && it.eone.carico.core.stampe.DocumentiCarico.coperto(java.util.List.of(b()));
+        }
+
         public void onEtichetteBpm(ActionEvent ae) {
             etichette(id(), "Etichette pallet BPM " + id());
         }

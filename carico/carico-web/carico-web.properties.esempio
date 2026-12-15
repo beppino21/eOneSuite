@@ -51,3 +51,9 @@ cruscotto.giorniDopo=14
 # Apertura della consegna nel Launchpad SAP dalla schermata del Viaggio: URL con {consegna} al posto del numero.
 # Si apre in una nuova scheda del browser (VL02N nel Launchpad).
 # sap.link.consegna=https://<tenant>.s4hana.cloud.sap/ui#OutboundDelivery-changeInWebGUI?sap-ui-tech-hint=GUI&OutboundDelivery={consegna}
+
+# Trasporto (TM): condizioni di spedizione rilevanti per il trasporto, separate da virgola (senza: nessun avviso)
+#carico.tm.condizioniSpedizione=
+# Organizzazione e gruppo acquisti di trasporto (ID esterni TM), per l'ordine di trasporto
+#carico.tm.organizzazioneAcquisti=
+#carico.tm.gruppoAcquisti=

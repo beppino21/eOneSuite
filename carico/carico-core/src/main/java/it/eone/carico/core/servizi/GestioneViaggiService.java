@@ -114,6 +114,49 @@ public class GestioneViaggiService {
         this.mezzi = new MezziService(archivio);
     }
 
+    /** Condizioni di spedizione rilevanti per il trasporto (freight unit); vuoto = nessun controllo. */
+    private volatile java.util.Set<String> condizioniTrasporto = java.util.Set.of();
+
+    /** Imposta le condizioni di spedizione rilevanti per il trasporto (all'avvio, dalla configurazione del cliente). */
+    public void usaCondizioniTrasporto(java.util.Set<String> condizioni) {
+        this.condizioniTrasporto = condizioni == null ? java.util.Set.of() : java.util.Set.copyOf(condizioni);
+    }
+
+    /**
+     * Tappe che non avranno la freight unit (15/12): ordini con una condizione di spedizione non rilevante per il
+     * trasporto. Quelle consegne non potranno entrare nell'ordine di trasporto. Vuoto se il controllo non e'
+     * configurato o se SAP non risponde (non si afferma cio' che non si sa).
+     */
+    public java.util.List<String> tappeSenzaTrasporto(Viaggio v) {
+        java.util.Set<String> rilevanti = condizioniTrasporto;
+        if (rilevanti.isEmpty() || v == null || v.bpm().isEmpty()) return java.util.List.of();
+        java.util.Set<String> ordini = new java.util.LinkedHashSet<>();
+        v.bpm().forEach(b -> b.righe().forEach(r -> ordini.add(r.schedulazione().ordine())));
+        java.util.Map<String, String> condizioni;
+        try {
+            condizioni = preparazione.sap().condizioniSpedizione(ordini);
+        } catch (RuntimeException e) {
+            return java.util.List.of();
+        }
+        java.util.List<String> out = new java.util.ArrayList<>();
+        int n = 0;
+        for (Bpm b : v.bpm()) {
+            n++;
+            java.util.Set<String> fuori = new java.util.TreeSet<>();
+            for (var r : b.righe()) {
+                String c = condizioni.get(r.schedulazione().ordine());
+                if (c != null && !rilevanti.contains(c.trim())) {
+                    fuori.add("ordine " + r.schedulazione().ordine() + " (condizione " + c.trim() + ")");
+                }
+            }
+            if (!fuori.isEmpty()) {
+                out.add("Tappa " + n + ", BPM " + b.id().map(String::valueOf).orElse("?") + ": "
+                        + String.join(", ", fuori));
+            }
+        }
+        return out;
+    }
+
     private volatile VettoriService vettori;
 
     /** Attiva l'anagrafica dei vettori (all'avvio, con l'archivio della webapp). */

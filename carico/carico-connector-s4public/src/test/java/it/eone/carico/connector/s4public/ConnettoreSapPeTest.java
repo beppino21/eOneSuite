@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -155,6 +156,23 @@ class ConnettoreSapPeTest {
         assertEquals("Rossi Spa", ind.get("1000076").nome());
         assertEquals("Hauptstrasse 5, 80331 Muenchen DE", ind.get("1000099").testo(), "anche con gli zeri davanti");
         assertEquals(2, t.received().size(), "nome e indirizzo: una richiesta ciascuno per tutti i destinatari");
+    }
+
+    @Test
+    void condizioneDiSpedizioneDegliOrdini() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_SalesOrder?", 200, """
+                {"d":{"results":[{"SalesOrder":"675","ShippingCondition":"10"},{"SalesOrder":"669","ShippingCondition":"06"}]}}""");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+        assertEquals(Map.of("0000000675", "10", "669", "06"), c.condizioniSpedizione(List.of("0000000675", "669")));
+    }
+
+    @Test
+    void ricercaVettoriSenzaDistinguereMaiuscole() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_Supplier?", 200, "{\"d\":{\"results\":[]}}");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+        c.cercaFornitori("lc trasporti");
+        String url = java.net.URLDecoder.decode(t.received().get(0).url(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(url.contains("'LC TRASPORTI'") && url.contains("'Lc Trasporti'") && url.contains("'lc trasporti'"), url);
     }
 
     @Test
