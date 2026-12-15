@@ -35,6 +35,7 @@
 <t:link id="cr_5x" actionListener="#{d.CruscottoUI.onDeselezionaTutto}" text="Togli selezione" />
 <t:coldistance id="cr_5c3" width="12" />
 <t:button id="cr_5k" actionListener="#{d.CruscottoUI.onComponi}" font="weight:bold" text="Componi Viaggio" width="140" />
+<t:button id="cr_5v" actionListener="#{d.CruscottoUI.onApriUltimoViaggio}" rendered="#{d.CruscottoUI.conUltimoViaggio}" text="#{d.CruscottoUI.testoUltimoViaggio}" width="140" />
 </t:row>
 <t:rowdistance id="cr_6" height="6" />
 <t:row id="cr_7a" rendered="#{d.CruscottoUI.conArretrate}" >
@@ -43,6 +44,9 @@
 <t:row id="cr_7" >
 <t:label id="cr_7l" font="weight:bold" text="#{d.CruscottoUI.stato}" />
 <t:coldistance id="cr_7c" width="100%" />
+<t:field id="cr_7f" actionListener="#{d.CruscottoUI.onFiltra}" flush="true" flushtimer="500" placeholder="Filtra: ordine, cliente, materiale, zona…" text="#{d.CruscottoUI.filtroTesto}" tooltip="Restringe le righe gia' lette, senza rileggere SAP. Piu' parole: devono esserci tutte." width="280" />
+<t:link id="cr_7fx" actionListener="#{d.CruscottoUI.onTogliFiltro}" rendered="#{d.CruscottoUI.conFiltro}" text="Togli filtro" />
+<t:coldistance id="cr_7c2" width="12" />
 <t:link id="cr_7x" actionListener="#{d.CruscottoUI.griglia.onOpenGridExportFunctions}" text="Export" />
 </t:row>
 <t:rowdistance id="cr_8" height="6" />
@@ -53,28 +57,31 @@
 <t:gridcol id="cr_c0" text="" width="30" >
 <t:checkbox id="cr_c0k" actionListener=".{onSelezione}" enabled=".{selezionabile}" flush="true" selected=".{selezionata}" />
 </t:gridcol>
+<t:gridcol id="cr_c12v" text="Viaggio" width="60" >
+<t:link id="cr_c12vl" actionListener=".{onViaggio}" background=".{sfondo}" text=".{viaggio}" tooltip="Apre il Viaggio" width="100%" />
+</t:gridcol>
 <t:gridcol id="cr_c1" sortreference=".{consegnaOrdinamento}" text="Consegna" width="200" >
 <t:label id="cr_c1l" background=".{sfondo}" font=".{carattere}" text=".{consegna}" width="100%" />
 </t:gridcol>
-<t:gridcol id="cr_c2" text="Ordine/pos/sched" width="120" >
+<t:gridcol id="cr_c2" sortreference=".{ordine}" text="Ordine/pos/sched" width="120" >
 <t:label id="cr_c2l" background=".{sfondo}" text=".{ordine}" width="100%" />
 </t:gridcol>
-<t:gridcol id="cr_c3" text="Ordine cliente" width="110" >
+<t:gridcol id="cr_c3" sortreference=".{ordineCliente}" text="Ordine cliente" width="110" >
 <t:label id="cr_c3l" background=".{sfondo}" text=".{ordineCliente}" width="100%" />
 </t:gridcol>
-<t:gridcol id="cr_c4" text="Destinatario" width="90" >
+<t:gridcol id="cr_c4" sortreference=".{destinatario}" text="Destinatario" width="90" >
 <t:label id="cr_c4l" background=".{sfondo}" text=".{destinatario}" width="100%" />
 </t:gridcol>
-<t:gridcol id="cr_c5" text="Zona" width="60" >
+<t:gridcol id="cr_c5" sortreference=".{zona}" text="Zona" width="60" >
 <t:label id="cr_c5l" background=".{sfondo}" text=".{zona}" width="100%" />
 </t:gridcol>
-<t:gridcol id="cr_c6" text="Materiale" width="90" >
+<t:gridcol id="cr_c6" sortreference=".{materiale}" text="Materiale" width="90" >
 <t:label id="cr_c6l" background=".{sfondo}" text=".{materiale}" width="100%" />
 </t:gridcol>
 <t:gridcol id="cr_c7" text="Descrizione" width="180" >
 <t:label id="cr_c7l" background=".{sfondo}" text=".{descrizione}" width="100%" />
 </t:gridcol>
-<t:gridcol id="cr_c8" align="right" text="Kg" width="80" >
+<t:gridcol id="cr_c8" align="right" sortreference=".{kgOrdinamento}" text="Kg" width="80" >
 <t:label id="cr_c8l" align="right" background=".{sfondo}" font=".{carattere}" text=".{kg}" width="100%" />
 </t:gridcol>
 <t:gridcol id="cr_c8i" text="Imballo" width="110" >

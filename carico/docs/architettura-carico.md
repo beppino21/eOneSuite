@@ -294,8 +294,8 @@ un suo errore diventa un avviso, la spedizione resta. Motivo, oltre al controllo
 `PostGoodsIssue` subito dopo la creazione è fallito con `LE_SHP_ODATA_API_OD/026` (consegna 80000313),
 probabilmente perché la consegna era ancora in elaborazione (FU di TM).
 
-Schema 0.4 (12/12): `carico_schema_v0.4.sql` per i database nuovi; per quelli esistenti le migrazioni in ordine
-(`0.1_to_0.2`, `0.2_to_0.3`, `0.3_to_0.4`, da dove si e'), poi `carico_grants_app.sql`.
+Schema 0.6 (15/12): `carico_schema_v0.6.sql` per i database nuovi; per quelli esistenti le migrazioni in ordine
+(`0.1_to_0.2`, `0.2_to_0.3`, `0.3_to_0.4`, `0.4_to_0.5`, `0.5_to_0.6`, da dove si e'), poi `carico_grants_app.sql`.
 
 Da provare sul tenant: la sequenza completa da applicazione con più partite e con due ordini nello stesso BPM;
 la consegna non ancora provata con posizioni senza partita.
@@ -660,3 +660,39 @@ non una regola di processo.
   Lamplast `OA01` e `001`, verificati il 15/12 sull'ordine di trasporto 6600000350): useranno il pulsante
   "Crea ordine di trasporto".
 - **Ricerca dei vettori** anche in minuscolo e con l'iniziale maiuscola di ogni parola.
+
+## Imballo di eccezione dal Viaggio (15/12)
+
+- L'imballo di una riga si cambia anche dalla pagina del Viaggio: clic sulla cella "Imballo" (in blu quando è modificabile), stesso popup del cruscotto.
+- Si può cambiare finché la riga non è stata trasmessa al magazzino per il prelievo: Viaggio in composizione e BPM in stato 0 o 1. Dallo stato 2 ("da preparare", inviato a FCS) e per i Viaggi Disponibili, In carico o Chiusi il servizio rifiuta: `PreparazioneCaricoService.motivoImballoBloccato`. Lo stesso vale dal cruscotto: prima si salvava l'eccezione senza toccare il Viaggio già avviato, e i due restavano disallineati.
+- Solo l'ufficio spedizioni: `carico.spedizioni.utenti` nel `.properties` (login separati da virgola, `*` = tutti). Senza la chiave possono tutti, come prima. Con i ruoli di eone-org diventerà un ruolo.
+
+## Cruscotto: ordine, filtro, posizione e accesso al Viaggio (15/12)
+
+- **Ordine di partenza**: senza raggruppamento la lista è ordinata per destinatario, data di consegna, ordine (`CruscottoModello.ORDINE_PREDEFINITO`).
+- **Colonne ordinabili** (Consegna, Ordine, Ordine cliente, Destinatario, Zona, Materiale, Kg): il clic sull'intestazione passa da `CruscottoUI.Griglia.sortGrid` al modello. Con un raggruppamento attivo si ordinano le righe *dentro* ogni gruppo e i gruppi restano al loro posto: l'ordinamento standard di CaptainCasa avrebbe mescolato righe di gruppo e di dettaglio.
+- **Filtro "Filtra"**: restringe le righe già lette (ordine, ordine cliente, committente, destinatario, zona, materiale, descrizione, blocco, "viaggio N"), senza rileggere SAP; più parole devono esserci tutte. La selezione resta anche sulle righe nascoste dal filtro, che entrano nel Viaggio: il riepilogo lo dice ("di cui N nascoste dal filtro"). Il filtro per colonna "vero" sarebbe del CCDataGridView2 degli addon, cioè riscrivere la griglia: scartato.
+- **Posizione stabile**: dopo la composizione, un cambio d'imballo, "Togli selezione" e il ritorno dal Viaggio la griglia resta alla riga in cima che si guardava (`sbvalue`).
+- **Dal cruscotto al Viaggio**: colonna "Viaggio" (link sulle righe in coda) e bottone "Apri Viaggio N" dopo la composizione. "« Lista" nel Viaggio riporta al cruscotto, che rilegge da SAP mantenendo filtri, raggruppamento, ordinamento e posizione.
+
+## Ordine di trasporto (freight order) dal Viaggio (15/12)
+
+Decisioni con i funzionali: il FO si crea a mano dalla pagina del Viaggio dopo le consegne; contiene solo le tappe la cui consegna ha l'unità di trasporto (FU); l'uscita merci è indipendente (prima o dopo, non importa), ma nessun FO deve restare dimenticato; il vettore deve avere il ruolo Carrier (CRM010), altrimenti si blocca perché è anagrafica da sistemare.
+
+- **Servizio**: `OrdineTrasportoService` (in `OperazioniCaricoService.ordiniTrasporto()`), parametri da `carico.tm.tipoOrdineTrasporto`, `carico.tm.organizzazioneAcquisti`, `carico.tm.gruppoAcquisti`: senza tutti e tre il pulsante resta spento con la spiegazione.
+- **Passi**: FU delle consegne → `CreateFreightOrder` (numero e UUID salvati **subito** sul Viaggio, esito `IN_CORSO`) → vettore (CarrierUUID dal BP), acquisti di trasporto, riferimento = numero del Viaggio (con "VIAGGIO 101" il servizio va in dump CONVT_DATA_LOSS: campo corto) → `AssignFreightUnit` nell'ordine delle tappe, saltando le FU già nel FO → controllo della sequenza delle fermate di scarico.
+- **Ripresa**: se un passo fallisce il Viaggio resta con il FO "incompleto"; il pulsante diventa "Completa ordine di trasporto" e riparte dal FO salvato, senza crearne un secondo. Un esito incerto della creazione (nessuna risposta) si segnala: controllare in SAP prima di riprovare.
+- **Esiti**: `COMPLETO`; `PARZIALE` (tappe senza FU fuori dal FO, costi incompleti, nella nota); `NON_PREVISTO` (nessuna FU: nessun FO in SAP); la nota segnala anche una sequenza delle fermate diversa dal Viaggio. La correzione automatica (`ChangeLocationSequence`) arriverà dopo la prova in Postman con due tappe.
+- **Annullamento**: "Annulla ordine di trasporto" (doppio clic di conferma) → `CancelFreightOrder` e FO tolto dal Viaggio.
+- **Visibilità**: riga "Ordine di trasporto" nella pagina del Viaggio (arancione se da creare, incompleto o con note); colonna "Ordine trasporto" e filtro "solo ordine di trasporto da creare" nella lista Viaggi, a qualunque data e stato (`ViaggioRepository.conOrdineTrasportoDaCreare`).
+- **Legame FU → consegna**: `FreightUnit?$filter=_FreightUnitItem/any(i:i/TranspBaseDocument eq '…')`, verificato sul tenant il 15/12 (consegna 80000350 → FU 4200011003).
+- **Schema 0.5**: `viaggio.fo_numero`, `fo_uuid`, `fo_esito`, `fo_nota`; i permessi di modifica sono per colonna, quindi dopo la migrazione va rieseguito `carico_grants_app.sql`.
+- **Responsabile** (15/12, dai funzionali): senza `TranspOrdResponsiblePerson` SAP non determina le spese di trasporto. Chiave `carico.tm.responsabile`; se manca il FO si crea lo stesso, con la nota sulle spese e un avviso nel log di avvio.
+
+## Richiesta di trasporto (15/12)
+
+- **Cosa**: PDF per il vettore (A4 verticale, carta intestata, senza prezzi) dal pulsante "Richiesta di trasporto" del Viaggio: vettore (nome e indirizzo dal BP), luogo di carico (`richiesta.luogoCarico.N` in `stampe.properties`), data e finestra di carico, mezzo richiesto (descrizione dall'anagrafica mezzi), tappe nell'ordine del Viaggio con data di consegna richiesta (dalle schedulazioni: "dal/al" se le righe hanno date diverse, "da confermare" se SAP non le dà), pallet e kg lordi stimati, note. L'invio (mail, fax...) lo fa l'ufficio spedizioni.
+- **Quando**: da subito, anche senza merce in stock (serve per prenotare il camion); serve il vettore.
+- **Finestra e note**: campi del Viaggio (si salvano con "Salva trasporto"); finestra vuota = `carico.trasporto.finestraCarico` del file.
+- **Revisioni**: all'emissione si registra sul Viaggio revisione, data e un'impronta dei dati (calcolata solo dal Viaggio, senza SAP). Ristampa con dati uguali = stessa revisione; dati cambiati = revisione successiva, e finché non si riemette il Viaggio mostra "modificato dopo la richiesta rev. N: rimandarla al vettore".
+- **Schema 0.6**: `viaggio.finestra_carico`, `note_trasporto`, `rt_revisione`, `rt_emessa_il`, `rt_impronta` (poi `carico_grants_app.sql`).

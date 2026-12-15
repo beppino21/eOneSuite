@@ -233,4 +233,44 @@ class CruscottoModelloTest {
         assertEquals("Piu' partite", Formati.copertura(EsitoCopertura.ATTENZIONE_PIU_PARTITE));
         assertEquals("", Formati.kg((BigDecimal) null));
     }
+
+    // ------------------------------------------------------------------ ordinamento e filtro (15/12)
+
+    private List<String> ordini() {
+        return m.voci().stream().filter(v -> !v.isGruppo()).map(v -> v.riga().schedulazione().riferimento().ordine()).toList();
+    }
+
+    @Test
+    void senzaRaggruppamentoSiPartePerDestinatarioPoiData() {
+        fonte.righe.add(riga("705", "1000076", "ZE001", "2026-12-02", "100", EsitoCopertura.COPERTA, 1, "110"));
+        m.carica();
+        assertEquals(List.of("705", "710", "700", "701"), ordini());
+    }
+
+    @Test
+    void ilClicSullaColonnaOrdinaEConIlRaggruppamentoOrdinaDentroIGruppi() {
+        m.carica();
+        m.ordina(CruscottoModello.Colonna.KG, false);
+        assertEquals("700", ordini().get(2), "kg decrescenti: 500, 500, 300");
+
+        m.setRaggruppamento(Raggruppamento.ZONA);
+        m.ordina(CruscottoModello.Colonna.ORDINE, false);
+        List<Voce> v = m.voci();
+        assertEquals("Zona ZI004", v.get(0).gruppo().chiave(), "i gruppi restano nel loro ordine");
+        assertEquals(List.of("701", "700", "710"), ordini(), "dentro il gruppo, ordine decrescente");
+    }
+
+    @Test
+    void ilFiltroRestringeSenzaRileggereETieneLaSelezioneNascosta() {
+        m.carica();
+        m.seleziona(m.righe().get(2), true);            // 710, destinatario 1000076
+        m.setFiltroTesto("  zi004 PO-701 ");
+        assertEquals(List.of("701"), ordini(), "tutte le parole, maiuscole indifferenti");
+        assertEquals(1, m.selezionateNascoste());
+        assertEquals(1, m.selezionate().size(), "la riga nascosta resta selezionata ed entra nel Viaggio");
+
+        m.setFiltroTesto(" ");
+        assertEquals(3, ordini().size());
+        assertEquals(0, m.selezionateNascoste());
+    }
 }

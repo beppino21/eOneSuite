@@ -147,15 +147,29 @@ public class OutestUI extends WorkpageDispatchedPageBean implements Serializable
         }
     }
 
+    /** Il cruscotto resta in memoria mentre si guarda un Viaggio aperto da li': al ritorno filtri e posizione restano. */
+    private CruscottoUI m_cruscottoUI;
+
     private void mostraCruscotto() {
         CruscottoUI ui = new CruscottoUI();
         ui.prepare(new CruscottoUI.IListener() {
             private static final long serialVersionUID = 1L;
-            @Override public void tornaAlMenu() { mostraMenu(); }
-            // il Viaggio appena composto resta nel cruscotto: si apre dalla Gestione Viaggi
+            @Override public void tornaAlMenu() { m_cruscottoUI = null; mostraMenu(); }
+            // il Viaggio appena composto resta nel cruscotto: si apre col bottone "Apri Viaggio" o dalla riga
             @Override public void viaggioCreato(Viaggio viaggio) { }
+            @Override public void apriViaggio(long id) { mostraViaggio(id, OutestUI.this::tornaAlCruscotto); }
         });
+        m_cruscottoUI = ui;
         m_contentUI = ui;
+    }
+
+    private void tornaAlCruscotto() {
+        if (m_cruscottoUI == null) {
+            mostraCruscotto();
+            return;
+        }
+        m_cruscottoUI.ricaricaMantenendoPosizione();
+        m_contentUI = m_cruscottoUI;
     }
 
     private ViaggiUI m_viaggiUI;
@@ -175,18 +189,26 @@ public class OutestUI extends WorkpageDispatchedPageBean implements Serializable
     }
 
     private void mostraViaggio(long idViaggio) {
+        mostraViaggio(idViaggio, this::mostraViaggi);
+    }
+
+    /** {@code ritorno}: dove porta "« Lista" (Gestione Viaggi o cruscotto, 15/12). */
+    private void mostraViaggio(long idViaggio, SerializableRunnable ritorno) {
         ViaggioUI ui = new ViaggioUI();
         ui.prepare(idViaggio, new ViaggioUI.IListener() {
             private static final long serialVersionUID = 1L;
-            @Override public void tornaAllaLista() { mostraViaggi(); }
-            @Override public void apriCaricoManuale(long id) { mostraCaricoManuale(id); }
+            @Override public void tornaAllaLista() { ritorno.run(); }
+            @Override public void apriCaricoManuale(long id) { mostraCaricoManuale(id, ritorno); }
         });
         m_contentUI = ui;
     }
 
-    private void mostraCaricoManuale(long idViaggio) {
+    private void mostraCaricoManuale(long idViaggio, SerializableRunnable ritorno) {
         CaricoManualeUI ui = new CaricoManualeUI();
-        ui.prepare(idViaggio, () -> mostraViaggio(idViaggio));
+        ui.prepare(idViaggio, () -> mostraViaggio(idViaggio, ritorno));
         m_contentUI = ui;
     }
+
+    /** Runnable da tenere nella sessione (le pagine si serializzano con lei). */
+    private interface SerializableRunnable extends Runnable, java.io.Serializable { }
 }

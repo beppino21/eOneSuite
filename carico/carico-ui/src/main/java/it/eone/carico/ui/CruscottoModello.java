@@ -13,6 +13,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -46,6 +47,53 @@ public class CruscottoModello implements Serializable {
         }
     }
 
+    /**
+     * Colonne ordinabili con un clic sull'intestazione (15/12). Con un raggruppamento si ordinano le righe dentro
+     * ogni gruppo: i gruppi restano nel loro ordine.
+     */
+    public enum Colonna {
+        CONSEGNA(Comparator.comparing((RigaCruscotto r) -> r.schedulazione().dataConsegna(),
+                Comparator.nullsLast(Comparator.naturalOrder()))),
+        ORDINE(Comparator.comparing((RigaCruscotto r) -> numero(r.schedulazione().riferimento().ordine()))
+                .thenComparing(r -> numero(r.schedulazione().riferimento().posizione()))
+                .thenComparing(r -> numero(r.schedulazione().riferimento().schedulazione()))),
+        ORDINE_CLIENTE(testo(r -> r.schedulazione().ordineCliente())),
+        DESTINATARIO(testo(r -> r.schedulazione().destinatario())),
+        ZONA(testo(r -> r.schedulazione().zona())),
+        MATERIALE(testo(r -> r.schedulazione().materiale())),
+        KG(Comparator.comparing(RigaCruscotto::quantita, Comparator.nullsLast(Comparator.naturalOrder())));
+
+        private final Comparator<RigaCruscotto> confronto;
+
+        Colonna(Comparator<RigaCruscotto> confronto) {
+            this.confronto = confronto;
+        }
+
+        public Comparator<RigaCruscotto> confronto() {
+            return confronto;
+        }
+
+        private static Comparator<RigaCruscotto> testo(java.util.function.Function<RigaCruscotto, String> f) {
+            return Comparator.comparing(r -> f.apply(r) == null ? "" : f.apply(r).toLowerCase(java.util.Locale.ROOT));
+        }
+
+        /** "000675" e "675" si ordinano come numeri; un testo non numerico va dopo i numeri. */
+        private static java.math.BigInteger numero(String s) {
+            try {
+                return s == null ? java.math.BigInteger.ZERO : new java.math.BigInteger(s.trim());
+            } catch (NumberFormatException e) {
+                return java.math.BigInteger.TEN.pow(40);
+            }
+        }
+    }
+
+    /**
+     * Ordine di partenza della lista senza raggruppamento (15/12): destinatario, data di consegna, ordine. Le righe
+     * dello stesso cliente stanno vicine, come le si mette su un camion.
+     */
+    public static final Comparator<RigaCruscotto> ORDINE_PREDEFINITO = Colonna.DESTINATARIO.confronto()
+            .thenComparing(Colonna.CONSEGNA.confronto()).thenComparing(Colonna.ORDINE.confronto());
+
     /** Una riga della griglia: l'intestazione di un gruppo oppure una schedulazione. */
     public record Voce(Gruppo gruppo, RigaCruscotto riga) {
         public boolean isGruppo() {
@@ -76,6 +124,11 @@ public class CruscottoModello implements Serializable {
     private String zona;
 
     private Raggruppamento raggruppamento = Raggruppamento.NESSUNO;
+    /** Colonna scelta dall'utente; null = ordine predefinito. */
+    private Colonna ordinamento;
+    private boolean crescente = true;
+    /** Filtro sulle righe gia' lette (non rilegge SAP): parole separate da spazi, tutte presenti. */
+    private String filtroTesto;
     private List<RigaCruscotto> righe = List.of();
     private final Set<RiferimentoSchedulazione> selezione = new LinkedHashSet<>();
 
@@ -144,18 +197,76 @@ public class CruscottoModello implements Serializable {
     /** Le voci della griglia nell'ordine di visualizzazione, con le intestazioni di gruppo se c'e' un raggruppamento. */
     public List<Voce> voci() {
         List<Voce> out = new ArrayList<>();
+        List<RigaCruscotto> visibili = visibili();
         if (raggruppamento == Raggruppamento.NESSUNO) {
-            righe.forEach(r -> out.add(new Voce(null, r)));
+            visibili.stream().sorted(confronto(ORDINE_PREDEFINITO)).forEach(r -> out.add(new Voce(null, r)));
             return out;
         }
-        for (Gruppo g : gruppi()) {
+        for (Gruppo g : gruppi(visibili)) {
             out.add(new Voce(g, null));
-            g.righe().forEach(r -> out.add(new Voce(null, r)));
+            List<RigaCruscotto> dentro = g.righe();
+            if (ordinamento != null) {
+                dentro = dentro.stream().sorted(confronto(null)).toList();
+            }
+            dentro.forEach(r -> out.add(new Voce(null, r)));
         }
         return out;
     }
 
-    private List<Gruppo> gruppi() {
+    /** Ordinamento della colonna scelta, poi l'ordine di base per le righe a pari valore. */
+    private Comparator<RigaCruscotto> confronto(Comparator<RigaCruscotto> base) {
+        if (ordinamento == null) {
+            return base;
+        }
+        Comparator<RigaCruscotto> c = crescente ? ordinamento.confronto() : ordinamento.confronto().reversed();
+        return base == null ? c : c.thenComparing(base);
+    }
+
+    /** Righe che passano il filtro di testo. */
+    public List<RigaCruscotto> visibili() {
+        String[] parole = filtroTesto == null || filtroTesto.isBlank() ? new String[0]
+                : filtroTesto.trim().toLowerCase(java.util.Locale.ROOT).split("\\s+");
+        if (parole.length == 0) {
+            return righe;
+        }
+        return righe.stream().filter(r -> {
+            String t = testoRicerca(r);
+            for (String p : parole) {
+                if (!t.contains(p)) return false;
+            }
+            return true;
+        }).toList();
+    }
+
+    private static String testoRicerca(RigaCruscotto r) {
+        SchedulazioneAperta s = r.schedulazione();
+        var rif = s.riferimento();
+        StringBuilder b = new StringBuilder();
+        for (String x : new String[]{rif.ordine() + "/" + rif.posizione() + "/" + rif.schedulazione(), s.ordineCliente(),
+                s.committente(), s.destinatario(), s.zona(), s.materiale(), s.descrizione(), s.blocco(),
+                r.isInCoda() ? "viaggio " + r.inCoda().idViaggio() : null}) {
+            if (x != null) b.append(x).append(' ');
+        }
+        return b.toString().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Righe selezionate che il filtro di testo nasconde: entrano comunque nel Viaggio. */
+    public long selezionateNascoste() {
+        Set<RiferimentoSchedulazione> vis = new java.util.HashSet<>();
+        visibili().forEach(r -> vis.add(r.schedulazione().riferimento()));
+        return selezione.stream().filter(x -> !vis.contains(x)).count();
+    }
+
+    public void ordina(Colonna colonna, boolean crescente) {
+        this.ordinamento = colonna;
+        this.crescente = crescente;
+    }
+
+    public Colonna ordinamento() { return ordinamento; }
+    public String getFiltroTesto() { return filtroTesto; }
+    public void setFiltroTesto(String v) { filtroTesto = v == null || v.isBlank() ? null : v.trim(); }
+
+    private List<Gruppo> gruppi(List<RigaCruscotto> righe) {
         return switch (raggruppamento) {
             case DESTINATARIO -> Aggregazioni.perDestinatario(righe);
             case DESTINATARIO_DATA -> Aggregazioni.perDestinatarioEData(righe);

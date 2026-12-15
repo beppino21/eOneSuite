@@ -38,10 +38,50 @@ public class CruscottoUI extends PageBean implements Serializable {
         void tornaAlMenu();
 
         void viaggioCreato(Viaggio viaggio);
+
+        /** Apre la pagina del Viaggio; al ritorno la webapp richiama {@link #ricaricaMantenendoPosizione()}. */
+        default void apriViaggio(long idViaggio) { }
+    }
+
+    /**
+     * Griglia che ordina con il modello (15/12): l'ordinamento standard di CaptainCasa mescolerebbe le righe di
+     * gruppo con quelle di dettaglio. Il clic sull'intestazione arriva qui con il nome della proprieta'.
+     */
+    public class Griglia extends FIXGRIDListBinding<Riga> {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        protected void sortGrid(String sortReference, String objectBindingString, boolean ascending) {
+            CruscottoModello.Colonna c = switch (sortReference == null ? "" : sortReference) {
+                case "consegnaOrdinamento" -> CruscottoModello.Colonna.CONSEGNA;
+                case "ordine" -> CruscottoModello.Colonna.ORDINE;
+                case "ordineCliente" -> CruscottoModello.Colonna.ORDINE_CLIENTE;
+                case "destinatario" -> CruscottoModello.Colonna.DESTINATARIO;
+                case "zona" -> CruscottoModello.Colonna.ZONA;
+                case "materiale" -> CruscottoModello.Colonna.MATERIALE;
+                case "kgOrdinamento" -> CruscottoModello.Colonna.KG;
+                default -> null;
+            };
+            if (c == null) {
+                super.sortGrid(sortReference, objectBindingString, ascending);
+                return;
+            }
+            m_modello.ordina(c, ascending);
+            mostra();
+        }
+
+        /** Terzo clic sull'intestazione (se attivo): si torna all'ordine predefinito. */
+        @Override
+        protected void sortGridByOriginalIndex() {
+            m_modello.ordina(null, true);
+            mostra();
+        }
     }
 
     private final CruscottoModello m_modello;
-    private final FIXGRIDListBinding<Riga> m_griglia = new FIXGRIDListBinding<>();
+    private final Griglia m_griglia = new Griglia();
+    /** Ultimo Viaggio composto da questa pagina, per il bottone "Apri Viaggio". */
+    private Long m_ultimoViaggio;
     private IListener m_listener;
     private String m_stato = "";
 
@@ -60,16 +100,27 @@ public class CruscottoUI extends PageBean implements Serializable {
         CaricoUi.Installazione i = CaricoUi.get();
         m_modello.applicaFinestra(i.giorniPrima() == null ? 30 : i.giorniPrima(),
                 i.giorniDopo() == null ? 14 : i.giorniDopo(), LocalDate.now());
+        // si parte raggruppati per destinatario e data (15/12); i bottoni "Raggruppa" lo cambiano
+        m_modello.setRaggruppamento(Raggruppamento.DESTINATARIO_DATA);
         ricarica();
     }
 
     private void ricarica() {
+        ricarica(false);
+    }
+
+    /** Al ritorno dalla pagina del Viaggio: rilegge da SAP e resta dove si era nella lista. */
+    public void ricaricaMantenendoPosizione() {
+        ricarica(true);
+    }
+
+    private void ricarica(boolean mantieniPosizione) {
         try {
             // Barra di avanzamento nel "blocker" del client (WebSocket CaptainCasa, attivo di default).
             // Se il canale non c'e', la chiamata non fa nulla e resta la ruota che gira.
             m_modello.carica((testo, percento) -> org.eclnt.jsfserver.defaultscreens.BlockerInfo
                     .sendProgressToClient(testo, Math.max(1, Math.min(100, percento))));
-            mostra();
+            mostra(mantieniPosizione);
             m_stato = stato();
         } catch (RuntimeException e) {
             m_griglia.getItems().clear();
@@ -82,7 +133,9 @@ public class CruscottoUI extends PageBean implements Serializable {
     private String stato() {
         long coda = m_modello.righeInCoda();
         long daCaricare = m_modello.righe().size() - coda;
-        return daCaricare + " schedulazioni da caricare" + (coda == 0 ? "" : ", " + coda + " in coda nei Viaggi appena creati");
+        int visibili = m_modello.visibili().size();
+        return daCaricare + " schedulazioni da caricare" + (coda == 0 ? "" : ", " + coda + " in coda nei Viaggi appena creati")
+                + (visibili == m_modello.righe().size() ? "" : " – il filtro ne mostra " + visibili);
     }
 
     /**
@@ -91,10 +144,21 @@ public class CruscottoUI extends PageBean implements Serializable {
      * riportava la griglia all'inizio (11/12).
      */
     private void mostra() {
+        mostra(false);
+    }
+
+    /**
+     * Con {@code mantieniPosizione} la griglia resta alla riga in cima che si stava guardando (15/12): dopo la
+     * composizione di un Viaggio, un cambio d'imballo o il ritorno dal Viaggio le righe restano al loro posto.
+     */
+    private void mostra(boolean mantieniPosizione) {
+        int inCima = mantieniPosizione ? m_griglia.getSbvalue() : 0;
         m_griglia.getItems().clear();
         for (Voce v : m_modello.voci()) {
             m_griglia.getItems().add(new Riga(v));
         }
+        int n = m_griglia.getItems().size();
+        m_griglia.setSbvalue(n == 0 ? 0 : Math.max(0, Math.min(inCima, n - 1)));
     }
 
     // ------------------------------------------------------------------ azioni
@@ -106,7 +170,22 @@ public class CruscottoUI extends PageBean implements Serializable {
     public void onPerDestinatarioEData(ActionEvent ae) { raggruppa(Raggruppamento.DESTINATARIO_DATA); }
     public void onPerZona(ActionEvent ae) { raggruppa(Raggruppamento.ZONA); }
     public void onPerZonaEData(ActionEvent ae) { raggruppa(Raggruppamento.ZONA_DATA); }
-    public void onDeselezionaTutto(ActionEvent ae) { m_modello.deselezionaTutto(); mostra(); }
+    public void onDeselezionaTutto(ActionEvent ae) { m_modello.deselezionaTutto(); mostra(true); }
+
+    // filtro sulle righe gia' lette (15/12): non rilegge SAP
+    public String getFiltroTesto() { return m_modello.getFiltroTesto(); }
+    public void setFiltroTesto(String v) { m_modello.setFiltroTesto(v); }
+    public void onFiltra(ActionEvent ae) { mostra(); m_stato = stato(); }
+    public void onTogliFiltro(ActionEvent ae) { m_modello.setFiltroTesto(null); mostra(); m_stato = stato(); }
+    public boolean isConFiltro() { return m_modello.getFiltroTesto() != null; }
+
+    public boolean isConUltimoViaggio() { return m_ultimoViaggio != null; }
+    public String getTestoUltimoViaggio() { return m_ultimoViaggio == null ? "" : "Apri Viaggio " + m_ultimoViaggio; }
+    public void onApriUltimoViaggio(ActionEvent ae) { apriViaggio(m_ultimoViaggio); }
+
+    private void apriViaggio(Long id) {
+        if (id != null && m_listener != null) m_listener.apriViaggio(id);
+    }
 
     private void raggruppa(Raggruppamento r) {
         m_modello.setRaggruppamento(r);
@@ -122,8 +201,9 @@ public class CruscottoUI extends PageBean implements Serializable {
         ui.prepare(m_modello, esito -> {
             closePopup(ui);
             if (esito != null) {
-                mostra();
+                mostra(true);
                 m_stato = stato();
+                m_ultimoViaggio = esito.id().orElse(null);
                 Statusbar.outputSuccess("Viaggio " + esito.id().map(String::valueOf).orElse("") + " creato con "
                         + esito.bpm().size() + " BPM");
                 if (m_listener != null) m_listener.viaggioCreato(esito);
@@ -138,6 +218,10 @@ public class CruscottoUI extends PageBean implements Serializable {
 
     private void apriImballo(it.eone.carico.core.servizi.RigaCruscotto riga) {
         CaricoUi.Installazione i = CaricoUi.get();
+        if (!i.ufficioSpedizioni()) {
+            Statusbar.outputError("L'imballo lo cambia solo l'ufficio spedizioni");
+            return;
+        }
         ImballoEccezioneModello modello;
         try {
             modello = new ImballoEccezioneModello(i.viaggi().preparazione(), i.societa(), riga);
@@ -150,7 +234,7 @@ public class CruscottoUI extends PageBean implements Serializable {
             closePopup(ui);
             if (esito != null) {
                 m_modello.aggiornaImballo(riga.schedulazione().riferimento(), esito.imballo(), esito.stima());
-                mostra();
+                mostra(true);
                 Statusbar.outputSuccess("Imballo aggiornato: " + Formati.imballo(esito.imballo())
                         + (riga.isInCoda() ? " (anche nel Viaggio " + riga.inCoda().idViaggio() + ")" : ""));
             }
@@ -162,7 +246,7 @@ public class CruscottoUI extends PageBean implements Serializable {
 
     // ------------------------------------------------------------------ binding pagina
 
-    public FIXGRIDListBinding<Riga> getGriglia() { return m_griglia; }
+    public Griglia getGriglia() { return m_griglia; }
     public String getStato() { return m_stato; }
     public String getAvvisoArretrate() { return m_modello.avvisoArretrate(); }
     public boolean isConArretrate() { return !m_modello.avvisoArretrate().isEmpty(); }
@@ -173,7 +257,9 @@ public class CruscottoUI extends PageBean implements Serializable {
         if (r.righe() == 0) return "Nessuna riga selezionata";
         String lordo = r.lordoStimatoKg().map(l -> " | lordo stimato " + Formati.kg(l) + " kg").orElse(" | lordo stimato incompleto");
         String scoperte = r.nonCoperte() > 0 ? " | " + r.nonCoperte() + " non coperte" : "";
-        return r.righe() + " righe | " + Formati.kg(r.kg()) + " kg | " + r.pallet() + " pallet" + lordo + scoperte;
+        long nascoste = m_modello.selezionateNascoste();
+        return r.righe() + " righe | " + Formati.kg(r.kg()) + " kg | " + r.pallet() + " pallet" + lordo + scoperte
+                + (nascoste == 0 ? "" : " | di cui " + nascoste + " nascoste dal filtro");
     }
 
     public String getNessunoBg() { return evidenzia(Raggruppamento.NESSUNO); }
@@ -273,6 +359,11 @@ public class CruscottoUI extends PageBean implements Serializable {
                     ? testo + " " + Formati.kg(r().copertura().disponibile()) + "/" + Formati.kg(r().quantita())
                     : testo;
         }
+        /** "101" sulle righe in coda: link alla pagina del Viaggio (15/12). */
+        public String getViaggio() { return isInCoda() ? String.valueOf(r().inCoda().idViaggio()) : ""; }
+        public void onViaggio(ActionEvent ae) { if (isInCoda()) apriViaggio(r().inCoda().idViaggio()); }
+        public java.math.BigDecimal getKgOrdinamento() { return isGruppo() ? null : r().quantita(); }
+
         public String getColoreCopertura() {
             if (isGruppo()) return null;
             return r().isInCoda() ? IN_CODA_FORTE : Formati.coloreCopertura(r().esito());
