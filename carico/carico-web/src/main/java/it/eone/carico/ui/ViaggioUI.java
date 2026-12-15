@@ -4,6 +4,7 @@ import it.eone.carico.core.modello.Bpm;
 import it.eone.carico.core.modello.RigaBpm;
 import it.eone.carico.core.modello.StatoComposizione;
 import it.eone.carico.core.modello.TransizioneNonAmmessa;
+import it.eone.carico.core.modello.Viaggio;
 import it.eone.carico.core.servizi.GestioneViaggiService;
 import it.eone.carico.ui.ViaggioModello.Voce;
 import org.eclnt.editor.annotations.CCGenClass;
@@ -124,6 +125,96 @@ public class ViaggioUI extends PageBean implements Serializable {
 
     public void onNonAnnullare(ActionEvent ae) { m_modello.lasciaStareAnnullamento(); }
 
+    // ------------------------------------------------------------------ ordine di trasporto (15/12)
+
+    private boolean m_confermaAnnullaFo;
+
+    private it.eone.carico.core.servizi.OrdineTrasportoService ordiniTrasporto() {
+        var op = CaricoUi.get().operazioni();
+        return op == null ? null : op.ordiniTrasporto();
+    }
+
+    /** La riga "Ordine di trasporto" si vede quando il Viaggio ha consegne (o gia' un FO). */
+    public boolean isConRigaOrdineTrasporto() {
+        Viaggio v = m_modello.viaggio();
+        return ordiniTrasporto() != null && v != null
+                && (v.ordineTrasporto().isPresent() || v.bpm().stream().anyMatch(b -> b.consegna().isPresent()));
+    }
+
+    /** "Ordine di trasporto: 6600000351 (parziale) – tappa 3 senza unita' di trasporto..." o "da creare". */
+    public String getStatoOrdineTrasporto() {
+        Viaggio v = m_modello.viaggio();
+        if (v == null) return "";
+        return v.ordineTrasporto().map(o -> "Ordine di trasporto: " + o.descrizione()
+                        + (o.nota() == null ? "" : " – " + o.nota()))
+                .orElse("Ordine di trasporto: da creare");
+    }
+
+    /** Arancione finche' il FO manca, e' incompleto o ha qualcosa da segnalare. */
+    public String getColoreOrdineTrasporto() {
+        Viaggio v = m_modello.viaggio();
+        if (v == null) return null;
+        boolean daGuardare = v.ordineTrasportoDaCreare() || v.ordineTrasporto().map(o -> o.nota() != null).orElse(false);
+        return daGuardare ? "#FFF3E0" : null;
+    }
+
+    public boolean isOrdineTrasportoCreabile() {
+        var s = ordiniTrasporto();
+        return s != null && m_modello.viaggio() != null && s.impedimento(m_modello.viaggio()).isEmpty();
+    }
+
+    public String getMotivoOrdineTrasporto() {
+        var s = ordiniTrasporto();
+        if (s == null || m_modello.viaggio() == null) return null;
+        return s.impedimento(m_modello.viaggio()).orElse(
+                "Crea in SAP l'ordine di trasporto con le consegne del Viaggio (o lo completa, se e' rimasto a meta')");
+    }
+
+    public String getTestoCreaOrdineTrasporto() {
+        Viaggio v = m_modello.viaggio();
+        boolean aMeta = v != null && v.ordineTrasporto().map(o -> o.esito()
+                == it.eone.carico.core.modello.OrdineTrasporto.Esito.IN_CORSO).orElse(false);
+        return aMeta ? "Completa ordine di trasporto" : "Crea ordine di trasporto";
+    }
+
+    public void onCreaOrdineTrasporto(ActionEvent ae) {
+        m_confermaAnnullaFo = false;
+        long id = m_modello.idViaggio();
+        esegui(() -> {
+            Viaggio v = ordiniTrasporto().crea(CaricoUi.get().societa(), id);
+            m_modello.carica(false);
+            var o = v.ordineTrasporto().orElseThrow();
+            String msg = switch (o.esito()) {
+                case NON_PREVISTO -> "Ordine di trasporto non previsto: nessuna consegna ha l'unita' di trasporto";
+                case PARZIALE -> "Ordine di trasporto " + o.numero() + " creato senza alcune tappe: " + o.nota();
+                default -> "Ordine di trasporto " + o.numero() + " creato" + (o.nota() == null ? "" : " – " + o.nota());
+            };
+            Statusbar.outputSuccess(msg);
+        }, null);
+    }
+
+    public boolean isOrdineTrasportoAnnullabile() {
+        Viaggio v = m_modello.viaggio();
+        return ordiniTrasporto() != null && v != null && v.ordineTrasporto().isPresent();
+    }
+
+    public String getTestoAnnullaOrdineTrasporto() {
+        return m_confermaAnnullaFo ? "Confermi l'annullamento in SAP?" : "Annulla ordine di trasporto";
+    }
+
+    public void onAnnullaOrdineTrasporto(ActionEvent ae) {
+        if (!m_confermaAnnullaFo) {
+            m_confermaAnnullaFo = true;
+            return;
+        }
+        m_confermaAnnullaFo = false;
+        long id = m_modello.idViaggio();
+        esegui(() -> {
+            ordiniTrasporto().annulla(CaricoUi.get().societa(), id);
+            m_modello.carica(false);
+        }, "Ordine di trasporto annullato e tolto dal Viaggio");
+    }
+
     // ------------------------------------------------------------------ carico manuale (FCS non disponibile)
 
     public void onCaricoManuale(ActionEvent ae) {
@@ -211,6 +302,56 @@ public class ViaggioUI extends PageBean implements Serializable {
         });
     }
 
+    /**
+     * Richiesta di trasporto al vettore (15/12): si puo' emettere da subito (non serve la merce in stock). Stessa
+     * revisione se il Viaggio non e' cambiato, altrimenti la successiva.
+     */
+    public void onRichiestaTrasporto(ActionEvent ae) {
+        long id = m_modello.idViaggio();
+        stampa("Richiesta di trasporto", () -> {
+            var r = CaricoUi.get().viaggi().emettiRichiestaTrasporto(CaricoUi.get().societa(), id);
+            m_modello.carica(false);
+            return new it.eone.carico.ui.stampe.RichiestaTrasportoPdf(new it.eone.carico.ui.stampe.CartaIntestata()).crea(r);
+        });
+    }
+
+    public boolean isRichiestaTrasportoEmettibile() {
+        Viaggio v = m_modello.viaggio();
+        return v != null && !v.bpm().isEmpty() && v.vettore().filter(x -> !x.isBlank()).isPresent();
+    }
+
+    public String getMotivoRichiestaTrasporto() {
+        Viaggio v = m_modello.viaggio();
+        if (v == null) return null;
+        if (v.bpm().isEmpty()) return "Il Viaggio non ha tappe";
+        if (v.vettore().filter(x -> !x.isBlank()).isEmpty()) return "Indicare (e salvare) il vettore: la richiesta e' per lui";
+        return "Richiesta di trasporto per il vettore, in PDF: la spedite voi (mail, fax...)";
+    }
+
+    /** "Richiesta di trasporto: rev. 2 del 15/12/2026 15:40" o, se il Viaggio e' cambiato dopo, l'invito a rimandarla. */
+    public String getStatoRichiestaTrasporto() {
+        Viaggio v = m_modello.viaggio();
+        if (v == null || v.richiestaTrasporto().isEmpty()) return "";
+        var r = v.richiestaTrasporto().get();
+        String emessa = "rev. " + r.revisione() + " del "
+                + r.emessaIl().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        return CaricoUi.get().viaggi().richiestaDaRimandare(v)
+                .map(x -> "Viaggio modificato dopo la richiesta di trasporto " + x
+                        + ": rigenerarla (sara' una revisione nuova) e rimandarla al vettore")
+                .orElse("Richiesta di trasporto emessa: " + emessa);
+    }
+
+    public boolean isConStatoRichiestaTrasporto() { return !getStatoRichiestaTrasporto().isEmpty(); }
+
+    public String getColoreRichiestaTrasporto() {
+        Viaggio v = m_modello.viaggio();
+        return v != null && CaricoUi.get().viaggi().richiestaDaRimandare(v).isPresent() ? "#FFF3E0" : null;
+    }
+
+    public String getFinestraPredefinita() {
+        return CaricoUi.get().viaggi().finestraCaricoPredefinita().map(f -> "predefinita: " + f).orElse("es. 8:00-12:00");
+    }
+
     /** Etichette pallet di tutto il Viaggio (due copie per foglio, un foglio per pallet). */
     public void onEtichette(ActionEvent ae) {
         etichette(null, "Etichette pallet");
@@ -264,6 +405,18 @@ public class ViaggioUI extends PageBean implements Serializable {
 
     public boolean isTestataModificabile() { return m_modello.viaggio() != null && m_modello.isTestataModificabile(); }
     public boolean isInComposizione() { return m_modello.viaggio() != null && m_modello.isInComposizione(); }
+
+    /** "Disponibile per il carico" solo quando la transizione e' ammessa: tutti i BPM allo stato 3, senza errori (15/12). */
+    public boolean isRendibileDisponibile() {
+        return m_modello.viaggio() != null
+                && it.eone.carico.core.modello.MacchinaStati.impedimentiDisponibilita(m_modello.viaggio()).isEmpty();
+    }
+
+    public String getMotiviNonDisponibile() {
+        if (m_modello.viaggio() == null) return null;
+        var motivi = it.eone.carico.core.modello.MacchinaStati.impedimentiDisponibilita(m_modello.viaggio());
+        return motivi.isEmpty() ? "Rende il Viaggio disponibile per il carico" : String.join("\n", motivi);
+    }
     public boolean isDisponibile() { return m_modello.viaggio() != null && m_modello.isDisponibile(); }
     public boolean isChiediConferma() { return m_modello.isConfermaAnnullamento(); }
     /** Pulsante di presa in mano: solo per gli utenti ammessi dalla configurazione e se la webapp lo offre. */
@@ -352,6 +505,46 @@ public class ViaggioUI extends PageBean implements Serializable {
             return String.join(", ", r().partite().stream().map(p -> p.partita()).toList());
         }
         public String getImballo() { return isBpm() ? "" : Formati.imballo(r().imballo().orElse(null)); }
+
+        /**
+         * L'imballo si cambia dal Viaggio finche' la riga non e' trasmessa al magazzino (Viaggio in composizione e BPM
+         * non ancora "da preparare") e solo dall'ufficio spedizioni (15/12). Il servizio ricontrolla comunque.
+         */
+        public boolean isImballoModificabile() {
+            return !isBpm() && m_modello.viaggio() != null
+                    && m_modello.viaggio().stato() == it.eone.carico.core.modello.StatoCarico.IN_COMPOSIZIONE
+                    && b().statoPreparazione().codice() < it.eone.carico.core.modello.StatoPreparazione.DA_PREPARARE.codice()
+                    && CaricoUi.get().ufficioSpedizioni();
+        }
+
+        public String getColoreImballo() { return isImballoModificabile() ? "#1565C0" : null; }
+
+        public void onImballo(ActionEvent ae) {
+            if (!isImballoModificabile()) {
+                return;
+            }
+            CaricoUi.Installazione i = CaricoUi.get();
+            ImballoEccezioneModello modello;
+            try {
+                modello = new ImballoEccezioneModello(i.viaggi().preparazione(), i.societa(),
+                        ImballoEccezioneModello.RigaImballo.di(b(), r()));
+            } catch (RuntimeException e) {
+                Statusbar.outputError("Imballo non modificabile: " + e.getMessage());
+                return;
+            }
+            ImballoEccezioneUI ui = new ImballoEccezioneUI();
+            ui.prepare(modello, esito -> {
+                closePopup(ui);
+                if (esito != null) {
+                    ricaricaSenzaStock();
+                    mostra();
+                    Statusbar.outputSuccess("Imballo aggiornato: " + Formati.imballo(esito.imballo()));
+                }
+            });
+            openModalPopup(ui, "Imballo della riga", 720, 420, new ModalPopup.IModalPopupListener() {
+                @Override public void reactOnPopupClosedByUser() { closePopup(ui); }
+            });
+        }
 
         /** Tooltip come nel Cruscotto: composizione dell'imballo, parti dell'eccezione (Misto) o motivo per cui manca. */
         public String getDettaglioImballo() {

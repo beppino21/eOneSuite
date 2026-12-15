@@ -152,8 +152,13 @@ class ImballoEccezioneTest {
         v.ripristinaStato(StatoCarico.DISPONIBILE);
         repo.salva(v);
 
-        preparazione.impostaEccezione(SOC, R645, new BigDecimal("2000"), List.of(parte("BIGBAG", "IND", "1000", 1, "2000")), "BEPPE");
+        // dal 15/12: oltre la composizione la riga e' gia' dal magazzino, l'imballo non si cambia (prima si salvava
+        // l'eccezione senza toccare il Viaggio, e i due restavano disallineati)
+        org.junit.jupiter.api.Assertions.assertThrows(it.eone.carico.core.modello.TransizioneNonAmmessa.class,
+                () -> preparazione.impostaEccezione(SOC, R645, new BigDecimal("2000"),
+                        List.of(parte("BIGBAG", "IND", "1000", 1, "2000")), "BEPPE"));
 
+        assertTrue(preparazione.eccezioni().trova(SOC, R645).isEmpty());
         assertTrue(riga(repo.trova(SOC, v.id().orElseThrow()).orElseThrow()).imballo().orElseThrow() instanceof EsitoImballo.Risolto);
     }
 

@@ -367,6 +367,48 @@ class JdbcViaggioRepositoryPostgresTest {
         assertEquals(java.time.LocalDate.now(), repo.trova(societa, v.id().orElseThrow()).orElseThrow().creatoIl().orElseThrow());
     }
 
+    /** Schema 0.5: ordine di trasporto sul Viaggio e lista dei Viaggi con FO da creare. */
+    @Test
+    void ordineTrasportoSiConservaELaListaDiControlloLoTrova() {
+        JdbcViaggioRepository repo = repository();
+        Viaggio v = viaggioCompleto();
+        v.bpm().get(0).registraConsegna("80000350");
+        v.ripristinaStato(StatoCarico.SPEDITO);
+        repo.salva(v);
+        long id = v.id().get();
+        assertTrue(repo.conOrdineTrasportoDaCreare(societa).stream().anyMatch(x -> x.id().get() == id));
+
+        v.impostaOrdineTrasporto(new it.eone.carico.core.modello.OrdineTrasporto("6600000350",
+                "fa163e2a-1c2b-1fe0-b8f3-6c1a2b3c4d5e", it.eone.carico.core.modello.OrdineTrasporto.Esito.IN_CORSO, null));
+        repo.salva(v);
+        assertTrue(repo.conOrdineTrasportoDaCreare(societa).stream().anyMatch(x -> x.id().get() == id), "incompleto");
+
+        v.impostaOrdineTrasporto(new it.eone.carico.core.modello.OrdineTrasporto("6600000350",
+                "fa163e2a-1c2b-1fe0-b8f3-6c1a2b3c4d5e", it.eone.carico.core.modello.OrdineTrasporto.Esito.PARZIALE,
+                "tappa 2 senza unita' di trasporto"));
+        repo.salva(v);
+        Viaggio l = repo.trova(societa, id).orElseThrow();
+        assertEquals("6600000350 (parziale)", l.ordineTrasporto().orElseThrow().descrizione());
+        assertEquals("tappa 2 senza unita' di trasporto", l.ordineTrasporto().get().nota());
+        assertTrue(repo.conOrdineTrasportoDaCreare(societa).stream().noneMatch(x -> x.id().get() == id));
+
+        l.impostaOrdineTrasporto(null);
+        repo.salva(l);
+        assertTrue(repo.trova(societa, id).orElseThrow().ordineTrasporto().isEmpty());
+
+        // schema 0.6: dati e revisione della richiesta di trasporto
+        l.impostaFinestraCarico("8:00-12:00");
+        l.impostaNoteTrasporto("Scarico con sponda");
+        l.impostaRichiestaTrasporto(new Viaggio.RichiestaTrasportoEmessa(2,
+                java.time.LocalDateTime.of(2026, 12, 15, 15, 40), "0123456789abcdef0123456789abcdef"));
+        repo.salva(l);
+        Viaggio r = repo.trova(societa, id).orElseThrow();
+        assertEquals(Optional.of("8:00-12:00"), r.finestraCarico());
+        assertEquals(Optional.of("Scarico con sponda"), r.noteTrasporto());
+        assertEquals(2, r.richiestaTrasporto().orElseThrow().revisione());
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 15, 15, 40), r.richiestaTrasporto().get().emessaIl());
+    }
+
     /** Schema 0.2: conduzione, consegna e uscita merci sul BPM, peso dichiarato sul collo; e il registro. */
     @Test
     void conduzioneConsegnaEPesoDichiaratoSiConservano() {

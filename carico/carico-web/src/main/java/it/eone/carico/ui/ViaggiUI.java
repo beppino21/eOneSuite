@@ -150,6 +150,8 @@ public class ViaggiUI extends PageBean implements Serializable {
         public String getTarga() { return s.targa(); }
         public String getAvvisi() { return String.join("; ", s.avvisi()); }
         public String getConsegne() { return s.consegne(); }
+        public String getOrdineTrasporto() { return s.ordineTrasporto(); }
+        public String getColoreOrdineTrasporto() { return s.ordineTrasportoDaCreare() ? "#FFCC80" : null; }
         public String getColoreConsegne() {
             if (s.consegne().isEmpty()) return null;
             return s.uscitaMerciDaRegistrare() ? "#FFCC80" : "#C8E6C9";

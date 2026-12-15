@@ -29,7 +29,8 @@ public class ViaggiModello implements Serializable {
     public record Sintesi(long id, LocalDate dataCarico, StatoCarico stato, int bpm, String destinatari, int righe,
                           long righeCoperte, BigDecimal kg, int pallet, Optional<BigDecimal> lordoStimatoKg,
                           Optional<BigDecimal> saturazionePerc, boolean oltreCapacita, String vettore, String targa,
-                          List<String> avvisi, String consegne, boolean uscitaMerciDaRegistrare) implements Serializable {
+                          List<String> avvisi, String consegne, boolean uscitaMerciDaRegistrare,
+                          String ordineTrasporto, boolean ordineTrasportoDaCreare) implements Serializable {
     }
 
     private transient GestioneViaggiService servizio;
@@ -38,6 +39,7 @@ public class ViaggiModello implements Serializable {
     private LocalDate dataA;
     private boolean ancheSpediti;
     private boolean soloUscitaMerci;
+    private boolean soloOrdineTrasporto;
     private String destinatario;
     private String vettore;
     private List<Sintesi> righe = List.of();
@@ -57,6 +59,12 @@ public class ViaggiModello implements Serializable {
     public void carica() {
         Set<StatoCarico> stati = ancheSpediti ? EnumSet.allOf(StatoCarico.class) : null;
         List<Sintesi> out = new ArrayList<>();
+        if (soloOrdineTrasporto) {
+            // lista di controllo dell'ufficio (15/12): nessun FO dimenticato, a qualunque data e stato
+            servizio().conOrdineTrasportoDaCreare(societa).forEach(v -> out.add(sintesi(v)));
+            righe = List.copyOf(out);
+            return;
+        }
         if (soloUscitaMerci) {
             // lista di lavoro del backoffice: senza filtri di data, finche' l'uscita merci non e' registrata
             servizio().conUscitaMerciDaRegistrare(societa).forEach(v -> out.add(sintesi(v)));
@@ -106,10 +114,16 @@ public class ViaggiModello implements Serializable {
         if (umDaRegistrare) {
             avvisi.add("uscita merci da registrare");
         }
+        boolean foDaCreare = v.ordineTrasportoDaCreare();
+        if (foDaCreare) {
+            avvisi.add("ordine di trasporto da creare");
+        }
+        String fo = v.ordineTrasporto().map(it.eone.carico.core.modello.OrdineTrasporto::descrizione)
+                .orElse(foDaCreare ? "da creare" : "");
         return new Sintesi(v.id().orElse(0L), v.dataCarico().orElse(null), v.stato(), v.bpm().size(),
                 String.join(", ", dest), righe, coperte, kg, stima.pallet(), stima.pesoLordoKg(), perc, oltre,
                 v.vettore().orElse(""), v.datiCamion().targa() == null ? "" : v.datiCamion().targa(), avvisi,
-                GestioneViaggiService.consegne(v), umDaRegistrare);
+                GestioneViaggiService.consegne(v), umDaRegistrare, fo, foDaCreare);
     }
 
     private static String pulito(String s) {
@@ -124,6 +138,8 @@ public class ViaggiModello implements Serializable {
     public void setDataA(LocalDate v) { dataA = v; }
     public boolean isSoloUscitaMerci() { return soloUscitaMerci; }
     public void setSoloUscitaMerci(boolean v) { soloUscitaMerci = v; }
+    public boolean isSoloOrdineTrasporto() { return soloOrdineTrasporto; }
+    public void setSoloOrdineTrasporto(boolean v) { soloOrdineTrasporto = v; }
     public boolean isAncheSpediti() { return ancheSpediti; }
     public void setAncheSpediti(boolean v) { ancheSpediti = v; }
     public String getDestinatario() { return destinatario; }

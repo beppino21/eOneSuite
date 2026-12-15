@@ -93,8 +93,151 @@ public class DocumentiCarico {
         }
     }
 
+    // ------------------------------------------------------------------ richiesta di trasporto (15/12)
+
+    /**
+     * La richiesta di trasporto al vettore: cosa caricare, dove e quando, senza prezzi. La spedisce l'ufficio
+     * spedizioni (mail, fax...): qui solo i dati.
+     *
+     * @param mezzo         descrizione del mezzo richiesto (dall'anagrafica mezzi; il codice se manca)
+     * @param pesoSoloNetto true se per qualche riga manca il lordo stimato: i kg sono (in parte) netti
+     */
+    public record RichiestaTrasporto(long idViaggio, int revisione, java.time.LocalDateTime emessaIl,
+                                     String vettore, String nomeVettore, String indirizzoVettore,
+                                     LocalDate dataCarico, String finestraCarico, String mezzo,
+                                     List<TappaTrasporto> tappe, String note, boolean pesoSoloNetto) {
+        public RichiestaTrasporto {
+            tappe = List.copyOf(tappe);
+        }
+
+        public int pallet() {
+            return tappe.stream().mapToInt(TappaTrasporto::pallet).sum();
+        }
+
+        public BigDecimal kg() {
+            return tappe.stream().map(TappaTrasporto::kg).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+    }
+
+    /** Una tappa: destinatario, consegna richiesta (dal/al se le righe hanno date diverse), pallet e kg stimati. */
+    public record TappaTrasporto(int numero, String destinatario, String nome, String indirizzo,
+                                 LocalDate consegnaDal, LocalDate consegnaAl, int pallet, BigDecimal kg) {
+    }
+
+    /** Quanto basta della richiesta per riconoscerne la revisione: dati, non quando e' stata emessa. */
+    private record Contenuto(String vettore, LocalDate dataCarico, String finestra, String mezzo, String note,
+                             List<String> tappe) {
+    }
+
+    /**
+     * Impronta dei dati del Viaggio che finiscono nella richiesta, letti solo dal Viaggio (senza SAP): se cambia
+     * dopo l'emissione, la richiesta va rimandata con una revisione nuova. Le date di consegna (da SAP) non entrano.
+     */
+    public static String impronta(Viaggio v, String finestraPredefinita) {
+        List<String> tappe = new ArrayList<>();
+        for (Bpm b : v.bpm()) {
+            StringBuilder t = new StringBuilder(vuoto(b.destinatario()));
+            for (RigaBpm r : b.righe()) {
+                StimaCarico s = r.stima().orElse(null);
+                t.append('|').append(r.schedulazione()).append(':').append(r.quantita().stripTrailingZeros().toPlainString())
+                        .append(':').append(s == null ? 0 : s.pallet())
+                        .append(':').append(s == null ? "" : s.pesoLordoKg().map(x -> x.stripTrailingZeros().toPlainString()).orElse(""));
+            }
+            tappe.add(t.toString());
+        }
+        Contenuto c = new Contenuto(v.vettore().orElse(""), v.dataCarico().orElse(null),
+                v.finestraCarico().orElse(vuoto(finestraPredefinita)), v.mezzo().map(m -> m.codice()).orElse(""),
+                v.noteTrasporto().orElse(""), tappe);
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(c.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(h, 0, 16);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * I dati della richiesta di trasporto, con la revisione indicata. Non serve la merce in stock: la richiesta parte
+     * presto, per prenotare il camion.
+     */
+    public RichiestaTrasporto richiestaTrasporto(Viaggio v, int revisione, java.time.LocalDateTime emessaIl,
+                                                 String finestraPredefinita) {
+        long id = v.id().orElseThrow(() -> new TransizioneNonAmmessa("Viaggio non ancora salvato"));
+        if (v.bpm().isEmpty()) {
+            throw new TransizioneNonAmmessa("Viaggio " + id + " senza tappe: niente da chiedere al vettore");
+        }
+        String codiceVettore = v.vettore().filter(x -> !x.isBlank())
+                .orElseThrow(() -> new TransizioneNonAmmessa("Indicare il vettore del Viaggio: la richiesta e' per lui"));
+        Set<String> codici = new HashSet<>();
+        v.bpm().forEach(b -> codici.add(b.destinatario()));
+        codici.add(codiceVettore);
+        codici.remove(null);
+        Map<String, IndirizzoSpedizione> indirizzi;
+        try {
+            indirizzi = sap.indirizzi(codici);
+        } catch (RuntimeException e) {
+            indirizzi = Map.of();
+        }
+        List<RiferimentoSchedulazione> schedulazioni = new ArrayList<>();
+        v.bpm().forEach(b -> b.righe().forEach(r -> schedulazioni.add(r.schedulazione())));
+        Map<RiferimentoSchedulazione, LocalDate> date;
+        try {
+            date = schedulazioni.isEmpty() ? Map.of() : sap.dateConsegna(schedulazioni);
+        } catch (RuntimeException e) {
+            date = Map.of();   // si stampa "da confermare"
+        }
+        boolean soloNetto = false;
+        List<TappaTrasporto> tappe = new ArrayList<>();
+        int n = 0;
+        for (Bpm b : v.bpm()) {
+            n++;
+            int pallet = 0;
+            BigDecimal kg = BigDecimal.ZERO;
+            LocalDate dal = null, al = null;
+            for (RigaBpm r : b.righe()) {
+                StimaCarico s = r.stima().orElse(null);
+                if (s != null) {
+                    pallet += s.pallet();
+                    if (s.pesoLordoKg().isPresent()) {
+                        kg = kg.add(s.pesoLordoKg().get());
+                    } else {
+                        kg = kg.add(s.pesoNettoKg());
+                        soloNetto = true;
+                    }
+                } else {
+                    kg = kg.add(r.quantita());
+                    soloNetto = true;
+                }
+                LocalDate d = date.get(r.schedulazione());
+                if (d != null) {
+                    dal = dal == null || d.isBefore(dal) ? d : dal;
+                    al = al == null || d.isAfter(al) ? d : al;
+                }
+            }
+            IndirizzoSpedizione dest = indirizzi.get(b.destinatario());
+            tappe.add(new TappaTrasporto(n, b.destinatario(), Optional.ofNullable(nome(dest)).filter(x -> !x.isBlank())
+                    .orElse(b.destinatario()), dest == null ? "" : dest.testo(), dal, al, pallet, kg));
+        }
+        IndirizzoSpedizione iv = indirizzi.get(codiceVettore);
+        String nomeVettore = Optional.ofNullable(nome(iv)).filter(x -> !x.isBlank())
+                .orElse(vettore(v.societa(), codiceVettore));
+        String mezzo = v.mezzo().map(m -> mezzi == null ? m.codice()
+                : mezzi.apply(v.societa(), m.codice()).filter(x -> !x.isBlank()).orElse(m.codice())).orElse("");
+        return new RichiestaTrasporto(id, revisione, emessaIl, codiceVettore, nomeVettore, iv == null ? "" : iv.testo(),
+                v.dataCarico().orElse(null), v.finestraCarico().orElse(vuoto(finestraPredefinita)), mezzo, tappe,
+                v.noteTrasporto().orElse(""), soloNetto);
+    }
+
     private final ConnettoreSap sap;
     private final Function<String, VettoriService> vettori;
+    private java.util.function.BiFunction<String, String, Optional<String>> mezzi;
+
+    /** Descrizione del mezzo per codice (societa', codice), per la richiesta di trasporto. */
+    public DocumentiCarico conMezzi(java.util.function.BiFunction<String, String, Optional<String>> descrizioneMezzo) {
+        this.mezzi = descrizioneMezzo;
+        return this;
+    }
 
     /**
      * @param vettori i vettori abilitati per societa' (per scrivere il nome accanto al codice); null = solo codici

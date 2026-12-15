@@ -99,11 +99,7 @@ public class ImballoEccezioneUI extends PageBean implements Serializable {
     }
 
     public String getTitolo() {
-        var s = m_modello.riga().schedulazione();
-        var r = s.riferimento();
-        return "Ordine " + r.ordine() + "/" + r.posizione() + "/" + r.schedulazione() + " – " + s.materiale()
-                + (s.descrizione() == null ? "" : " " + s.descrizione()) + " – " + Formati.kg(m_modello.riga().quantita())
-                + " " + s.unitaMisura();
+        return m_modello.titolo();
     }
 
     public String getAnagrafica() {

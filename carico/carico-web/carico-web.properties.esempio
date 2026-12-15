@@ -57,3 +57,13 @@ cruscotto.giorniDopo=14
 # Organizzazione e gruppo acquisti di trasporto (ID esterni TM), per l'ordine di trasporto
 #carico.tm.organizzazioneAcquisti=
 #carico.tm.gruppoAcquisti=
+
+# Ufficio spedizioni: chi puo' cambiare l'imballo di una riga (login separati da virgola, * = tutti; senza la chiave: tutti)
+#carico.spedizioni.utenti=
+# Tipo dell'ordine di trasporto (freight order); con organizzazione e gruppo acquisti attiva il pulsante nel Viaggio
+#carico.tm.tipoOrdineTrasporto=SFO2
+# Responsabile dell'ordine di trasporto: senza, SAP non determina le spese di trasporto
+#carico.tm.responsabile=
+
+# Richiesta di trasporto: finestra di carico predefinita
+#carico.trasporto.finestraCarico=8:00-12:00

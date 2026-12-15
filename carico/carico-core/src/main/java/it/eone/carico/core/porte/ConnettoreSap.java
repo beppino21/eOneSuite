@@ -147,6 +147,15 @@ public interface ConnettoreSap {
         return java.util.Map.of();
     }
 
+    /**
+     * Data di consegna richiesta delle schedulazioni (per la richiesta di trasporto, 15/12). Mancano quelle che SAP non
+     * restituisce. Di base nessuna: la richiesta stampa "da confermare".
+     */
+    default java.util.Map<it.eone.carico.core.modello.RiferimentoSchedulazione, java.time.LocalDate> dateConsegna(
+            java.util.Collection<it.eone.carico.core.modello.RiferimentoSchedulazione> schedulazioni) {
+        return java.util.Map.of();
+    }
+
     /** Una consegna di SAP che si riferisce a una posizione d'ordine. Data di creazione null se SAP non la da'. */
     record ConsegnaDiPosizione(String consegna, String ordine, String posizione, LocalDate creataIl,
                                boolean uscitaMerciRegistrata) {
@@ -221,6 +230,70 @@ public interface ConnettoreSap {
      */
     default String creaConsegna(List<RigaConsegna> righe, Trasporto trasporto) {
         return creaConsegna(righe);
+    }
+
+    // ------------------------------------------------------------------ ordine di trasporto (SAP TM, 15/12)
+
+    /** Unita' di trasporto (freight unit) di una consegna: nasce solo se la consegna e' rilevante per TM. */
+    record UnitaTrasporto(String numero, String uuid) {
+    }
+
+    /** Ordine di trasporto appena creato in SAP. */
+    record OrdineTrasportoSap(String numero, String uuid) {
+    }
+
+    /**
+     * Fermata dell'ordine di trasporto.
+     *
+     * @param posizione ordine della fermata nel FO (1 = partenza)
+     * @param localita  ubicazione TM (per un destinatario: il suo codice, es. "0001000076")
+     * @param scarico   true per le fermate di arrivo (categoria I): quelle dei destinatari
+     */
+    record Fermata(String uuid, int posizione, String localita, boolean scarico) {
+    }
+
+    /** Il connettore sa creare ordini di trasporto. Di base no: i metodi qui sotto rifiutano. */
+    default boolean conOrdiniTrasporto() {
+        return false;
+    }
+
+    /** Unita' di trasporto della consegna; vuoto se la consegna non e' rilevante per il trasporto. */
+    default List<UnitaTrasporto> unitaDiTrasporto(String consegna) {
+        throw new UnsupportedOperationException("Ordini di trasporto non disponibili con questo connettore");
+    }
+
+    /** Crea un ordine di trasporto vuoto del tipo indicato (es. SFO2). */
+    default OrdineTrasportoSap creaOrdineTrasporto(String tipo) {
+        throw new UnsupportedOperationException("Ordini di trasporto non disponibili con questo connettore");
+    }
+
+    /**
+     * Vettore (fornitore SAP con ruolo Carrier), organizzazione e gruppo acquisti di trasporto e riferimento
+     * (il numero del Viaggio: il campo in SAP e' corto) sull'ordine di trasporto. Si puo' ripetere: riscrive gli stessi valori.
+     */
+    default void completaOrdineTrasporto(String uuidOrdine, String vettore, String organizzazioneAcquisti,
+                                         String gruppoAcquisti, String riferimento, String responsabile) {
+        throw new UnsupportedOperationException("Ordini di trasporto non disponibili con questo connettore");
+    }
+
+    /** UUID delle unita' di trasporto gia' nell'ordine (per riprendere senza assegnarle due volte). */
+    default java.util.Set<String> unitaAssegnate(String uuidOrdine) {
+        throw new UnsupportedOperationException("Ordini di trasporto non disponibili con questo connettore");
+    }
+
+    /** Assegna le unita' di trasporto all'ordine, nell'ordine dato. */
+    default void assegnaUnita(String uuidOrdine, List<String> uuidUnita) {
+        throw new UnsupportedOperationException("Ordini di trasporto non disponibili con questo connettore");
+    }
+
+    /** Fermate dell'ordine di trasporto nella sequenza di SAP. */
+    default List<Fermata> fermate(String uuidOrdine) {
+        throw new UnsupportedOperationException("Ordini di trasporto non disponibili con questo connettore");
+    }
+
+    /** Annulla l'ordine di trasporto in SAP (le unita' tornano libere). */
+    default void annullaOrdineTrasporto(String uuidOrdine) {
+        throw new UnsupportedOperationException("Ordini di trasporto non disponibili con questo connettore");
     }
 
     /** Stato di una consegna in SAP, per allineare il Viaggio a quello che fa il backoffice. */

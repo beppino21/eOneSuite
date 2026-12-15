@@ -55,6 +55,7 @@ public class ViaggioModello implements Serializable {
     // testata in modifica (testi come li scrive l'operatore)
     private LocalDate dataCarico;
     private String vettore, vettore2, mezzo, portataKg, postiPallet, targa, targaRimorchio, container, sigilli, vgmKg;
+    private String finestraCarico, noteTrasporto;
 
     public ViaggioModello(GestioneViaggiService servizio, String societa, long idViaggio) {
         this.servizio = servizio;
@@ -157,6 +158,8 @@ public class ViaggioModello implements Serializable {
         container = testo(d.container());
         sigilli = String.join(", ", d.sigilli());
         vgmKg = d.pesoVgmKg() == null ? "" : d.pesoVgmKg().stripTrailingZeros().toPlainString();
+        finestraCarico = viaggio.finestraCarico().orElse("");
+        noteTrasporto = viaggio.noteTrasporto().orElse("");
     }
 
     /** Salva la testata; i numeri si controllano qui, gli stati nel nucleo. */
@@ -173,7 +176,8 @@ public class ViaggioModello implements Serializable {
         List<String> s = vuoto(sigilli) ? List.of()
                 : Arrays.stream(sigilli.split("[,;]")).map(String::trim).filter(x -> !x.isEmpty()).toList();
         DatiCamion d = new DatiCamion(nulla(targa), nulla(targaRimorchio), nulla(container), s, numero(vgmKg, "Peso VGM"));
-        viaggio = servizio().aggiornaTestata(societa, idViaggio, new Testata(dataCarico, vettore, vettore2, m, d));
+        viaggio = servizio().aggiornaTestata(societa, idViaggio, new Testata(dataCarico, vettore, vettore2, m, d,
+                finestraCarico == null ? "" : finestraCarico, noteTrasporto == null ? "" : noteTrasporto));
         copiaTestata();
     }
 
@@ -441,6 +445,10 @@ public class ViaggioModello implements Serializable {
     public void setPortataKg(String v) { portataKg = v; }
     public String getPostiPallet() { return postiPallet; }
     public void setPostiPallet(String v) { postiPallet = v; }
+    public String getFinestraCarico() { return finestraCarico; }
+    public void setFinestraCarico(String v) { finestraCarico = v; }
+    public String getNoteTrasporto() { return noteTrasporto; }
+    public void setNoteTrasporto(String v) { noteTrasporto = v; }
     public String getTarga() { return targa; }
     public void setTarga(String v) { targa = v; }
     public String getTargaRimorchio() { return targaRimorchio; }

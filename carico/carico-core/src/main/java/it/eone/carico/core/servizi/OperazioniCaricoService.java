@@ -77,6 +77,14 @@ public class OperazioniCaricoService {
         this.registro = Objects.requireNonNull(registro);
         this.uscitaMerciAutomatica = uscitaMerciAutomatica;
         this.allineamento = new AllineamentoSap(viaggi, sap);
+        this.ordiniTrasporto = new OrdineTrasportoService(viaggi, sap);
+    }
+
+    private final OrdineTrasportoService ordiniTrasporto;
+
+    /** Ordine di trasporto (SAP TM) del Viaggio, dopo le consegne (15/12). */
+    public OrdineTrasportoService ordiniTrasporto() {
+        return ordiniTrasporto;
     }
 
     public boolean uscitaMerciAutomatica() {

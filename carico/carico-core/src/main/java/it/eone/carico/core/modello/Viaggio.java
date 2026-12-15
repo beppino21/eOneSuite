@@ -61,6 +61,43 @@ public class Viaggio {
     public void ripristinaStato(StatoCarico stato) { this.stato = Objects.requireNonNull(stato); }
 
     private LocalDate creatoIl;
+    private OrdineTrasporto ordineTrasporto;
+    private String finestraCarico;
+    private String noteTrasporto;
+    private RichiestaTrasportoEmessa richiestaTrasporto;
+
+    /**
+     * Ultima richiesta di trasporto emessa per il vettore (15/12): revisione, quando, e l'impronta dei dati del Viaggio
+     * in quel momento (se i dati cambiano, la richiesta va rimandata con una revisione nuova).
+     */
+    public record RichiestaTrasportoEmessa(int revisione, java.time.LocalDateTime emessaIl, String impronta) {
+        public RichiestaTrasportoEmessa {
+            Objects.requireNonNull(emessaIl);
+            Objects.requireNonNull(impronta);
+        }
+    }
+
+    /** Finestra di carico per il vettore, testo libero ("8:00-12:00"); vuoto = quella predefinita del file. */
+    public Optional<String> finestraCarico() { return Optional.ofNullable(finestraCarico); }
+    /** Note per il vettore: vanno solo sulla richiesta di trasporto. */
+    public Optional<String> noteTrasporto() { return Optional.ofNullable(noteTrasporto); }
+    public Optional<RichiestaTrasportoEmessa> richiestaTrasporto() { return Optional.ofNullable(richiestaTrasporto); }
+    public void impostaFinestraCarico(String v) { this.finestraCarico = v == null || v.isBlank() ? null : v.trim(); }
+    public void impostaNoteTrasporto(String v) { this.noteTrasporto = v == null || v.isBlank() ? null : v.strip(); }
+    public void impostaRichiestaTrasporto(RichiestaTrasportoEmessa r) { this.richiestaTrasporto = r; }
+
+    /** Ordine di trasporto in SAP (15/12); vuoto finche' non si crea. */
+    public java.util.Optional<OrdineTrasporto> ordineTrasporto() { return java.util.Optional.ofNullable(ordineTrasporto); }
+    public void impostaOrdineTrasporto(OrdineTrasporto ot) { this.ordineTrasporto = ot; }
+
+    /**
+     * Il Viaggio ha consegne e l'ordine di trasporto manca o e' rimasto a meta': va creato o completato (o, se nessuna
+     * consegna ha l'unita' di trasporto, va dichiarato "non previsto" ripremendo il pulsante).
+     */
+    public boolean ordineTrasportoDaCreare() {
+        boolean conConsegne = bpm.stream().anyMatch(b -> b.consegna().isPresent());
+        return conConsegne && (ordineTrasporto == null || ordineTrasporto.esito() == OrdineTrasporto.Esito.IN_CORSO);
+    }
     /** Giorno di creazione (dal database); vuoto per un Viaggio non ancora salvato. */
     public Optional<LocalDate> creatoIl() { return Optional.ofNullable(creatoIl); }
     public void ripristinaCreatoIl(LocalDate giorno) { this.creatoIl = giorno; }

@@ -34,6 +34,18 @@ public interface ViaggioRepository {
     }
 
     /**
+     * Viaggi con consegne e ordine di trasporto da creare o rimasto a meta' (15/12), a qualunque stato e data:
+     * nessun FO deve restare dimenticato. Implementazione di base sui Viaggi chiusi e spediti.
+     */
+    default List<Viaggio> conOrdineTrasportoDaCreare(String societa) {
+        List<Viaggio> out = new java.util.ArrayList<>();
+        for (StatoCarico s : List.of(StatoCarico.CHIUSO, StatoCarico.SPEDITO)) {
+            perStato(societa, s).stream().filter(Viaggio::ordineTrasportoDaCreare).forEach(out::add);
+        }
+        return out;
+    }
+
+    /**
      * Schedulazione gia' in un BPM di un Viaggio non ancora spedito, con la partita proposta (se c'e').
      * Una riga per partita; {@code partita} e {@code quantita} null se la riga non ha partite.
      */

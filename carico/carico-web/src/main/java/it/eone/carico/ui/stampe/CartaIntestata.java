@@ -58,6 +58,18 @@ public final class CartaIntestata {
     public List<String> piede() { return righe("piede"); }
     public List<String> intestazioneEtichetta() { return righe("etichetta.intestazione"); }
 
+    // richiesta di trasporto (15/12)
+    public List<String> luogoCarico() { return righe("richiesta.luogoCarico"); }
+    public List<String> testoRichiesta() {
+        List<String> r = righe("richiesta.testo");
+        return r.isEmpty() ? List.of("Vi chiediamo di effettuare il trasporto indicato qui sotto.",
+                "Vi preghiamo di confermare la disponibilità del mezzo e l'orario di arrivo al carico.") : r;
+    }
+    public List<String> firmaRichiesta() {
+        List<String> f = divisa(p.getProperty("richiesta.firma", ""));
+        return f.isEmpty() ? List.of("Distinti saluti", "Ufficio spedizioni") : f;
+    }
+
     public List<String> firmaSinistra() { return divisa(p.getProperty("buono.firma.sinistra", "")); }
     public List<String> firmaDestra() { return divisa(p.getProperty("buono.firma.destra", "")); }
 

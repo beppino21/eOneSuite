@@ -370,4 +370,24 @@ class ConnettoreSapPeTest {
         assertTrue(s.get(0).bloccata());
         assertEquals("blocco consegna 01, credito non approvato", s.get(0).blocco());
     }
+
+    /** FO 6600000359 (15/12): i numeri delle fermate sono 10, 20, 40, 30; la sequenza vera e' quella della risposta. */
+    @Test
+    void leFermateSeguonoLOrdineDiSapNonIlNumero() {
+        List<Map<String, Object>> risposta = List.of(
+                Map.of("TransportationOrderStop", "10", "TranspOrdStopCategory", "O", "LocationId", "SP_SP01",
+                        "TranspOrdStopSequencePosition", "F"),
+                Map.of("TransportationOrderStop", "20", "TranspOrdStopCategory", "I", "LocationId", "0001000076",
+                        "TranspOrdStopSequencePosition", "I"),
+                Map.of("TransportationOrderStop", "40", "TranspOrdStopCategory", "O", "LocationId", "0001000076",
+                        "TranspOrdStopSequencePosition", "I"),
+                Map.of("TransportationOrderStop", "30", "TranspOrdStopCategory", "I", "LocationId", "0001000000",
+                        "TranspOrdStopSequencePosition", "L"));
+        assertEquals(List.of("10", "20", "40", "30"), ConnettoreSapPe.ordineFermate(risposta).stream()
+                .map(m -> (String) m.get("TransportationOrderStop")).toList());
+        // anche se SAP le restituisse con l'ultima in mezzo, la L va in coda e la F in testa
+        assertEquals(List.of("10", "20", "40", "30"), ConnettoreSapPe.ordineFermate(List.of(risposta.get(3),
+                risposta.get(0), risposta.get(1), risposta.get(2))).stream()
+                .map(m -> (String) m.get("TransportationOrderStop")).toList());
+    }
 }

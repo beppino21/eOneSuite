@@ -1074,4 +1074,188 @@ public class ConnettoreSapPe implements ConnettoreSap {
             throw new IllegalStateException("Uscita merci consegna " + consegna + " " + r.outcome() + ": " + r.message());
         }
     }
+
+    // ================================================================== richiesta di trasporto (15/12)
+
+    @Override
+    public Map<RiferimentoSchedulazione, LocalDate> dateConsegna(java.util.Collection<RiferimentoSchedulazione> schedulazioni) {
+        Map<String, RiferimentoSchedulazione> perChiave = new HashMap<>();
+        for (RiferimentoSchedulazione r : schedulazioni) {
+            perChiave.put(senzaZeri(r.ordine()) + "/" + senzaZeri(r.posizione()) + "/" + senzaZeri(r.schedulazione()), r);
+        }
+        List<RiferimentoSchedulazione> lista = new ArrayList<>(perChiave.values());
+        Map<RiferimentoSchedulazione, LocalDate> out = new HashMap<>();
+        for (int i = 0; i < lista.size(); i += BLOCCO) {
+            String filtro = String.join(" or ", lista.subList(i, Math.min(lista.size(), i + BLOCCO)).stream()
+                    .map(r -> "(SalesOrder eq " + lit(r.ordine()) + " and SalesOrderItem eq " + lit(r.posizione())
+                            + " and ScheduleLine eq " + lit(r.schedulazione()) + ")").toList());
+            for (Map<String, Object> l : s4.getCollection(SO + "A_SalesOrderScheduleLine?$format=json"
+                    + "&$select=SalesOrder,SalesOrderItem,ScheduleLine,RequestedDeliveryDate&$filter=" + enc(filtro))) {
+                RiferimentoSchedulazione r = perChiave.get(senzaZeri(text(l, "SalesOrder")) + "/"
+                        + senzaZeri(text(l, "SalesOrderItem")) + "/" + senzaZeri(text(l, "ScheduleLine")));
+                LocalDate d = data(l.get("RequestedDeliveryDate"));
+                if (r != null && d != null) out.put(r, d);
+            }
+        }
+        return out;
+    }
+
+    // ================================================================== ordine di trasporto (SAP TM, 15/12)
+
+    /** Freight Order (A2X), OData V4, scenario SAP_COM_0905. */
+    static final String FO = "/sap/opu/odata4/sap/api_freightorder/srvd_a2x/sap/freightorder/0001/";
+    /** Freight Unit (A2X), OData V4. */
+    static final String FU = "/sap/opu/odata4/sap/api_freightunit/srvd_a2x/sap/freightunit/0001/";
+    /**
+     * Legame FU -> consegna: navigazione alle posizioni della FU e campo del documento di base. Verificato sul tenant
+     * il 15/12 (consegna 80000350 -> FU 4200011003).
+     */
+    static final String FU_POSIZIONI = "_FreightUnitItem", FU_DOCUMENTO_BASE = "TranspBaseDocument";
+
+    @Override
+    public boolean conOrdiniTrasporto() {
+        return true;
+    }
+
+    @Override
+    public List<UnitaTrasporto> unitaDiTrasporto(String consegna) {
+        String c = senzaZeri(consegna.trim());
+        String c10 = "0".repeat(Math.max(0, 10 - c.length())) + c;
+        String filtro = FU_POSIZIONI + "/any(i:i/" + FU_DOCUMENTO_BASE + " eq " + lit(c)
+                + (c10.equals(c) ? "" : " or i/" + FU_DOCUMENTO_BASE + " eq " + lit(c10)) + ")";
+        List<UnitaTrasporto> out = new ArrayList<>();
+        for (Map<String, Object> r : s4.getCollection(FU + "FreightUnit?$select=TransportationOrderUUID,TransportationOrder"
+                + "&$filter=" + enc(filtro))) {
+            out.add(new UnitaTrasporto(text(r, "TransportationOrder"), text(r, "TransportationOrderUUID")));
+        }
+        return out;
+    }
+
+    @Override
+    public OrdineTrasportoSap creaOrdineTrasporto(String tipo) {
+        // POST diretto sull'entita' disabilitato (SADL_ENTITY_RUNTIME/011): si crea con l'azione sulla collezione
+        WriteResult r = s4.action(FO + "FreightOrder/SAP__self.CreateFreightOrder", null,
+                Map.of("TransportationOrderType", tipo, "TransportationOrder", ""));
+        if (r.outcome() == WriteResult.Outcome.UNCERTAIN) {
+            throw new IllegalStateException("Esito incerto della creazione dell'ordine di trasporto (" + r.message()
+                    + "): controllare in SAP se e' nato un FO senza riferimento prima di riprovare");
+        }
+        richiedi(r, "Ordine di trasporto non creato");
+        String uuid = text(r.data(), "TransportationOrderUUID");
+        String numero = text(r.data(), "TransportationOrder");
+        if (uuid == null || numero == null) {
+            throw new IllegalStateException("Ordine di trasporto creato ma senza numero/UUID nella risposta: controllare in SAP");
+        }
+        return new OrdineTrasportoSap(numero, uuid);
+    }
+
+    @Override
+    public void completaOrdineTrasporto(String uuidOrdine, String vettore, String organizzazioneAcquisti,
+                                        String gruppoAcquisti, String riferimento, String responsabile) {
+        // Carrier e' calcolato: si scrive CarrierUUID, cioe' il BusinessPartnerUUID del vettore
+        Map<String, Object> bp = s4.getJson(BP + "A_BusinessPartner(" + lit(vettore.trim())
+                + ")?$select=BusinessPartner,BusinessPartnerUUID&$format=json");
+        String carrierUuid = text(bp, "BusinessPartnerUUID");
+        if (carrierUuid == null) {
+            throw new IllegalStateException("UUID del business partner " + vettore + " non letto da SAP");
+        }
+        // un campo per volta (15/12): una PATCH unica andava in dump CONVT_DATA_LOSS senza dire su quale campo
+        String path = FO + "FreightOrder(" + uuidOrdine + ")";
+        Map<String, Object> dati = new java.util.LinkedHashMap<>();
+        dati.put("CarrierUUID", carrierUuid);
+        dati.put("TranspPurgOrgExtID", organizzazioneAcquisti);
+        dati.put("TranspPurgGroupExtID", gruppoAcquisti);
+        dati.put("TranspOrdPartnerReference", riferimento);
+        if (responsabile != null && !responsabile.isBlank()) {
+            dati.put("TranspOrdResponsiblePerson", responsabile);
+        }
+        for (var campo : dati.entrySet()) {
+            Entity e = s4.read(path);
+            Object attuale = e.data().get(campo.getKey());
+            if (attuale != null && String.valueOf(attuale).equalsIgnoreCase(String.valueOf(campo.getValue()))) {
+                continue;   // gia' scritto (ripresa)
+            }
+            LOG.log(System.Logger.Level.INFO, "FO " + uuidOrdine + ": PATCH " + campo.getKey() + "=" + campo.getValue()
+                    + " (ETag " + e.etag() + ")");
+            richiedi(s4.patch(path, etagO(e.etag()), Map.of(campo.getKey(), campo.getValue())),
+                    "Campo " + campo.getKey() + "='" + campo.getValue() + "' non scritto sull'ordine di trasporto");
+        }
+    }
+
+    @Override
+    public java.util.Set<String> unitaAssegnate(String uuidOrdine) {
+        Map<String, Object> fo = s4.getJson(FO + "FreightOrder(" + uuidOrdine + ")?$select=TransportationOrderUUID"
+                + "&$expand=_FreightOrderItem($select=TranspOrdItem,FreightUnitUUID)");
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (Map<String, Object> i : espansione(fo.get("_FreightOrderItem"))) {
+            String u = text(i, "FreightUnitUUID");
+            if (u != null && !u.isBlank() && !u.startsWith("00000000-0000")) out.add(u);
+        }
+        return out;
+    }
+
+    @Override
+    public void assegnaUnita(String uuidOrdine, List<String> uuidUnita) {
+        String path = FO + "FreightOrder(" + uuidOrdine + ")";
+        Entity e = s4.read(path);
+        List<Map<String, Object>> unita = new ArrayList<>();
+        uuidUnita.forEach(u -> unita.add(Map.of("FreightUnitUUID", u)));
+        // successo: 200 con corpo vuoto
+        richiedi(s4.action(path + "/SAP__self.AssignFreightUnit", etagO(e.etag()), Map.of("_FreightUnits", unita)),
+                "Unita' di trasporto non assegnate all'ordine di trasporto");
+    }
+
+    @Override
+    public List<Fermata> fermate(String uuidOrdine) {
+        Map<String, Object> fo = s4.getJson(FO + "FreightOrder(" + uuidOrdine + ")?$select=TransportationOrderUUID"
+                + "&$expand=_FreightOrderStop($select=TransportationOrderStopUUID,TransportationOrderStop,"
+                + "TranspOrdStopCategory,LocationId,TranspOrdStopSequencePosition)");
+        List<Map<String, Object>> stop = ordineFermate(espansione(fo.get("_FreightOrderStop")));
+        List<Fermata> out = new ArrayList<>();
+        int n = 0;
+        for (Map<String, Object> m : stop) {
+            out.add(new Fermata(text(m, "TransportationOrderStopUUID"), ++n, text(m, "LocationId"),
+                    "I".equals(text(m, "TranspOrdStopCategory"))));
+        }
+        return out;
+    }
+
+    @Override
+    public void annullaOrdineTrasporto(String uuidOrdine) {
+        String path = FO + "FreightOrder(" + uuidOrdine + ")";
+        Entity e = s4.read(path);
+        richiedi(s4.action(path + "/SAP__self.CancelFreightOrder", etagO(e.etag()), Map.of()),
+                "Ordine di trasporto non annullato");
+    }
+
+    /**
+     * Fermate nella sequenza del viaggio. Il numero della fermata NON e' la sequenza (FO 6600000359, 15/12: 10, 20,
+     * 40, 30 = partenza, arrivo dal primo cliente, ripartenza dal primo cliente, arrivo al secondo): fa fede l'ordine in
+     * cui SAP le restituisce, con la prima (posizione F) in testa e l'ultima (L) in coda per sicurezza.
+     */
+    static List<Map<String, Object>> ordineFermate(List<Map<String, Object>> fermate) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        fermate.stream().filter(m -> "F".equals(text(m, "TranspOrdStopSequencePosition"))).forEach(out::add);
+        fermate.stream().filter(m -> !"F".equals(text(m, "TranspOrdStopSequencePosition"))
+                && !"L".equals(text(m, "TranspOrdStopSequencePosition"))).forEach(out::add);
+        fermate.stream().filter(m -> "L".equals(text(m, "TranspOrdStopSequencePosition"))).forEach(out::add);
+        return out;
+    }
+
+    /** Navigazione espansa: lista diretta in OData V4, {@code {results: [...]}} in V2. */
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> espansione(Object navigazione) {
+        if (navigazione instanceof List<?> l) {
+            List<Map<String, Object>> out = new ArrayList<>();
+            l.forEach(x -> { if (x instanceof Map<?, ?> m) out.add((Map<String, Object>) m); });
+            return out;
+        }
+        return risultati(navigazione);
+    }
+
+    private static void richiedi(WriteResult r, String cosa) {
+        if (!r.done()) {
+            throw new IllegalStateException(cosa + " (" + r.outcome() + " " + r.status() + ": " + r.message() + ")");
+        }
+    }
 }

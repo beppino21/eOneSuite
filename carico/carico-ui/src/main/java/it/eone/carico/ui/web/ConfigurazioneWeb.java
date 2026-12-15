@@ -83,6 +83,21 @@ public record ConfigurazioneWeb(
     /** Chiavi del file: organizzazione e gruppo acquisti di trasporto (ID esterni TM), per l'ordine di trasporto. */
     public static final String ORG_ACQUISTI = "carico.tm.organizzazioneAcquisti";
     public static final String GRUPPO_ACQUISTI = "carico.tm.gruppoAcquisti";
+    /** Chiave del file: tipo dell'ordine di trasporto (freight order) da creare, es. SFO2 (15/12). */
+    public static final String TIPO_ORDINE_TRASPORTO = "carico.tm.tipoOrdineTrasporto";
+    /**
+     * Chiave del file: responsabile dell'ordine di trasporto (TranspOrdResponsiblePerson). Senza, SAP non determina le
+     * spese di trasporto (funzionali, 15/12): il FO si crea lo stesso, con una nota.
+     */
+    public static final String RESPONSABILE_TRASPORTO = "carico.tm.responsabile";
+    /** Chiave del file: finestra di carico predefinita per la richiesta di trasporto, es. "8:00-12:00" (15/12). */
+    public static final String FINESTRA_CARICO = "carico.trasporto.finestraCarico";
+
+    /** Parametri per l'ordine di trasporto; incompleti = pulsante spento con la spiegazione. */
+    public it.eone.carico.core.servizi.OrdineTrasportoService.Parametri parametriTm() {
+        return new it.eone.carico.core.servizi.OrdineTrasportoService.Parametri(valore(TIPO_ORDINE_TRASPORTO),
+                valore(ORG_ACQUISTI), valore(GRUPPO_ACQUISTI), valore(RESPONSABILE_TRASPORTO));
+    }
 
     public java.util.Set<String> condizioniTrasporto() {
         String v = valore(CONDIZIONI_TRASPORTO);
@@ -133,6 +148,29 @@ public record ConfigurazioneWeb(
     public boolean caricoManualeAmmesso(String login) {
         String elenco = valore(CARICO_MANUALE);
         if (elenco == null || login == null) {
+            return false;
+        }
+        for (String u : elenco.split(",")) {
+            String t = u.trim();
+            if (t.equals("*") || t.equalsIgnoreCase(login)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Chiave del file: login (separati da virgola) dell'ufficio spedizioni, che possono cambiare l'imballo di una riga
+     * (15/12). Senza la chiave tutti, come prima; {@code *} = tutti. Con i ruoli di eone-org (R03) diventera' un ruolo.
+     */
+    public static final String SPEDIZIONI = "carico.spedizioni.utenti";
+
+    public boolean ufficioSpedizioni(String login) {
+        String elenco = valore(SPEDIZIONI);
+        if (elenco == null) {
+            return true;
+        }
+        if (login == null) {
             return false;
         }
         for (String u : elenco.split(",")) {

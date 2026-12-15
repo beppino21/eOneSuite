@@ -42,15 +42,38 @@ public class ImballoEccezioneModello implements Serializable {
 
     private final transient PreparazioneCaricoService preparazione;
     private final String societa;
-    private final RigaCruscotto riga;
+    /** La riga di cui si cambia l'imballo: dal cruscotto o da un Viaggio (15/12). */
+    public record RigaImballo(it.eone.carico.core.modello.RiferimentoSchedulazione riferimento, String destinatario,
+                              String materiale, String descrizione, BigDecimal quantita, String unitaMisura,
+                              EsitoImballo imballo) {
+        public static RigaImballo di(RigaCruscotto r) {
+            var s = r.schedulazione();
+            return new RigaImballo(s.riferimento(), s.destinatario(), s.materiale(), s.descrizione(), r.quantita(),
+                    s.unitaMisura(), r.imballo());
+        }
+
+        public static RigaImballo di(it.eone.carico.core.modello.Bpm b, it.eone.carico.core.modello.RigaBpm r) {
+            return new RigaImballo(r.schedulazione(), b.destinatario(), r.materiale(), r.descrizione(), r.quantita(),
+                    r.unitaMisura(), r.imballo().orElse(null));
+        }
+    }
+
+    private final RigaImballo riga;
     private final List<Parte> parti = new ArrayList<>();
     private final boolean conEccezione;
 
     public ImballoEccezioneModello(PreparazioneCaricoService preparazione, String societa, RigaCruscotto riga) {
+        this(preparazione, societa, RigaImballo.di(riga));
+    }
+
+    public ImballoEccezioneModello(PreparazioneCaricoService preparazione, String societa, RigaImballo riga) {
         this.preparazione = Objects.requireNonNull(preparazione);
         this.societa = Objects.requireNonNull(societa);
         this.riga = Objects.requireNonNull(riga);
-        Optional<EccezioniImballo.Eccezione> salvata = preparazione.eccezioni().trova(societa, riga.schedulazione().riferimento());
+        preparazione.motivoImballoBloccato(societa, riga.riferimento()).ifPresent(m -> {
+            throw new it.eone.carico.core.modello.TransizioneNonAmmessa(m);
+        });
+        Optional<EccezioniImballo.Eccezione> salvata = preparazione.eccezioni().trova(societa, riga.riferimento());
         conEccezione = salvata.isPresent();
         if (salvata.isPresent()) {
             for (EccezioniImballo.Parte p : salvata.get().parti()) {
@@ -76,7 +99,15 @@ public class ImballoEccezioneModello implements Serializable {
         }
     }
 
-    public RigaCruscotto riga() { return riga; }
+    public RigaImballo riga() { return riga; }
+
+    /** "Ordine 637/10/1 – A62915 1120 FT 662 – 900 KG" per il titolo del popup. */
+    public String titolo() {
+        var r = riga.riferimento();
+        return "Ordine " + r.ordine() + "/" + r.posizione() + "/" + r.schedulazione() + " – " + riga.materiale()
+                + (riga.descrizione() == null ? "" : " " + riga.descrizione()) + " – " + Formati.kg(riga.quantita())
+                + " " + riga.unitaMisura();
+    }
     public List<Parte> parti() { return parti; }
     public boolean conEccezione() { return conEccezione; }
     public List<String> colli() { return preparazione.colli(); }
@@ -107,7 +138,7 @@ public class ImballoEccezioneModello implements Serializable {
     public String quadratura() {
         BigDecimal somma = sommaParti();
         BigDecimal resto = riga.quantita().subtract(somma);
-        return "Assegnati " + Formati.kg(somma) + " su " + Formati.kg(riga.quantita()) + " " + riga.schedulazione().unitaMisura()
+        return "Assegnati " + Formati.kg(somma) + " su " + Formati.kg(riga.quantita()) + " " + riga.unitaMisura()
                 + (resto.signum() == 0 ? "" : resto.signum() > 0 ? " (mancano " + Formati.kg(resto) + ")"
                 : " (troppi " + Formati.kg(resto.negate()) + ")");
     }
@@ -123,16 +154,15 @@ public class ImballoEccezioneModello implements Serializable {
                     numero(p.getColliPerBancale(), "Parte " + n + ": colli per bancale").intValue(),
                     numero(p.getQuantita(), "Parte " + n + ": quantita'")));
         }
-        EsitoImballo e = preparazione.impostaEccezione(societa, riga.schedulazione().riferimento(),
+        EsitoImballo e = preparazione.impostaEccezione(societa, riga.riferimento(),
                 riga.quantita(), lista, utente);
         return new Esito(e, preparazione.stima(e, riga.quantita()));
     }
 
     /** Torna all'imballo dell'anagrafica. */
     public Esito eliminaEccezione() {
-        preparazione.eliminaEccezione(societa, riga.schedulazione().riferimento());
-        var s = riga.schedulazione();
-        EsitoImballo e = preparazione.imballo(societa, s.destinatario(), s.materiale());
+        preparazione.eliminaEccezione(societa, riga.riferimento());
+        EsitoImballo e = preparazione.imballo(societa, riga.destinatario(), riga.materiale());
         return new Esito(e, preparazione.stima(e, riga.quantita()));
     }
 

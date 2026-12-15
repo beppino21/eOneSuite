@@ -7,6 +7,7 @@ import it.eone.carico.core.modello.DatiCamion;
 import it.eone.carico.core.modello.EsitoImballo;
 import it.eone.carico.core.modello.Imballo;
 import it.eone.carico.core.modello.Mezzo;
+import it.eone.carico.core.modello.OrdineTrasporto;
 import it.eone.carico.core.modello.PartitaBpm;
 import it.eone.carico.core.modello.RiferimentoSchedulazione;
 import it.eone.carico.core.modello.RigaBpm;
@@ -90,8 +91,10 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         if (v.id().isEmpty()) {
             String sql = """
                     INSERT INTO carico_core.viaggio (societa, data_carico, vettore, vettore2, mezzo, mezzo_portata_kg,
-                        mezzo_posti_pallet, targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato, conduzione)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id_viaggio""";
+                        mezzo_posti_pallet, targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato, conduzione,
+                        fo_numero, fo_uuid, fo_esito, fo_nota, finestra_carico, note_trasporto, rt_revisione,
+                        rt_emessa_il, rt_impronta)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id_viaggio""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setString(1, v.societa());
                 parametriTestata(c, ps, 2, v, m, d);
@@ -106,7 +109,9 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             String sql = """
                     UPDATE carico_core.viaggio SET data_carico = ?, vettore = ?, vettore2 = ?, mezzo = ?,
                         mezzo_portata_kg = ?, mezzo_posti_pallet = ?, targa = ?, targa_rimorchio = ?, container = ?,
-                        sigilli = ?, peso_vgm_kg = ?, stato = ?, conduzione = ?, modificato_il = now()
+                        sigilli = ?, peso_vgm_kg = ?, stato = ?, conduzione = ?, fo_numero = ?, fo_uuid = ?,
+                        fo_esito = ?, fo_nota = ?, finestra_carico = ?, note_trasporto = ?, rt_revisione = ?,
+                        rt_emessa_il = ?, rt_impronta = ?, modificato_il = now()
                     WHERE id_viaggio = ? AND societa = ?""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 int i = parametriTestata(c, ps, 1, v, m, d);
@@ -120,7 +125,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         }
     }
 
-    /** Imposta i 13 parametri modificabili della testata da {@code primo}; restituisce l'indice successivo.
+    /** Imposta i 22 parametri modificabili della testata da {@code primo}; restituisce l'indice successivo.
      *  La societa' non si modifica: si scrive solo nell'INSERT. */
     private int parametriTestata(Connection c, PreparedStatement ps, int primo, Viaggio v, Mezzo m, DatiCamion d)
             throws SQLException {
@@ -139,6 +144,22 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         ps.setBigDecimal(i++, d.pesoVgmKg());
         ps.setInt(i++, v.stato().codice());
         ps.setString(i++, v.conduzione().name());
+        OrdineTrasporto ot = v.ordineTrasporto().orElse(null);
+        ps.setString(i++, ot == null ? null : ot.numero());
+        ps.setString(i++, ot == null ? null : ot.uuid());
+        ps.setString(i++, ot == null ? null : ot.esito().name());
+        ps.setString(i++, ot == null || ot.nota() == null ? null
+                : ot.nota().length() > 400 ? ot.nota().substring(0, 400) : ot.nota());
+        ps.setString(i++, v.finestraCarico().map(x -> x.length() > 60 ? x.substring(0, 60) : x).orElse(null));
+        ps.setString(i++, v.noteTrasporto().map(x -> x.length() > 1000 ? x.substring(0, 1000) : x).orElse(null));
+        Viaggio.RichiestaTrasportoEmessa rt = v.richiestaTrasporto().orElse(null);
+        if (rt == null) {
+            ps.setNull(i++, java.sql.Types.INTEGER);
+        } else {
+            ps.setInt(i++, rt.revisione());
+        }
+        ps.setTimestamp(i++, rt == null ? null : java.sql.Timestamp.valueOf(rt.emessaIl()));
+        ps.setString(i++, rt == null ? null : rt.impronta());
         return i;
     }
 
@@ -366,6 +387,31 @@ public class JdbcViaggioRepository implements ViaggioRepository {
     }
 
     @Override
+    public List<Viaggio> conOrdineTrasportoDaCreare(String societa) {
+        String sql = """
+                SELECT DISTINCT v.id_viaggio, v.data_carico FROM carico_core.viaggio v
+                  JOIN carico_core.bpm b ON b.id_viaggio = v.id_viaggio
+                 WHERE v.societa = ? AND b.consegna IS NOT NULL AND (v.fo_esito IS NULL OR v.fo_esito = 'IN_CORSO')
+                 ORDER BY v.data_carico, v.id_viaggio""";
+        try (Connection c = dataSource.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, societa);
+            List<Long> ids = new ArrayList<>();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getLong(1));
+                }
+            }
+            List<Viaggio> risultato = new ArrayList<>();
+            for (long id : ids) {
+                leggiViaggio(c, societa, id).ifPresent(risultato::add);
+            }
+            return risultato;
+        } catch (SQLException e) {
+            throw new PersistenzaException("Lettura Viaggi con ordine di trasporto da creare fallita", e);
+        }
+    }
+
+    @Override
     public List<Viaggio> conUscitaMerciDaRegistrare(String societa) {
         String sql = """
                 SELECT DISTINCT v.id_viaggio, v.data_carico FROM carico_core.viaggio v
@@ -478,6 +524,18 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 java.sql.Timestamp creato = rs.getTimestamp("creato_il");
                 v.ripristinaCreatoIl(creato == null ? null : creato.toLocalDateTime().toLocalDate());
                 v.impostaConduzione(Conduzione.valueOf(rs.getString("conduzione")));
+                v.impostaFinestraCarico(rs.getString("finestra_carico"));
+                v.impostaNoteTrasporto(rs.getString("note_trasporto"));
+                java.sql.Timestamp rtIl = rs.getTimestamp("rt_emessa_il");
+                if (rtIl != null && rs.getString("rt_impronta") != null) {
+                    v.impostaRichiestaTrasporto(new Viaggio.RichiestaTrasportoEmessa(rs.getInt("rt_revisione"),
+                            rtIl.toLocalDateTime(), rs.getString("rt_impronta")));
+                }
+                String esitoFo = rs.getString("fo_esito");
+                if (esitoFo != null) {
+                    v.impostaOrdineTrasporto(new OrdineTrasporto(rs.getString("fo_numero"), rs.getString("fo_uuid"),
+                            OrdineTrasporto.Esito.valueOf(esitoFo), rs.getString("fo_nota")));
+                }
             }
         }
         try (PreparedStatement ps = c.prepareStatement(

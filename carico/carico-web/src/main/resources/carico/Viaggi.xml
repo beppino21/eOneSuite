@@ -13,6 +13,7 @@
 <t:field id="vl_2ve" labeltext="Vettore" text="#{d.ViaggiUI.filtri.vettore}" width="80" />
 <t:checkbox id="vl_2sp" selected="#{d.ViaggiUI.filtri.ancheSpediti}" text="anche spediti" />
 <t:checkbox id="vl_2um" selected="#{d.ViaggiUI.filtri.soloUscitaMerci}" text="solo uscita merci da registrare" />
+<t:checkbox id="vl_2fo" selected="#{d.ViaggiUI.filtri.soloOrdineTrasporto}" text="solo ordine di trasporto da creare" />
 <t:button id="vl_2c" actionListener="#{d.ViaggiUI.onCerca}" text="Cerca" width="70" />
 <t:coldistance id="vl_2e" width="100%" />
 <t:button id="vl_2v" actionListener="#{d.ViaggiUI.onVerificaSap}" rendered="#{d.ViaggiUI.verificaSapPossibile}" text="Verifica consegne in SAP" width="170" />
@@ -71,6 +72,9 @@
 </t:gridcol>
 <t:gridcol id="vl_c12c" text="Consegne" width="220" >
 <t:label id="vl_c12cl" background=".{coloreConsegne}" text=".{consegne}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vl_c12f" text="Ordine trasporto" width="150" >
+<t:label id="vl_c12fl" background=".{coloreOrdineTrasporto}" text=".{ordineTrasporto}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vl_c13" text="Avvisi" width="300" >
 <t:label id="vl_c13l" foreground="#B00020" text=".{avvisi}" width="100%" />

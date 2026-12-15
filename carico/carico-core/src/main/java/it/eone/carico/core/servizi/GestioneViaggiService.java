@@ -47,7 +47,12 @@ public class GestioneViaggiService {
     }
 
     /** Dati del trasporto modificabili dall'ufficio spedizioni. */
-    public record Testata(LocalDate dataCarico, String vettore, String vettore2, Mezzo mezzo, DatiCamion datiCamion) {
+    public record Testata(LocalDate dataCarico, String vettore, String vettore2, Mezzo mezzo, DatiCamion datiCamion,
+                          String finestraCarico, String noteTrasporto) {
+        /** Senza i dati della richiesta di trasporto: restano quelli che ha il Viaggio. */
+        public Testata(LocalDate dataCarico, String vettore, String vettore2, Mezzo mezzo, DatiCamion datiCamion) {
+            this(dataCarico, vettore, vettore2, mezzo, datiCamion, null, null);
+        }
     }
 
     private final ViaggioRepository viaggi;
@@ -86,6 +91,11 @@ public class GestioneViaggiService {
     /** Lista di lavoro del backoffice: Viaggi spediti con uscite merci da registrare, a qualunque data. */
     public List<Viaggio> conUscitaMerciDaRegistrare(String societa) {
         return viaggi.conUscitaMerciDaRegistrare(societa);
+    }
+
+    /** Lista di controllo (15/12): Viaggi con consegne e ordine di trasporto da creare o incompleto, a qualunque data. */
+    public List<Viaggio> conOrdineTrasportoDaCreare(String societa) {
+        return viaggi.conOrdineTrasportoDaCreare(societa);
     }
 
     private static boolean corrisponde(Viaggio v, FiltroViaggi f) {
@@ -172,7 +182,52 @@ public class GestioneViaggiService {
 
     /** Dati delle stampe del Viaggio (buono di preparazione, etichette pallet). */
     public it.eone.carico.core.stampe.DocumentiCarico documenti() {
-        return new it.eone.carico.core.stampe.DocumentiCarico(preparazione.sap(), societa -> vettori());
+        return new it.eone.carico.core.stampe.DocumentiCarico(preparazione.sap(), societa -> vettori())
+                .conMezzi((soc, cod) -> mezzi.trova(soc, cod).map(it.eone.carico.core.modello.AnagraficaMezzo::descrizione));
+    }
+
+    // ------------------------------------------------------------------ richiesta di trasporto (15/12)
+
+    private volatile String finestraPredefinita;
+
+    /** Finestra di carico che si usa quando il Viaggio non ne ha una (dal file di configurazione). */
+    public void usaFinestraCarico(String finestra) {
+        this.finestraPredefinita = finestra == null || finestra.isBlank() ? null : finestra.trim();
+    }
+
+    public java.util.Optional<String> finestraCaricoPredefinita() {
+        return java.util.Optional.ofNullable(finestraPredefinita);
+    }
+
+    /**
+     * Emette la richiesta di trasporto: stessa revisione se i dati non sono cambiati dall'ultima (ristampa), altrimenti
+     * la successiva; la registra sul Viaggio.
+     */
+    public it.eone.carico.core.stampe.DocumentiCarico.RichiestaTrasporto emettiRichiestaTrasporto(String societa,
+                                                                                                   long idViaggio) {
+        Viaggio v = dettaglio(societa, idViaggio);
+        String impronta = it.eone.carico.core.stampe.DocumentiCarico.impronta(v, finestraPredefinita);
+        Viaggio.RichiestaTrasportoEmessa prima = v.richiestaTrasporto().orElse(null);
+        boolean uguale = prima != null && prima.impronta().equals(impronta);
+        int revisione = prima == null ? 1 : uguale ? prima.revisione() : prima.revisione() + 1;
+        java.time.LocalDateTime ora = uguale ? prima.emessaIl() : java.time.LocalDateTime.now().withNano(0);
+        var richiesta = documenti().richiestaTrasporto(v, revisione, ora, finestraPredefinita);
+        if (!uguale) {
+            v.impostaRichiestaTrasporto(new Viaggio.RichiestaTrasportoEmessa(revisione, ora, impronta));
+            viaggi.salva(v);
+        }
+        return richiesta;
+    }
+
+    /**
+     * Il Viaggio e' cambiato dopo l'ultima richiesta di trasporto: "rev. 1 del 15/12 15:40", da rimandare al vettore.
+     * Vuoto se non e' mai stata emessa o se i dati sono gli stessi.
+     */
+    public java.util.Optional<String> richiestaDaRimandare(Viaggio v) {
+        return v.richiestaTrasporto()
+                .filter(r -> !r.impronta().equals(it.eone.carico.core.stampe.DocumentiCarico.impronta(v, finestraPredefinita)))
+                .map(r -> "rev. " + r.revisione() + " del "
+                        + r.emessaIl().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
     }
 
     /** Anagrafica dei mezzi, per la sua pagina e per la scelta del mezzo nel Viaggio. */
@@ -216,6 +271,8 @@ public class GestioneViaggiService {
         v.impostaVettori(vuotoANull(t.vettore()), vuotoANull(t.vettore2()));
         v.impostaMezzo(t.mezzo());
         v.impostaDatiCamion(t.datiCamion() == null ? DatiCamion.VUOTI : t.datiCamion());
+        if (t.finestraCarico() != null) v.impostaFinestraCarico(t.finestraCarico());
+        if (t.noteTrasporto() != null) v.impostaNoteTrasporto(t.noteTrasporto());
         viaggi.salva(v);
         return v;
     }

@@ -9,7 +9,7 @@
 <t:button id="vd_2l" actionListener="#{d.ViaggioUI.onLista}" text="« Lista" width="80" />
 <t:coldistance id="vd_2d" width="12" />
 <t:button id="vd_2s" actionListener="#{d.ViaggioUI.onAggiornaStock}" enabled="#{d.ViaggioUI.inComposizione}" text="Rileggi stock E" width="120" />
-<t:button id="vd_2disp" actionListener="#{d.ViaggioUI.onDisponibile}" enabled="#{d.ViaggioUI.inComposizione}" text="Disponibile per il carico" width="180" />
+<t:button id="vd_2disp" actionListener="#{d.ViaggioUI.onDisponibile}" enabled="#{d.ViaggioUI.rendibileDisponibile}" text="Disponibile per il carico" tooltip="#{d.ViaggioUI.motiviNonDisponibile}" width="180" />
 <t:button id="vd_2r" actionListener="#{d.ViaggioUI.onRiapri}" rendered="#{d.ViaggioUI.disponibile}" text="Riapri" width="80" />
 <t:coldistance id="vd_2m0" width="12" />
 <t:button id="vd_2mno" actionListener="#{d.ViaggioUI.onNonCaricoManuale}" rendered="#{d.ViaggioUI.chiediConfermaManuale}" text="No" width="50" />
@@ -18,6 +18,7 @@
 <t:coldistance id="vd_2st" width="12" />
 <t:button id="vd_2bu" actionListener="#{d.ViaggioUI.onBuono}" enabled="#{d.ViaggioUI.stampabile}" text="Buono di preparazione" width="170" />
 <t:button id="vd_2et" actionListener="#{d.ViaggioUI.onEtichette}" enabled="#{d.ViaggioUI.stampabile}" text="Etichette" width="90" />
+<t:button id="vd_2rt" actionListener="#{d.ViaggioUI.onRichiestaTrasporto}" enabled="#{d.ViaggioUI.richiestaTrasportoEmettibile}" text="Richiesta di trasporto" tooltip="#{d.ViaggioUI.motivoRichiestaTrasporto}" width="160" />
 <t:coldistance id="vd_2e" width="100%" />
 <t:button id="vd_2vs" actionListener="#{d.ViaggioUI.onVerificaSap}" rendered="#{d.ViaggioUI.verificaSapPossibile}" text="Verifica consegne in SAP" tooltip="Rilegge da SAP uscite merci registrate e consegne cancellate dal backoffice" width="170" />
 <t:coldistance id="vd_2vs0" width="24" />
@@ -49,6 +50,11 @@
 <t:row id="vd_6c" rendered="#{d.ViaggioUI.conAvvisoCarrier}" >
 <t:label id="vd_6cl" background="#FFF3E0" foreground="#E65100" text="#{d.ViaggioUI.avvisoCarrier}" width="100%" />
 </t:row>
+<t:row id="vd_6f" coldistance="6" rendered="#{d.ViaggioUI.conRigaOrdineTrasporto}" >
+<t:label id="vd_6fl" background="#{d.ViaggioUI.coloreOrdineTrasporto}" font="weight:bold" text="#{d.ViaggioUI.statoOrdineTrasporto}" width="100%" />
+<t:button id="vd_6fc" actionListener="#{d.ViaggioUI.onCreaOrdineTrasporto}" enabled="#{d.ViaggioUI.ordineTrasportoCreabile}" text="#{d.ViaggioUI.testoCreaOrdineTrasporto}" tooltip="#{d.ViaggioUI.motivoOrdineTrasporto}" width="210" />
+<t:button id="vd_6fa" actionListener="#{d.ViaggioUI.onAnnullaOrdineTrasporto}" foreground="#B00020" rendered="#{d.ViaggioUI.ordineTrasportoAnnullabile}" text="#{d.ViaggioUI.testoAnnullaOrdineTrasporto}" width="230" />
+</t:row>
 <t:row id="vd_7" coldistance="6" >
 <t:field id="vd_7t" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa" text="#{d.ViaggioUI.testata.targa}" width="90" />
 <t:field id="vd_7tr" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa rimorchio" text="#{d.ViaggioUI.testata.targaRimorchio}" width="90" />
@@ -56,6 +62,13 @@
 <t:field id="vd_7s" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Sigilli (separati da virgola)" text="#{d.ViaggioUI.testata.sigilli}" width="180" />
 <t:field id="vd_7vgm" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Peso VGM kg" text="#{d.ViaggioUI.testata.vgmKg}" width="80" />
 <t:button id="vd_7b" actionListener="#{d.ViaggioUI.onSalvaTestata}" enabled="#{d.ViaggioUI.testataModificabile}" text="Salva trasporto" width="120" />
+</t:row>
+<t:row id="vd_7r" coldistance="6" >
+<t:field id="vd_7rf" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Finestra di carico" placeholder="#{d.ViaggioUI.finestraPredefinita}" text="#{d.ViaggioUI.testata.finestraCarico}" tooltip="Per la richiesta di trasporto; vuota = quella predefinita" width="160" />
+<t:field id="vd_7rn" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Note per il vettore" text="#{d.ViaggioUI.testata.noteTrasporto}" tooltip="Vanno solo sulla richiesta di trasporto. Si salvano con &quot;Salva trasporto&quot;" width="100%" />
+</t:row>
+<t:row id="vd_7rs" rendered="#{d.ViaggioUI.conStatoRichiestaTrasporto}" >
+<t:label id="vd_7rsl" background="#{d.ViaggioUI.coloreRichiestaTrasporto}" text="#{d.ViaggioUI.statoRichiestaTrasporto}" width="100%" />
 </t:row>
 <t:row id="vd_8a" rendered="#{d.ViaggioUI.conAvvisoAllineamento}" >
 <t:label id="vd_8al" background="#FFCDD2" foreground="#B00020" font="weight:bold" text="#{d.ViaggioUI.avvisoAllineamento}" width="100%" />
@@ -95,7 +108,7 @@
 <t:label id="vd_c5l" align="right" background=".{sfondo}" font=".{carattere}" text=".{kg}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vd_c5i" text="Imballo" width="95" >
-<t:label id="vd_c5il" background=".{sfondo}" text=".{imballo}" tooltip=".{dettaglioImballo}" width="100%" />
+<t:link id="vd_c5il" actionListener=".{onImballo}" background=".{sfondo}" enabled=".{imballoModificabile}" foreground=".{coloreImballo}" text=".{imballo}" tooltip=".{dettaglioImballo}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vd_c6" align="right" text="Pallet" width="50" >
 <t:label id="vd_c6l" align="right" background=".{sfondo}" text=".{pallet}" width="100%" />

@@ -300,6 +300,7 @@ public class PreparazioneCaricoService {
                     + ") deve essere uguale alla quantita' della schedulazione ("
                     + quantitaSchedulazione.stripTrailingZeros().toPlainString() + ")");
         }
+        richiediNonTrasmessa(societa, schedulazione);
         var eccezione = new it.eone.carico.core.persistenza.EccezioniImballo.Eccezione(schedulazione,
                 quantitaSchedulazione, parti, utente);
         EsitoImballo esito = applicaEccezione(eccezione, quantitaSchedulazione);
@@ -313,8 +314,38 @@ public class PreparazioneCaricoService {
 
     /** Torna all'imballo dell'anagrafica. */
     public void eliminaEccezione(String societa, RiferimentoSchedulazione schedulazione) {
+        richiediNonTrasmessa(societa, schedulazione);
         eccezioni.elimina(societa, schedulazione);
         ricalcolaRigheInComposizione(societa, schedulazione);
+    }
+
+    /**
+     * L'imballo si cambia finche' la riga non e' stata trasmessa al magazzino per il prelievo (15/12): BPM almeno
+     * "da preparare" (stato 2) o Viaggio gia' oltre la composizione. Dopo, il magazzino lavora con l'imballo che ha.
+     */
+    public java.util.Optional<String> motivoImballoBloccato(String societa, RiferimentoSchedulazione schedulazione) {
+        // i Viaggi spediti non contano: la stessa schedulazione puo' tornare in un nuovo Viaggio per il residuo
+        for (StatoCarico s : List.of(StatoCarico.IN_COMPOSIZIONE, StatoCarico.DISPONIBILE, StatoCarico.IN_CARICO,
+                StatoCarico.CHIUSO)) {
+            for (Viaggio v : viaggi.perStato(societa, s)) {
+                for (Bpm b : v.bpm()) {
+                    boolean contiene = b.righe().stream().anyMatch(r -> r.schedulazione().equals(schedulazione));
+                    if (contiene && (s != StatoCarico.IN_COMPOSIZIONE
+                            || b.statoPreparazione().codice() >= StatoPreparazione.DA_PREPARARE.codice())) {
+                        return java.util.Optional.of("riga gia' trasmessa al magazzino per il prelievo (Viaggio "
+                                + v.id().map(String::valueOf).orElse("?") + ", BPM "
+                                + b.id().map(String::valueOf).orElse("?") + "): l'imballo non si cambia piu'");
+                    }
+                }
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    private void richiediNonTrasmessa(String societa, RiferimentoSchedulazione schedulazione) {
+        motivoImballoBloccato(societa, schedulazione).ifPresent(m -> {
+            throw new TransizioneNonAmmessa("Imballo non modificabile: " + m);
+        });
     }
 
     /** Le righe della schedulazione nei Viaggi in composizione prendono subito il nuovo imballo. */

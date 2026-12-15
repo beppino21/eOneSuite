@@ -76,11 +76,19 @@ public abstract class AvvioWebCarico implements ServletContextListener {
             s.viaggi().usaMezzi(new it.eone.carico.core.persistenza.JdbcMezzi(pool));
             s.viaggi().usaVettori(new it.eone.carico.core.persistenza.JdbcVettori(pool));   // schema 0.4
             s.viaggi().usaCondizioniTrasporto(config.condizioniTrasporto());
+            s.viaggi().usaFinestraCarico(config.valore(ConfigurazioneWeb.FINESTRA_CARICO));
             CaricoUi.installa(new CaricoUi.Installazione(FonteCruscotto.di(s.cruscotto()), s.viaggi(),
                     config.societa(), config.stabilimento(), SessioneCarico::verifica,
                     s.operazioni(), config::caricoManualeAmmesso, SessioneCarico::loginCollegato,
-                    config.valore(ConfigurazioneWeb.LINK_CONSEGNA), config.giorniPrima(), config.giorniDopo()));
+                    config.valore(ConfigurazioneWeb.LINK_CONSEGNA), config.giorniPrima(), config.giorniDopo(),
+                    config::ufficioSpedizioni));
             if (s.operazioni() != null) {
+                s.operazioni().ordiniTrasporto().usaParametri(config.parametriTm());
+                ctx.log("Ordine di trasporto: " + (s.operazioni().ordiniTrasporto().attivo()
+                        ? "attivo, tipo " + config.parametriTm().tipo() + (config.parametriTm().responsabile() == null
+                                ? ", SENZA responsabile (carico.tm.responsabile): spese di trasporto non determinate"
+                                : ", responsabile " + config.parametriTm().responsabile())
+                        : "non attivo (carico.tm.* incompleti)"));
                 ctx.log("Carico manuale (FCS non disponibile): " + (config.valore(ConfigurazioneWeb.CARICO_MANUALE) == null
                         ? "disattivato" : "ammesso per " + config.valore(ConfigurazioneWeb.CARICO_MANUALE)));
             }

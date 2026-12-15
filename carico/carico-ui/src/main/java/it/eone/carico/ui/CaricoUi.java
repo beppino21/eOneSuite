@@ -30,7 +30,7 @@ public final class CaricoUi {
                                 String stabilimentoPredefinito, Runnable verificaAccesso,
                                 OperazioniCaricoService operazioni, Predicate<String> caricoManuale,
                                 Supplier<String> utenteCollegato, String linkConsegna,
-                                Integer giorniPrima, Integer giorniDopo) {
+                                Integer giorniPrima, Integer giorniDopo, Predicate<String> spedizioni) {
         public Installazione {
             Objects.requireNonNull(fonte, "fonte");
             Objects.requireNonNull(viaggi, "viaggi");
@@ -38,12 +38,27 @@ public final class CaricoUi {
             Objects.requireNonNull(verificaAccesso, "verificaAccesso");
             caricoManuale = caricoManuale == null ? u -> false : caricoManuale;
             utenteCollegato = utenteCollegato == null ? () -> null : utenteCollegato;
+            spedizioni = spedizioni == null ? u -> true : spedizioni;
+        }
+
+        /** Come sopra, senza restrizione per l'ufficio spedizioni (tutti possono cambiare l'imballo). */
+        public Installazione(FonteCruscotto fonte, GestioneViaggiService viaggi, String societa,
+                             String stabilimentoPredefinito, Runnable verificaAccesso, OperazioniCaricoService operazioni,
+                             Predicate<String> caricoManuale, Supplier<String> utenteCollegato, String linkConsegna,
+                             Integer giorniPrima, Integer giorniDopo) {
+            this(fonte, viaggi, societa, stabilimentoPredefinito, verificaAccesso, operazioni, caricoManuale,
+                    utenteCollegato, linkConsegna, giorniPrima, giorniDopo, null);
+        }
+
+        /** Vero se l'utente collegato e' dell'ufficio spedizioni (puo' cambiare l'imballo delle righe). */
+        public boolean ufficioSpedizioni() {
+            return spedizioni.test(utenteCollegato.get());
         }
 
         /** Senza carico manuale. */
         public Installazione(FonteCruscotto fonte, GestioneViaggiService viaggi, String societa,
                              String stabilimentoPredefinito, Runnable verificaAccesso) {
-            this(fonte, viaggi, societa, stabilimentoPredefinito, verificaAccesso, null, null, null, null, null, null);
+            this(fonte, viaggi, societa, stabilimentoPredefinito, verificaAccesso, null, null, null, null, null, null, null);
         }
 
         /**
