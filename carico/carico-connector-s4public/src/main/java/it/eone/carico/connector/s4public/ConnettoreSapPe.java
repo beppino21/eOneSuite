@@ -572,6 +572,11 @@ public class ConnettoreSapPe implements ConnettoreSap {
         return new ArrayList<>(perChiave.values());
     }
 
+    /** "686/10 -> 80000387, 692/10 -> 80000388". */
+    private static String elenco(List<ConsegnaDiPosizione> consegne) {
+        return String.join(", ", consegne.stream().map(c -> c.ordine() + "/" + c.posizione() + " -> " + c.consegna()).toList());
+    }
+
     /** Nella consegna il riferimento alla posizione d'ordine arriva a 6 cifre ("000010", visto sul tenant il 6/12). */
     static String posizioneA6(String posizione) {
         String p = senzaZeri(posizione);
@@ -790,9 +795,10 @@ public class ConnettoreSapPe implements ConnettoreSap {
         String puntoSpedizione = null;
         for (PosizioneDaConsegnare p : posizioni.values()) {
             Map<String, Object> pos = s4.getJson(SO + "A_SalesOrderItem(SalesOrder=" + lit(p.ordine)
-                    + ",SalesOrderItem=" + lit(p.posizione) + ")?$format=json&$select=ShippingPoint,OrderQuantityUnit");
+                    + ",SalesOrderItem=" + lit(p.posizione) + ")?$format=json&$select=ShippingPoint,OrderQuantityUnit,Material");
             String ps = text(pos, "ShippingPoint");
             p.unita = text(pos, "OrderQuantityUnit");
+            p.materiale = text(pos, "Material");
             if (puntoSpedizione == null) {
                 puntoSpedizione = ps;
             } else if (!puntoSpedizione.equals(ps)) {
@@ -804,24 +810,42 @@ public class ConnettoreSapPe implements ConnettoreSap {
         // magazzino di prelievo: quello dove sta lo stock E delle partite (un'unica area per posizione).
         // Va deciso PRIMA di creare la consegna: se manca, meglio non creare nulla.
         for (PosizioneDaConsegnare p : posizioni.values()) {
-            Map<String, PartitaInStock> stock = stockE(p.ordine, p.posizione);
+            Map<String, PartitaInStock> stock = stockE(p.ordine, p.posizione, p.materiale);
             verificaQuantita(p, stock);
             p.magazzino = magazzinoDiPrelievo(p, stock);
         }
 
         // 2. testata con le posizioni
+        // Solo riferimento e quantita': partita e magazzino NON si possono dare alla creazione (15/12, ordine 684:
+        // LE_SHP_ODATA_API_OD/001 "Wrong input parameters"). Si mettono dopo, con la divisione per partita.
         List<Map<String, Object>> voci = new ArrayList<>();
         for (PosizioneDaConsegnare p : posizioni.values()) {
-            voci.add(Map.of("ReferenceSDDocument", p.ordine, "ReferenceSDDocumentItem", p.posizione,
-                    "ActualDeliveryQuantity", p.quantita().toPlainString(), "DeliveryQuantityUnit", p.unita));
+            Map<String, Object> voce = new java.util.LinkedHashMap<>();
+            voce.put("ReferenceSDDocument", p.ordine);
+            voce.put("ReferenceSDDocumentItem", p.posizione);
+            voce.put("ActualDeliveryQuantity", p.quantita().toPlainString());
+            voce.put("DeliveryQuantityUnit", p.unita);
+            voci.add(voce);
         }
         Map<String, Object> corpo = new java.util.LinkedHashMap<>();
         if (puntoSpedizione != null && !puntoSpedizione.isEmpty()) {
             corpo.put("ShippingPoint", puntoSpedizione);
         }
         corpo.put("to_DeliveryDocumentItem", Map.of("results", voci));
-        WriteResult creata = s4.post(DLV + "A_OutbDeliveryHeader", corpo);
         String ordini = String.join(", ", posizioni.values().stream().map(p -> p.ordine + "/" + p.posizione).toList());
+
+        // Nessuna posizione gia' in una consegna aperta (15/12, ordine 686: una consegna rimasta da una prova teneva
+        // occupata la 686/10, e ogni tentativo creava una consegna nuova con le sole altre posizioni).
+        List<RiferimentoSchedulazione> riferimenti = posizioni.values().stream()
+                .map(p -> new RiferimentoSchedulazione(p.ordine, p.posizione, "0")).toList();
+        List<ConsegnaDiPosizione> aperte = consegneDellePosizioni(riferimenti).stream()
+                .filter(c -> !c.uscitaMerciRegistrata()).toList();
+        if (!aperte.isEmpty()) {
+            throw new IllegalStateException("Posizioni gia' in consegne aperte in SAP: " + elenco(aperte)
+                    + ". Cancellarle (o registrarne l'uscita merci) in SAP prima di spedire. Consegna non creata");
+        }
+
+        WriteResult creata = s4.post(DLV + "A_OutbDeliveryHeader", corpo);
         if (creata.outcome() == WriteResult.Outcome.UNCERTAIN) {
             throw new IllegalStateException("Creazione consegna per " + ordini + " con esito INCERTO (" + creata.message()
                     + "): controllare in SAP se la consegna esiste prima di ripetere");
@@ -833,6 +857,18 @@ public class ConnettoreSapPe implements ConnettoreSap {
         if (consegna.isEmpty()) {
             throw new IllegalStateException("Consegna per " + ordini + " creata ma SAP non ha restituito il numero:"
                     + " controllare in SAP prima di ripetere");
+        }
+        // SAP puo' dividere la richiesta in piu' consegne secondo i suoi criteri e restituisce un solo numero (15/12:
+        // 686/10+20 -> 80000387, 692/10 -> 80000388, 692/20 -> 80000389). Una consegna per BPM e' il patto: se SAP
+        // divide, ci si ferma e si elencano tutte, da cancellare, finche' non si capisce il criterio di divisione.
+        java.util.Set<String> nate = new java.util.TreeSet<>();
+        List<ConsegnaDiPosizione> dopo = consegneDellePosizioni(riferimenti).stream()
+                .filter(c -> !c.uscitaMerciRegistrata()).toList();
+        dopo.forEach(c -> nate.add(c.consegna()));
+        if (nate.size() > 1) {
+            throw new IllegalStateException("SAP ha diviso le posizioni in " + nate.size() + " consegne: " + elenco(dopo)
+                    + ". Il BPM vuole una consegna sola: cancellarle tutte in SAP e verificare perche' SAP divide"
+                    + " (date, itinerario, partner, incoterm delle posizioni)");
         }
         try {
             completaConsegna(consegna, posizioni.values());
@@ -859,13 +895,24 @@ public class ConnettoreSapPe implements ConnettoreSap {
             // Magazzino sulla posizione principale PRIMA della divisione: la verifica di disponibilita' della
             // partita si fa nel magazzino della posizione (9/12, consegna 80000309: senza, SAP ha cercato la
             // partita altrove e ha risposto VL/198 "disponibili solo 2 KG"). Le sottoposizioni lo ereditano.
+            String unica = p.unicaPartita();
+            if (unica != null) {
+                // Una sola partita (il caso normale): partita e magazzino INSIEME sulla posizione, come in VL01N, e
+                // niente divisione. Il solo magazzino sulla posizione senza partita fa scattare il controllo di
+                // disponibilita' senza partita: VL/198 "solo 0 KG" (15/12, consegna 80000373, ordine 684/10); con
+                // la partita insieme la PATCH passa (provato in Postman: 204). Poi i pesi.
+                QuantitaPartita qp = p.partite.get(unica);
+                aggiornaVoce(consegna, voce, null, null, p.magazzino, unica);
+                aggiornaVoce(consegna, voce, qp.pesoLordoKg(), pesoNettoKg(qp, p.unita), null, null);
+                continue;
+            }
             if (p.magazzino != null) {
-                aggiornaVoce(consegna, voce, null, null, p.magazzino);
+                aggiornaVoce(consegna, voce, null, null, p.magazzino, null);
             }
             for (QuantitaPartita qp : p.partite.values()) {
                 if (qp.partita() == null || qp.partita().isEmpty()) {
                     // senza partita niente split: il peso va sulla posizione stessa (non ci sono sottoposizioni)
-                    aggiornaVoce(consegna, voce, qp.pesoLordoKg(), pesoNettoKg(qp, p.unita), null);
+                    aggiornaVoce(consegna, voce, qp.pesoLordoKg(), pesoNettoKg(qp, p.unita), null, null);
                     continue;
                 }
                 WriteResult split = s4.action(DLV + "CreateBatchSplitItem?DeliveryDocument=" + enc(lit(consegna))
@@ -884,7 +931,7 @@ public class ConnettoreSapPe implements ConnettoreSap {
                 // principale in proporzione alla quantita' (verificato su 80000305: principale 1000 kg, partita
                 // da 100 -> 100/110 alla sottoposizione, 900/990 restano alla principale). Il netto non
                 // scritto restava quindi quello "proporzionato" e la testata non tornava (10/12).
-                aggiornaVoce(consegna, sotto, qp.pesoLordoKg(), pesoNettoKg(qp, p.unita), null);
+                aggiornaVoce(consegna, sotto, qp.pesoLordoKg(), pesoNettoKg(qp, p.unita), null, null);
             }
         }
         Entity testata = s4.read(DLV + "A_OutbDeliveryHeader(" + lit(consegna) + ")?$format=json");
@@ -907,7 +954,8 @@ public class ConnettoreSapPe implements ConnettoreSap {
      * Pesi (kg) e, se dato, magazzino di una posizione della consegna; legge prima l'ETag. Il netto si scrive solo
      * se non supera il lordo che si scrive insieme (SAP non accetta un netto maggiore del lordo).
      */
-    private void aggiornaVoce(String consegna, String voce, BigDecimal pesoKg, BigDecimal nettoKg, String magazzino) {
+    private void aggiornaVoce(String consegna, String voce, BigDecimal pesoKg, BigDecimal nettoKg, String magazzino,
+                              String partita) {
         String path = DLV + "A_OutbDeliveryItem(DeliveryDocument=" + lit(consegna) + ",DeliveryDocumentItem="
                 + lit(voce) + ")";
         Map<String, Object> campi = new java.util.LinkedHashMap<>();
@@ -921,13 +969,18 @@ public class ConnettoreSapPe implements ConnettoreSap {
         if (magazzino != null && !magazzino.isEmpty()) {
             campi.put("StorageLocation", magazzino);
         }
+        if (partita != null && !partita.isEmpty()) {
+            campi.put("Batch", partita);
+        }
         if (campi.isEmpty()) {
             return;
         }
         Entity e = s4.read(path + "?$format=json");
+        LOG.log(System.Logger.Level.INFO, "Consegna " + consegna + " posizione " + voce + ": PATCH " + campi);
         WriteResult r = s4.patch(path, etagO(e.etag()), campi);
         if (!r.done()) {
-            throw new IllegalStateException("posizione " + voce + ": peso/magazzino " + r.outcome() + ": " + r.message());
+            // il messaggio dice cosa si e' mandato: magazzino e partita sbagliati si vedono subito (15/12)
+            throw new IllegalStateException("posizione " + voce + ": " + campi + " " + r.outcome() + ": " + r.message());
         }
     }
 
@@ -947,6 +1000,10 @@ public class ConnettoreSapPe implements ConnettoreSap {
                 throw new IllegalStateException("Partita " + qp.partita() + " non in stock E per l'ordine "
                         + p.ordine + "/" + p.posizione + ": consegna non creata");
             }
+            if (m.contains(",")) {
+                throw new IllegalStateException("Partita " + qp.partita() + " dell'ordine " + p.ordine + "/" + p.posizione
+                        + " in magazzini diversi [" + m + "]: va approntata in un'unica area. Consegna non creata");
+            }
             trovati.add(m);
         }
         if (trovati.size() > 1) {
@@ -961,15 +1018,25 @@ public class ConnettoreSapPe implements ConnettoreSap {
     }
 
     /** Stock E (utilizzo libero) di ogni partita della posizione d'ordine, con il magazzino. */
-    private Map<String, PartitaInStock> stockE(String ordine, String posizione) {
+    /**
+     * Solo lo stock del materiale della posizione: lo stock E di una posizione puo' contenere per errore altri
+     * materiali (15/12, ordine 684/10: anche 1800 KG di A065881 partita A01, che e' il materiale della 684/20, in un
+     * altro magazzino). Senza il filtro la stessa partita "A01" dei due materiali si sommava e prendeva il magazzino
+     * dell'altro materiale: VL/198 "solo 0 KG di A62915" nel magazzino sbagliato.
+     */
+    private Map<String, PartitaInStock> stockE(String ordine, String posizione, String materiale) {
         String filtro = "InventorySpecialStockType eq 'E' and SDDocument eq " + lit(ordine)
                 + " and SDDocumentItem eq " + lit(posizione);
         Map<String, PartitaInStock> out = new HashMap<>();
         for (Map<String, Object> n : s4.getCollection(STOCK + "A_MatlStkInAcctMod?$format=json&$filter=" + enc(filtro))) {
             BigDecimal qta = S4System.decimal(n.get("MatlWrhsStkQtyInMatlBaseUnit"));
+            if (materiale != null && !materiale.isBlank() && !materiale.equals(text(n, "Material"))) {
+                continue;
+            }
             if (qta != null && qta.signum() > 0) {
                 out.merge(text(n, "Batch"), new PartitaInStock(text(n, "StorageLocation"), qta),
-                        (a, b) -> new PartitaInStock(a.magazzino(), a.quantita().add(b.quantita())));
+                        (a, b) -> new PartitaInStock(a.magazzino().equals(b.magazzino()) ? a.magazzino()
+                                : a.magazzino() + "," + b.magazzino(), a.quantita().add(b.quantita())));
             }
         }
         return out;
@@ -1021,6 +1088,17 @@ public class ConnettoreSapPe implements ConnettoreSap {
         final Map<String, QuantitaPartita> partite = new java.util.LinkedHashMap<>();
         String unita;
         String magazzino;
+        String materiale;
+
+        /** L'unica partita caricata sulla posizione; null se nessuna, piu' di una o anche colli senza partita. */
+        String unicaPartita() {
+            java.util.Set<String> p = new java.util.LinkedHashSet<>();
+            boolean senza = false;
+            for (QuantitaPartita q : partite.values()) {
+                if (q.partita() == null || q.partita().isEmpty()) senza = true; else p.add(q.partita());
+            }
+            return p.size() == 1 && !senza ? p.iterator().next() : null;
+        }
 
         PosizioneDaConsegnare(String ordine, String posizione) {
             this.ordine = ordine;

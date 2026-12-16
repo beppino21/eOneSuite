@@ -43,6 +43,18 @@ public final class RecordedTransport implements Transport {
         return this;
     }
 
+    /** Risposte diverse alle chiamate successive (l'ultima si ripete): per lo stato prima e dopo una scrittura. */
+    public RecordedTransport onInOrdine(String method, String urlContains, int status, String... bodies) {
+        sequenze.add(new Sequenza(method, urlContains, status, bodies));
+        return this;
+    }
+
+    private record Sequenza(String method, String urlContains, int status, String[] bodies) {
+    }
+
+    private final List<Sequenza> sequenze = new ArrayList<>();
+    private final Map<Sequenza, Integer> usate = new java.util.HashMap<>();
+
     /** Simula la caduta della rete per metodo e pezzo di URL (es. per provare l'esito INCERTO). */
     public RecordedTransport networkErrorOn(String method, String urlContains) {
         rules.add(new Rule(rq -> rq.method().equals(method) && rq.url().contains(urlContains), null, true));
@@ -59,6 +71,12 @@ public final class RecordedTransport implements Transport {
     @Override
     public Response send(Request request) throws IOException {
         received.add(request);
+        for (Sequenza q : sequenze) {
+            if (request.method().equals(q.method()) && request.url().contains(q.urlContains())) {
+                int i = usate.merge(q, 1, Integer::sum) - 1;
+                return new Response(q.status(), Map.of(), q.bodies()[Math.min(i, q.bodies().length - 1)]);
+            }
+        }
         for (Rule r : rules) {
             if (r.match().test(request)) {
                 if (r.networkError()) throw new IOException("rete simulata non disponibile");
