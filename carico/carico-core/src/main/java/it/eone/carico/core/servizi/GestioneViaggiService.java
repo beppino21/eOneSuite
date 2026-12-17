@@ -65,6 +65,11 @@ public class GestioneViaggiService {
 
     // ------------------------------------------------------------------ consultazione
 
+    /** Numeri dei Viaggi per stato e liste di lavoro del backoffice, per il riquadro del menu (17/12). */
+    public ViaggioRepository.Riepilogo riepilogo(String societa) {
+        return viaggi.riepilogo(societa);
+    }
+
     /** Viaggi che rispondono al filtro, per data di carico e numero. */
     public List<Viaggio> elenco(FiltroViaggi f) {
         List<Viaggio> out = new ArrayList<>();

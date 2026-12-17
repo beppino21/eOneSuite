@@ -14,7 +14,7 @@
 </t:row>
 <t:rowdistance id="m_5" height="16" />
 <t:row id="m_6" >
-<t:fixgrid id="m_7" avoidrowstretching="true" dynamicheightsizing="true" height="100%" objectbinding="#{d.MenuUI.cards}" rowheight="90" sbvisibleamount="7" width="450" >
+<t:fixgrid id="m_7" suppressheadline="true" avoidrowstretching="true" dynamicheightsizing="true" height="100%" objectbinding="#{d.MenuUI.cards}" rowheight="90" sbvisibleamount="7" width="450" >
 <t:gridcol id="m_8" width="100%" >
 <t:pane id="m_9" actionListener=".{onSelect}" background=".{background}" border="#CCCCCC" invokeevent="leftclick" padding="14" width="100%" >
 <t:row id="m_10" >
@@ -27,6 +27,70 @@
 </t:pane>
 </t:gridcol>
 </t:fixgrid>
+<t:coldistance id="m_6c" width="40" />
+<t:pane id="m_r" border="#CCCCCC" padding="16" rendered="#{d.MenuUI.riepilogo}" rowalignmenty="top" width="380" >
+<t:row id="m_r0" >
+<t:label id="m_r0l" font="size:14;weight:bold" text="Riepilogo Viaggi" width="280" />
+<t:label id="m_r0n" align="right" font="size:26;weight:bold" text="#{d.MenuUI.totale}" width="60" />
+</t:row>
+<t:rowdistance id="m_r0d" height="8" />
+<t:row id="m_ra" >
+<t:label id="m_ral" font="size:21;weight:bold" text="di cui Viaggi attivi" width="280" />
+<t:label id="m_ran" align="right" font="size:24;weight:bold" text="#{d.MenuUI.attivi}" width="60" />
+</t:row>
+<t:rowdistance id="m_rad" height="14" />
+<t:row id="m_r1" >
+<t:label id="m_r1l" background="#E8EAF6" font="size:19;weight:bold" text="In composizione" width="260" />
+<t:coldistance id="m_r1c" width="20" />
+<t:label id="m_r1n" align="right" font="size:22;weight:bold" text="#{d.MenuUI.inComposizione}" width="60" />
+</t:row>
+<t:rowdistance id="m_r1d" height="10" />
+<t:row id="m_r2" >
+<t:label id="m_r2l" background="#C5CAE9" font="size:19;weight:bold" text="4 Disponibile" width="260" />
+<t:coldistance id="m_r2c" width="20" />
+<t:label id="m_r2n" align="right" font="size:22;weight:bold" text="#{d.MenuUI.disponibili}" width="60" />
+</t:row>
+<t:rowdistance id="m_r2d" height="10" />
+<t:row id="m_r3" >
+<t:label id="m_r3l" background="#BBDEFB" font="size:19;weight:bold" text="5 Carico in corso" width="260" />
+<t:coldistance id="m_r3c" width="20" />
+<t:label id="m_r3n" align="right" font="size:22;weight:bold" text="#{d.MenuUI.inCarico}" width="60" />
+</t:row>
+<t:rowdistance id="m_r3d" height="10" />
+<t:row id="m_r4" >
+<t:label id="m_r4l" background="#B2EBF2" font="size:19;weight:bold" text="6 Camion chiuso" width="260" />
+<t:coldistance id="m_r4c" width="20" />
+<t:label id="m_r4n" align="right" font="size:22;weight:bold" text="#{d.MenuUI.chiusi}" width="60" />
+</t:row>
+<t:rowdistance id="m_r4d" height="10" />
+<t:row id="m_r5" >
+<t:label id="m_r5l" background="#C8E6C9" font="size:19;weight:bold" text="7 Consegne create" width="260" />
+<t:coldistance id="m_r5c" width="20" />
+<t:label id="m_r5n" align="right" font="size:22;weight:bold" text="#{d.MenuUI.spediti}" width="60" />
+</t:row>
+<t:rowdistance id="m_r5d" height="10" />
+<t:rowdistance id="m_rx" height="10" />
+<t:row id="m_rh" >
+<t:label id="m_rhl" font="size:14;weight:bold" text="Da seguire" />
+</t:row>
+<t:rowdistance id="m_rhd" height="6" />
+<t:row id="m_r6" >
+<t:label id="m_r6l" background="#FFE0B2" font="size:19;weight:bold" text="Uscita merci da fare" width="260" />
+<t:coldistance id="m_r6c" width="20" />
+<t:label id="m_r6n" align="right" font="size:22;weight:bold" text="#{d.MenuUI.umDaRegistrare}" width="60" />
+</t:row>
+<t:rowdistance id="m_r6d" height="10" />
+<t:row id="m_r7" >
+<t:label id="m_r7l" background="#FFE0B2" font="size:19;weight:bold" text="FO da creare" width="260" />
+<t:coldistance id="m_r7c" width="20" />
+<t:label id="m_r7n" align="right" font="size:22;weight:bold" text="#{d.MenuUI.foDaCreare}" width="60" />
+</t:row>
+<t:rowdistance id="m_r7d" height="10" />
+<t:row id="m_rz" >
+<t:coldistance id="m_rzc" width="100%" />
+<t:link id="m_rzl" actionListener="#{d.MenuUI.onAggiornaRiepilogo}" text="Aggiorna" />
+</t:row>
+</t:pane>
 </t:row>
 </t:rowbodypane>
 

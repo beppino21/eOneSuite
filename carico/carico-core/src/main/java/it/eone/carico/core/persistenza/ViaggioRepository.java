@@ -27,6 +27,29 @@ public interface ViaggioRepository {
      * Viaggi spediti con almeno una consegna senza uscita merci: la lista di lavoro del backoffice.
      * Implementazione di base sui Viaggi spediti; quella JDBC interroga direttamente i BPM.
      */
+    /** Numeri dei Viaggi per il menu (17/12): per stato, piu' le due liste di lavoro del backoffice. */
+    record Riepilogo(java.util.Map<StatoCarico, Integer> perStato, int uscitaMerciDaRegistrare,
+                     int ordiniTrasportoDaCreare) {
+        public Riepilogo {
+            java.util.EnumMap<StatoCarico, Integer> m = new java.util.EnumMap<>(StatoCarico.class);
+            for (StatoCarico s : StatoCarico.values()) m.put(s, 0);
+            if (perStato != null) m.putAll(perStato);
+            perStato = java.util.Collections.unmodifiableMap(m);
+        }
+
+        public int di(StatoCarico s) { return perStato.get(s); }
+        public int totale() { return perStato.values().stream().mapToInt(Integer::intValue).sum(); }
+        /** Non ancora spediti. */
+        public int attivi() { return totale() - di(StatoCarico.SPEDITO); }
+    }
+
+    /** Implementazione di base sulle liste; quella JDBC conta direttamente. */
+    default Riepilogo riepilogo(String societa) {
+        java.util.Map<StatoCarico, Integer> m = new java.util.EnumMap<>(StatoCarico.class);
+        for (StatoCarico s : StatoCarico.values()) m.put(s, perStato(societa, s).size());
+        return new Riepilogo(m, conUscitaMerciDaRegistrare(societa).size(), conOrdineTrasportoDaCreare(societa).size());
+    }
+
     default List<Viaggio> conUscitaMerciDaRegistrare(String societa) {
         return perStato(societa, StatoCarico.SPEDITO).stream()
                 .filter(v -> v.bpm().stream().anyMatch(b -> b.consegna().isPresent() && !b.uscitaMerci()))

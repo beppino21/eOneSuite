@@ -24,6 +24,7 @@ public class MenuUI extends PageBean implements Serializable {
 
     private IListener m_listener;
     private final FIXGRIDListBinding<Card> m_cards = new FIXGRIDListBinding<>();
+    private it.eone.carico.core.persistenza.ViaggioRepository.Riepilogo m_riepilogo;
 
     public MenuUI() {
         SessioneCarico.verifica();
@@ -43,7 +44,35 @@ public class MenuUI extends PageBean implements Serializable {
                 "Anagrafica dei mezzi: portata, posti pallet, volume e mezzo di TM, per la scelta nel Viaggio"));
         m_cards.getItems().add(new Card(VETTORI, "Vettori",
                 "Fornitori di SAP abilitati come vettori, per la scelta nel Viaggio"));
+        leggiRiepilogo();
     }
+
+    // ------------------------------------------------------------------ riepilogo dei Viaggi (17/12)
+
+    private void leggiRiepilogo() {
+        try {
+            var i = it.eone.carico.ui.CaricoUi.get();
+            m_riepilogo = i.viaggi().riepilogo(i.societa());
+        } catch (RuntimeException e) {
+            m_riepilogo = null;   // database non raggiungibile: il menu funziona lo stesso, senza riquadro
+            System.getLogger(MenuUI.class.getName()).log(System.Logger.Level.WARNING,
+                    "Riepilogo dei Viaggi non letto: " + e.getMessage());
+        }
+    }
+
+    public void onAggiornaRiepilogo(ActionEvent ae) { leggiRiepilogo(); }
+
+    public boolean isRiepilogo() { return m_riepilogo != null; }
+    private String n(it.eone.carico.core.modello.StatoCarico s) { return m_riepilogo == null ? "" : String.valueOf(m_riepilogo.di(s)); }
+    public String getTotale() { return m_riepilogo == null ? "" : String.valueOf(m_riepilogo.totale()); }
+    public String getAttivi() { return m_riepilogo == null ? "" : String.valueOf(m_riepilogo.attivi()); }
+    public String getInComposizione() { return n(it.eone.carico.core.modello.StatoCarico.IN_COMPOSIZIONE); }
+    public String getDisponibili() { return n(it.eone.carico.core.modello.StatoCarico.DISPONIBILE); }
+    public String getInCarico() { return n(it.eone.carico.core.modello.StatoCarico.IN_CARICO); }
+    public String getChiusi() { return n(it.eone.carico.core.modello.StatoCarico.CHIUSO); }
+    public String getSpediti() { return n(it.eone.carico.core.modello.StatoCarico.SPEDITO); }
+    public String getUmDaRegistrare() { return m_riepilogo == null ? "" : String.valueOf(m_riepilogo.uscitaMerciDaRegistrare()); }
+    public String getFoDaCreare() { return m_riepilogo == null ? "" : String.valueOf(m_riepilogo.ordiniTrasportoDaCreare()); }
 
     public String getWelcome() {
         var u = SessioneCarico.instance().utente();
