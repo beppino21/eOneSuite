@@ -102,6 +102,36 @@ class GestioneViaggiServiceTest {
     }
 
     @Test
+    void ilViaggioHaUnSoloAvanzamentoFinoAlPrelievoQuelloDellaTappaPiuIndietro() {
+        Viaggio v = viaggio(LocalDate.of(2026, 12, 10), "1000076", sched("637", "1", "200", "1000076"));
+        var secondo = preparazione.aggiungiBpm(v, "1000077", "1000077");
+        preparazione.aggiungiSchedulazione(v, secondo, sched("638", "1", "100", "1000077"));
+        repo.salva(v);
+        stockE("637", "TEST004", "300");
+        stockE("638", "TEST004", "300");
+        gestione.aggiornaDaStock(v);
+
+        var a = GestioneViaggiService.avanzamento(v);
+        assertEquals(0, a.passo(), "nessuna tappa in prelievo: composizione");
+        assertEquals("1 Completo, preparazione possibile", a.testo());
+
+        gestione.avviaPreparazione("LAMP", id(v), idBpm(v));
+        gestione.prelievoEffettuato("LAMP", id(v), idBpm(v));
+        a = GestioneViaggiService.avanzamento(v);
+        assertEquals(1, a.passo(), "una tappa prelevata, l'altra no: il Viaggio e' in prelievo");
+        assertEquals("1 Completo, preparazione possibile · 1 di 2 tappe prelevate", a.testo());
+
+        long id2 = v.bpm().get(1).id().orElseThrow();
+        gestione.avviaPreparazione("LAMP", id(v), id2);
+        gestione.prelievoEffettuato("LAMP", id(v), id2);
+        gestione.rendiDisponibile("LAMP", id(v));
+        a = GestioneViaggiService.avanzamento(v);
+        assertEquals(2, a.passo());
+        assertEquals("4 disponibile per il carico", a.testo());
+        assertEquals(2, a.tappePrelevate());
+    }
+
+    @Test
     void statiDelBpmAvantiEIndietroComeInR3() {
         Viaggio v = viaggio(LocalDate.of(2026, 12, 10), "1000076", sched("637", "1", "200", "1000076"));
         assertThrows(TransizioneNonAmmessa.class, () -> gestione.avviaPreparazione("LAMP", id(v), idBpm(v)),

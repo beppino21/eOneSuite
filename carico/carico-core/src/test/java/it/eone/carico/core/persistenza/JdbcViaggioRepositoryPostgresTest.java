@@ -421,13 +421,14 @@ class JdbcViaggioRepositoryPostgresTest {
         assertTrue(repo.trova(societa, id).orElseThrow().ordineTrasporto().isEmpty());
 
         // schema 0.6: dati e revisione della richiesta di trasporto
-        l.impostaFinestraCarico("8:00-12:00");
+        l.impostaFinestraCarico(java.time.LocalTime.of(8, 0), 2);
         l.impostaNoteTrasporto("Scarico con sponda");
         l.impostaRichiestaTrasporto(new Viaggio.RichiestaTrasportoEmessa(2,
                 java.time.LocalDateTime.of(2026, 12, 15, 15, 40), "0123456789abcdef0123456789abcdef"));
         repo.salva(l);
         Viaggio r = repo.trova(societa, id).orElseThrow();
-        assertEquals(Optional.of("8:00-12:00"), r.finestraCarico());
+        assertEquals(Optional.of(java.time.LocalTime.of(8, 0)), r.oraCarico());   // schema 0.8
+        assertEquals(Optional.of(2), r.oreFinestra());
         assertEquals(Optional.of("Scarico con sponda"), r.noteTrasporto());
         assertEquals(2, r.richiestaTrasporto().orElseThrow().revisione());
         assertEquals(java.time.LocalDateTime.of(2026, 12, 15, 15, 40), r.richiestaTrasporto().get().emessaIl());

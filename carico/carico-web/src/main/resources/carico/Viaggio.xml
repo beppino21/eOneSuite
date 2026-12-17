@@ -37,6 +37,23 @@
 <t:rowdistance id="vd_3" height="8" />
 
 <t:rowbodypane id="vd_4" rowdistance="6" >
+<t:row id="vd_av" >
+<t:label id="vd_av0" align="center" background="#{d.ViaggioUI.p0.sfondo}" font="#{d.ViaggioUI.p0.carattere}" foreground="#{d.ViaggioUI.p0.colore}" text="#{d.ViaggioUI.p0.testo}" width="120" />
+<t:label id="vd_avs0" align="center" foreground="#9E9E9E" text="›" width="14" />
+<t:label id="vd_av1" align="center" background="#{d.ViaggioUI.p1.sfondo}" font="#{d.ViaggioUI.p1.carattere}" foreground="#{d.ViaggioUI.p1.colore}" text="#{d.ViaggioUI.p1.testo}" width="120" />
+<t:label id="vd_avs1" align="center" foreground="#9E9E9E" text="›" width="14" />
+<t:label id="vd_av2" align="center" background="#{d.ViaggioUI.p2.sfondo}" font="#{d.ViaggioUI.p2.carattere}" foreground="#{d.ViaggioUI.p2.colore}" text="#{d.ViaggioUI.p2.testo}" width="120" />
+<t:label id="vd_avs2" align="center" foreground="#9E9E9E" text="›" width="14" />
+<t:label id="vd_av3" align="center" background="#{d.ViaggioUI.p3.sfondo}" font="#{d.ViaggioUI.p3.carattere}" foreground="#{d.ViaggioUI.p3.colore}" text="#{d.ViaggioUI.p3.testo}" width="110" />
+<t:label id="vd_avs3" align="center" foreground="#9E9E9E" text="›" width="14" />
+<t:label id="vd_av4" align="center" background="#{d.ViaggioUI.p4.sfondo}" font="#{d.ViaggioUI.p4.carattere}" foreground="#{d.ViaggioUI.p4.colore}" text="#{d.ViaggioUI.p4.testo}" width="130" />
+<t:label id="vd_avs4" align="center" foreground="#9E9E9E" text="›" width="14" />
+<t:label id="vd_av5" align="center" background="#{d.ViaggioUI.p5.sfondo}" font="#{d.ViaggioUI.p5.carattere}" foreground="#{d.ViaggioUI.p5.colore}" text="#{d.ViaggioUI.p5.testo}" width="150" />
+<t:coldistance id="vd_avd" width="30" />
+<t:label id="vd_av6" align="center" background="#{d.ViaggioUI.p6.sfondo}" font="#{d.ViaggioUI.p6.carattere}" foreground="#{d.ViaggioUI.p6.colore}" text="#{d.ViaggioUI.p6.testo}" width="120" />
+<t:coldistance id="vd_avd2" width="6" />
+<t:label id="vd_av7" align="center" background="#{d.ViaggioUI.p7.sfondo}" font="#{d.ViaggioUI.p7.carattere}" foreground="#{d.ViaggioUI.p7.colore}" text="#{d.ViaggioUI.p7.testo}" width="150" />
+</t:row>
 
 <!-- Testata del trasporto -->
 <t:row id="vd_5" >
@@ -44,6 +61,8 @@
 </t:row>
 <t:row id="vd_6" coldistance="6" >
 <t:calendarfield id="vd_6d" enabled="#{d.ViaggioUI.testataModificabile}" format="date" formatmask="dd/MM/yyyy" labeltext="Data carico" timezone="LOCAL" value="#{d.ViaggioUI.testata.dataCarico}" width="110" />
+<t:field id="vd_6o" align="center" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Ora" placeholder="#{d.ViaggioUI.oraPredefinita}" text="#{d.ViaggioUI.testata.oraCarico}" tooltip="Ora presunta di carico (es. 08:00). Vuota = quella predefinita. Si salva con &quot;Salva trasporto&quot;" width="60" />
+<t:field id="vd_6w" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Finestra ore" placeholder="#{d.ViaggioUI.orePredefinite}" text="#{d.ViaggioUI.testata.oreFinestra}" tooltip="#{d.ViaggioUI.finestraCalcolata}" width="70" />
 <t:combobox id="vd_6v" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Vettore" validvaluesbinding="#{d.ViaggioUI.vettoriVvb}" value="#{d.ViaggioUI.testata.vettore}" width="240" />
 <t:combobox id="vd_6v2" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Vettore 2 (subappalto)" validvaluesbinding="#{d.ViaggioUI.vettori2Vvb}" value="#{d.ViaggioUI.testata.vettore2}" width="240" />
 <t:combobox id="vd_6m" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Mezzo" validvaluesbinding="#{d.ViaggioUI.mezziVvb}" value="#{d.ViaggioUI.testata.mezzo}" width="220" />
@@ -62,8 +81,8 @@
 <t:button id="vd_6fa" actionListener="#{d.ViaggioUI.onAnnullaOrdineTrasporto}" foreground="#B00020" rendered="#{d.ViaggioUI.ordineTrasportoAnnullabile}" text="#{d.ViaggioUI.testoAnnullaOrdineTrasporto}" width="230" />
 </t:row>
 <t:row id="vd_7" coldistance="6" >
-<t:field id="vd_7t" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa" text="#{d.ViaggioUI.testata.targa}" width="90" />
 <t:field id="vd_7tp" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Paese" maxlength="3" placeholder="IT" text="#{d.ViaggioUI.testata.paeseTarga}" tooltip="Paese di immatricolazione della targa (codice ISO: IT, RO, PL...). Vuoto = IT. Va sull'ordine di trasporto" uppercase="true" width="40" />
+<t:field id="vd_7t" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa" text="#{d.ViaggioUI.testata.targa}" width="90" />
 <t:field id="vd_7tr" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa rimorchio" text="#{d.ViaggioUI.testata.targaRimorchio}" width="90" />
 <t:field id="vd_7c" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Container" text="#{d.ViaggioUI.testata.container}" width="110" />
 <t:field id="vd_7s" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Sigilli (separati da virgola)" text="#{d.ViaggioUI.testata.sigilli}" width="180" />
@@ -71,7 +90,6 @@
 <t:button id="vd_7b" actionListener="#{d.ViaggioUI.onSalvaTestata}" enabled="#{d.ViaggioUI.testataModificabile}" text="Salva trasporto" width="120" />
 </t:row>
 <t:row id="vd_7r" coldistance="6" >
-<t:field id="vd_7rf" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Finestra di carico" placeholder="#{d.ViaggioUI.finestraPredefinita}" text="#{d.ViaggioUI.testata.finestraCarico}" tooltip="Per la richiesta di trasporto; vuota = quella predefinita" width="160" />
 <t:field id="vd_7rn" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Note per il vettore" text="#{d.ViaggioUI.testata.noteTrasporto}" tooltip="Vanno solo sulla richiesta di trasporto. Si salvano con &quot;Salva trasporto&quot;" width="100%" />
 </t:row>
 <t:row id="vd_7rs" rendered="#{d.ViaggioUI.conStatoRichiestaTrasporto}" >
@@ -105,10 +123,10 @@
 <t:gridcol id="vd_c2" text="Materiale" width="85" >
 <t:label id="vd_c2l" background=".{sfondo}" text=".{materiale}" width="100%" />
 </t:gridcol>
-<t:gridcol id="vd_c3" text="Descrizione / composizione" width="180" >
+<t:gridcol id="vd_c3" text="Descrizione" width="180" >
 <t:label id="vd_c3l" background=".{sfondo}" text=".{descrizione}" width="100%" />
 </t:gridcol>
-<t:gridcol id="vd_c4" text="Stato preparazione" width="190" >
+<t:gridcol id="vd_c4" text="Stato tappa" width="230" >
 <t:label id="vd_c4l" background=".{sfondo}" font=".{carattere}" text=".{stato}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vd_c5" align="right" text="Kg" width="75" >

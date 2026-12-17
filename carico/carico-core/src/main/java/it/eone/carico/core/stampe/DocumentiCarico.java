@@ -133,7 +133,7 @@ public class DocumentiCarico {
      * Impronta dei dati del Viaggio che finiscono nella richiesta, letti solo dal Viaggio (senza SAP): se cambia
      * dopo l'emissione, la richiesta va rimandata con una revisione nuova. Le date di consegna (da SAP) non entrano.
      */
-    public static String impronta(Viaggio v, String finestraPredefinita) {
+    public static String impronta(Viaggio v, String finestra) {
         List<String> tappe = new ArrayList<>();
         for (Bpm b : v.bpm()) {
             StringBuilder t = new StringBuilder(vuoto(b.destinatario()));
@@ -146,7 +146,7 @@ public class DocumentiCarico {
             tappe.add(t.toString());
         }
         Contenuto c = new Contenuto(v.vettore().orElse(""), v.dataCarico().orElse(null),
-                v.finestraCarico().orElse(vuoto(finestraPredefinita)), v.mezzo().map(m -> m.codice()).orElse(""),
+                vuoto(finestra), v.mezzo().map(m -> m.codice()).orElse(""),
                 v.noteTrasporto().orElse(""), tappe);
         try {
             byte[] h = java.security.MessageDigest.getInstance("SHA-256")
@@ -162,7 +162,7 @@ public class DocumentiCarico {
      * presto, per prenotare il camion.
      */
     public RichiestaTrasporto richiestaTrasporto(Viaggio v, int revisione, java.time.LocalDateTime emessaIl,
-                                                 String finestraPredefinita) {
+                                                 String finestra) {
         long id = v.id().orElseThrow(() -> new TransizioneNonAmmessa("Viaggio non ancora salvato"));
         if (v.bpm().isEmpty()) {
             throw new TransizioneNonAmmessa("Viaggio " + id + " senza tappe: niente da chiedere al vettore");
@@ -225,7 +225,7 @@ public class DocumentiCarico {
         String mezzo = v.mezzo().map(m -> mezzi == null ? m.codice()
                 : mezzi.apply(v.societa(), m.codice()).filter(x -> !x.isBlank()).orElse(m.codice())).orElse("");
         return new RichiestaTrasporto(id, revisione, emessaIl, codiceVettore, nomeVettore, iv == null ? "" : iv.testo(),
-                v.dataCarico().orElse(null), v.finestraCarico().orElse(vuoto(finestraPredefinita)), mezzo, tappe,
+                v.dataCarico().orElse(null), vuoto(finestra), mezzo, tappe,
                 v.noteTrasporto().orElse(""), soloNetto);
     }
 
@@ -254,6 +254,54 @@ public class DocumentiCarico {
             throw new TransizioneNonAmmessa("Viaggio " + id + " senza BPM: niente da stampare");
         }
         richiediCoperto(v.bpm(), "il buono di preparazione");
+        return datiViaggio(v);
+    }
+
+    // ------------------------------------------------------------------ programma spedizione (17/12)
+
+    /** Il programma dei Viaggi da spedire in un periodo: un riepilogo dettagliato che l'ufficio distribuisce. */
+    public record ProgrammaSpedizione(LocalDate dal, LocalDate al, java.time.LocalDateTime stampatoIl,
+                                      List<ViaggioInProgramma> viaggi) {
+        public ProgrammaSpedizione {
+            viaggi = List.copyOf(viaggi);
+        }
+    }
+
+    /**
+     * Un Viaggio del programma: i dati del buono (tappe, righe, partite, imballi; senza obbligo di copertura) piu'
+     * stato, finestra di carico, mezzo e saturazione.
+     */
+    public record ViaggioInProgramma(Buono dati, String stato, String finestra, String mezzo, BigDecimal portataKg,
+                                     int postiPallet, BigDecimal lordoStimatoKg, String note) {
+    }
+
+    /**
+     * Il programma: i Viaggi gia' scelti e ordinati dal chiamante. La copertura e' quella dell'ultima lettura dello
+     * stock E registrata sul Viaggio (non si rilegge SAP per ogni riga).
+     */
+    public ProgrammaSpedizione programma(List<Viaggio> viaggi, LocalDate dal, LocalDate al,
+                                         java.util.function.Function<Viaggio, String> stato,
+                                         java.util.function.Function<Viaggio, String> finestra) {
+        List<ViaggioInProgramma> out = new ArrayList<>();
+        for (Viaggio v : viaggi) {
+            if (v.id().isEmpty() || v.bpm().isEmpty()) {
+                continue;
+            }
+            String mezzo = v.mezzo().map(m -> mezzi == null ? m.codice()
+                    : m.codice() + " – " + mezzi.apply(v.societa(), m.codice()).filter(x -> !x.isBlank()).orElse("")).orElse("");
+            if (mezzo.endsWith(" – ")) mezzo = mezzo.substring(0, mezzo.length() - 3);
+            BigDecimal lordo = v.bpm().stream().map(b -> b.stimaTotale().pesoLordoKg().orElse(BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            out.add(new ViaggioInProgramma(datiViaggio(v), stato.apply(v), finestra.apply(v), mezzo,
+                    v.mezzo().map(m -> m.portataKg()).orElse(null), v.mezzo().map(m -> m.postiPallet()).orElse(0),
+                    lordo, v.noteTrasporto().orElse("")));
+        }
+        return new ProgrammaSpedizione(dal, al, java.time.LocalDateTime.now().withNano(0), out);
+    }
+
+    /** Testata, tappe e righe del Viaggio come nel buono, senza controlli di copertura. */
+    private Buono datiViaggio(Viaggio v) {
+        long id = v.id().orElseThrow();
         Map<String, IndirizzoSpedizione> indirizzi = indirizzi(v);
         List<Tappa> tappe = new ArrayList<>();
         int n = 0;

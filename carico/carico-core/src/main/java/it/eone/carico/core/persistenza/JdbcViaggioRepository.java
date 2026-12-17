@@ -92,9 +92,9 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             String sql = """
                     INSERT INTO carico_core.viaggio (societa, data_carico, vettore, vettore2, mezzo, mezzo_portata_kg,
                         mezzo_posti_pallet, targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato, conduzione,
-                        fo_numero, fo_uuid, fo_esito, fo_nota, finestra_carico, note_trasporto, rt_revisione,
+                        fo_numero, fo_uuid, fo_esito, fo_nota, ora_carico, ore_finestra, note_trasporto, rt_revisione,
                         rt_emessa_il, rt_impronta, paese_targa)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id_viaggio""";
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id_viaggio""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setString(1, v.societa());
                 parametriTestata(c, ps, 2, v, m, d);
@@ -110,7 +110,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                     UPDATE carico_core.viaggio SET data_carico = ?, vettore = ?, vettore2 = ?, mezzo = ?,
                         mezzo_portata_kg = ?, mezzo_posti_pallet = ?, targa = ?, targa_rimorchio = ?, container = ?,
                         sigilli = ?, peso_vgm_kg = ?, stato = ?, conduzione = ?, fo_numero = ?, fo_uuid = ?,
-                        fo_esito = ?, fo_nota = ?, finestra_carico = ?, note_trasporto = ?, rt_revisione = ?,
+                        fo_esito = ?, fo_nota = ?, ora_carico = ?, ore_finestra = ?, note_trasporto = ?, rt_revisione = ?,
                         rt_emessa_il = ?, rt_impronta = ?, paese_targa = ?, modificato_il = now()
                     WHERE id_viaggio = ? AND societa = ?""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -125,7 +125,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         }
     }
 
-    /** Imposta i 23 parametri modificabili della testata da {@code primo}; restituisce l'indice successivo.
+    /** Imposta i 24 parametri modificabili della testata da {@code primo}; restituisce l'indice successivo.
      *  La societa' non si modifica: si scrive solo nell'INSERT. */
     private int parametriTestata(Connection c, PreparedStatement ps, int primo, Viaggio v, Mezzo m, DatiCamion d)
             throws SQLException {
@@ -150,7 +150,8 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         ps.setString(i++, ot == null ? null : ot.esito().name());
         ps.setString(i++, ot == null || ot.nota() == null ? null
                 : ot.nota().length() > 400 ? ot.nota().substring(0, 400) : ot.nota());
-        ps.setString(i++, v.finestraCarico().map(x -> x.length() > 60 ? x.substring(0, 60) : x).orElse(null));
+        ps.setObject(i++, v.oraCarico().orElse(null), java.sql.Types.TIME);
+        if (v.oreFinestra().isPresent()) ps.setInt(i++, v.oreFinestra().get()); else ps.setNull(i++, java.sql.Types.SMALLINT);
         ps.setString(i++, v.noteTrasporto().map(x -> x.length() > 1000 ? x.substring(0, 1000) : x).orElse(null));
         Viaggio.RichiestaTrasportoEmessa rt = v.richiestaTrasporto().orElse(null);
         if (rt == null) {
@@ -562,7 +563,9 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 java.sql.Timestamp creato = rs.getTimestamp("creato_il");
                 v.ripristinaCreatoIl(creato == null ? null : creato.toLocalDateTime().toLocalDate());
                 v.impostaConduzione(Conduzione.valueOf(rs.getString("conduzione")));
-                v.impostaFinestraCarico(rs.getString("finestra_carico"));
+                java.sql.Time oc = rs.getTime("ora_carico");
+                int of = rs.getInt("ore_finestra");
+                v.impostaFinestraCarico(oc == null ? null : oc.toLocalTime(), rs.wasNull() ? null : of);
                 v.impostaNoteTrasporto(rs.getString("note_trasporto"));
                 java.sql.Timestamp rtIl = rs.getTimestamp("rt_emessa_il");
                 if (rtIl != null && rs.getString("rt_impronta") != null) {

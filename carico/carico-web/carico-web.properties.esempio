@@ -65,8 +65,10 @@ cruscotto.giorniDopo=14
 # Responsabile dell'ordine di trasporto: senza, SAP non determina le spese di trasporto
 #carico.tm.responsabile=
 
-# Richiesta di trasporto: finestra di carico predefinita
-#carico.trasporto.finestraCarico=8:00-12:00
+# Richiesta di trasporto: ora presunta di carico e ampiezza della finestra in ore, quando il Viaggio non le indica
+# (17/12: sostituiscono carico.trasporto.finestraCarico). 08:00 e 2 -> "8:00-10:00". Senza ora: "da concordare".
+#carico.trasporto.oraCarico=08:00
+#carico.trasporto.ampiezzaFinestraOre=2
 
 #carico.tm.gruppoVeicoli=STR
 #carico.tm.paeseTarga=IT

@@ -62,7 +62,8 @@ public class Viaggio {
 
     private LocalDate creatoIl;
     private OrdineTrasporto ordineTrasporto;
-    private String finestraCarico;
+    private java.time.LocalTime oraCarico;
+    private Integer oreFinestra;
     private String noteTrasporto;
     private RichiestaTrasportoEmessa richiestaTrasporto;
 
@@ -77,12 +78,30 @@ public class Viaggio {
         }
     }
 
-    /** Finestra di carico per il vettore, testo libero ("8:00-12:00"); vuoto = quella predefinita del file. */
-    public Optional<String> finestraCarico() { return Optional.ofNullable(finestraCarico); }
+    /**
+     * Ora presunta di carico e ampiezza della finestra in ore (17/12, al posto del testo libero): sulla richiesta di
+     * trasporto "8:00-10:00". Vuote = quelle predefinite del file.
+     */
+    public Optional<java.time.LocalTime> oraCarico() { return Optional.ofNullable(oraCarico); }
+    public Optional<Integer> oreFinestra() { return Optional.ofNullable(oreFinestra); }
+    public void impostaFinestraCarico(java.time.LocalTime ora, Integer ore) {
+        if (ore != null && (ore < 1 || ore > 24)) {
+            throw new TransizioneNonAmmessa("Ampiezza della finestra di carico: da 1 a 24 ore");
+        }
+        this.oraCarico = ora;
+        this.oreFinestra = ore;
+    }
+
+    /** "8:00-10:00": la finestra che va al vettore; vuota senza ora. */
+    public static String testoFinestra(java.time.LocalTime ora, int ore) {
+        if (ora == null) return "";
+        java.time.LocalTime fine = ora.plusHours(ore);
+        java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("H:mm");
+        return ora.format(f) + "-" + fine.format(f);
+    }
     /** Note per il vettore: vanno solo sulla richiesta di trasporto. */
     public Optional<String> noteTrasporto() { return Optional.ofNullable(noteTrasporto); }
     public Optional<RichiestaTrasportoEmessa> richiestaTrasporto() { return Optional.ofNullable(richiestaTrasporto); }
-    public void impostaFinestraCarico(String v) { this.finestraCarico = v == null || v.isBlank() ? null : v.trim(); }
     public void impostaNoteTrasporto(String v) { this.noteTrasporto = v == null || v.isBlank() ? null : v.strip(); }
     public void impostaRichiestaTrasporto(RichiestaTrasportoEmessa r) { this.richiestaTrasporto = r; }
 

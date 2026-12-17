@@ -18,6 +18,12 @@
 <t:coldistance id="vl_2e" width="100%" />
 <t:button id="vl_2v" actionListener="#{d.ViaggiUI.onVerificaSap}" rendered="#{d.ViaggiUI.verificaSapPossibile}" text="Verifica consegne in SAP" width="170" />
 </t:rowheader>
+<t:rowheader id="vl_2p" coldistance="6" >
+<t:label id="vl_2pl" font="weight:bold" text="Programma spedizione" width="150" />
+<t:calendarfield id="vl_2pd" format="date" formatmask="dd/MM/yyyy" labeltext="dal" timezone="LOCAL" value="#{d.ViaggiUI.programmaDal}" width="110" />
+<t:calendarfield id="vl_2pa" format="date" formatmask="dd/MM/yyyy" labeltext="al" timezone="LOCAL" value="#{d.ViaggiUI.programmaAl}" width="110" />
+<t:button id="vl_2pb" actionListener="#{d.ViaggiUI.onProgramma}" text="Stampa programma" tooltip="Viaggi da spedire nel periodo, per giorno di carico, con tappe e righe: PDF da distribuire" width="140" />
+</t:rowheader>
 <t:rowdistance id="vl_3" height="8" />
 
 <t:rowbodypane id="vl_4" >
@@ -40,7 +46,7 @@
 <t:gridcol id="vl_c2" sortreference=".{dataOrdinamento}" text="Carico" width="90" >
 <t:label id="vl_c2l" text=".{data}" width="100%" />
 </t:gridcol>
-<t:gridcol id="vl_c3" text="Stato" width="170" >
+<t:gridcol id="vl_c3" text="Stato" width="260" >
 <t:label id="vl_c3l" text=".{statoViaggio}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vl_c4" align="right" text="BPM" width="45" >

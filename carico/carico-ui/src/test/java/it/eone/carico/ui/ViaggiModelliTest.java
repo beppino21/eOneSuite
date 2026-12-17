@@ -244,6 +244,19 @@ class ViaggiModelliTest {
     }
 
     @Test
+    void oraEAmpiezzaDellaFinestraSiScrivonoComeVieneComodo() {
+        assertEquals(java.time.LocalTime.of(8, 0), ViaggioModello.ora("8"));
+        assertEquals(java.time.LocalTime.of(8, 30), ViaggioModello.ora("8:30"));
+        assertEquals(java.time.LocalTime.of(8, 30), ViaggioModello.ora("8.30"));
+        assertEquals(java.time.LocalTime.of(13, 15), ViaggioModello.ora("1315"));
+        assertEquals(null, ViaggioModello.ora(" "));
+        assertThrows(IllegalArgumentException.class, () -> ViaggioModello.ora("mattina"));
+        assertEquals(Integer.valueOf(2), ViaggioModello.ore("2"));
+        assertEquals(null, ViaggioModello.ore(""));
+        assertThrows(IllegalArgumentException.class, () -> ViaggioModello.ore("0"));
+    }
+
+    @Test
     void unaQuantitaScrittaMaleNonArrivaAlNucleo() {
         Viaggio v = disponibile();
         OperazioniCaricoService op = new OperazioniCaricoService(repo, sap);

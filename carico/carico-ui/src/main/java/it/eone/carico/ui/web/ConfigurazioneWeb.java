@@ -92,8 +92,40 @@ public record ConfigurazioneWeb(
     public static final String RESPONSABILE_TRASPORTO = "carico.tm.responsabile";
     /** Chiavi del file (16/12): gruppo di equipment dei veicoli (es. STR) e paese delle targhe (predefinito IT). */
     public static final String GRUPPO_VEICOLI = "carico.tm.gruppoVeicoli", PAESE_TARGA = "carico.tm.paeseTarga";
-    /** Chiave del file: finestra di carico predefinita per la richiesta di trasporto, es. "8:00-12:00" (15/12). */
-    public static final String FINESTRA_CARICO = "carico.trasporto.finestraCarico";
+    /** Chiave del file: ora presunta di carico predefinita, es. "08:00" (17/12). */
+    public static final String ORA_CARICO = "carico.trasporto.oraCarico";
+    /** Chiave del file: ampiezza predefinita della finestra di carico in ore, es. 2 -> "8:00-10:00" (17/12). */
+    public static final String ORE_FINESTRA = "carico.trasporto.ampiezzaFinestraOre";
+    /** Chiave del 15/12 sostituita dalle due precedenti: se c'e' ancora nel file, all'avvio si avvisa. */
+    public static final String FINESTRA_CARICO_VECCHIA = "carico.trasporto.finestraCarico";
+
+    /** Ora di carico predefinita; vuota o scritta male = nessuna (con avviso nel log). */
+    public java.time.LocalTime oraCarico() {
+        String v = valore(ORA_CARICO);
+        if (v == null || v.isBlank()) return null;
+        try {
+            return java.time.LocalTime.parse(v.trim().length() == 4 ? "0" + v.trim() : v.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            System.getLogger(ConfigurazioneWeb.class.getName()).log(System.Logger.Level.WARNING,
+                    ORA_CARICO + "=" + v + " non e' un'ora (es. 08:00): ignorata");
+            return null;
+        }
+    }
+
+    /** Ampiezza predefinita in ore; vuota o fuori da 1-24 = nessuna (si usano 2 ore). */
+    public Integer oreFinestra() {
+        String v = valore(ORE_FINESTRA);
+        if (v == null || v.isBlank()) return null;
+        try {
+            int n = Integer.parseInt(v.trim());
+            if (n >= 1 && n <= 24) return n;
+        } catch (NumberFormatException e) {
+            // sotto
+        }
+        System.getLogger(ConfigurazioneWeb.class.getName()).log(System.Logger.Level.WARNING,
+                ORE_FINESTRA + "=" + v + " non e' un numero di ore da 1 a 24: ignorata");
+        return null;
+    }
 
     /** Parametri per l'ordine di trasporto; incompleti = pulsante spento con la spiegazione. */
     public it.eone.carico.core.servizi.OrdineTrasportoService.Parametri parametriTm() {

@@ -48,10 +48,10 @@ public class GestioneViaggiService {
 
     /** Dati del trasporto modificabili dall'ufficio spedizioni. */
     public record Testata(LocalDate dataCarico, String vettore, String vettore2, Mezzo mezzo, DatiCamion datiCamion,
-                          String finestraCarico, String noteTrasporto) {
-        /** Senza i dati della richiesta di trasporto: restano quelli che ha il Viaggio. */
+                          java.time.LocalTime oraCarico, Integer oreFinestra, String noteTrasporto) {
+        /** Senza i dati della richiesta di trasporto (note null): restano quelli che ha il Viaggio. */
         public Testata(LocalDate dataCarico, String vettore, String vettore2, Mezzo mezzo, DatiCamion datiCamion) {
-            this(dataCarico, vettore, vettore2, mezzo, datiCamion, null, null);
+            this(dataCarico, vettore, vettore2, mezzo, datiCamion, null, null, null);
         }
     }
 
@@ -64,6 +64,24 @@ public class GestioneViaggiService {
     }
 
     // ------------------------------------------------------------------ consultazione
+
+    /**
+     * Programma spedizione (17/12): i Viaggi ancora da spedire con data di carico nel periodo, per data, ora di carico
+     * e numero. I Viaggi gia' spediti non ci sono.
+     */
+    public it.eone.carico.core.stampe.DocumentiCarico.ProgrammaSpedizione programmaSpedizione(String societa,
+                                                                                               LocalDate dal, LocalDate al) {
+        if (dal == null || al == null || al.isBefore(dal)) {
+            throw new TransizioneNonAmmessa("Periodo del programma: indicare dal e al, con al non prima di dal");
+        }
+        List<Viaggio> viaggi = new ArrayList<>(elenco(new FiltroViaggi(societa, dal, al, null, null, null)).stream()
+                .filter(v -> v.stato() != StatoCarico.SPEDITO).toList());
+        java.time.LocalTime nessuna = java.time.LocalTime.MAX;
+        viaggi.sort(Comparator.comparing((Viaggio v) -> v.dataCarico().orElse(LocalDate.MAX))
+                .thenComparing(v -> v.oraCarico().orElse(oraPredefinita == null ? nessuna : oraPredefinita))
+                .thenComparing(v -> v.id().orElse(Long.MAX_VALUE)));
+        return documenti().programma(viaggi, dal, al, v -> avanzamento(v).testo(), this::finestraCarico);
+    }
 
     /** Numeri dei Viaggi per stato e liste di lavoro del backoffice, per il riquadro del menu (17/12). */
     public ViaggioRepository.Riepilogo riepilogo(String societa) {
@@ -193,15 +211,25 @@ public class GestioneViaggiService {
 
     // ------------------------------------------------------------------ richiesta di trasporto (15/12)
 
-    private volatile String finestraPredefinita;
+    /** Ampiezza della finestra quando ne' il Viaggio ne' il file la indicano. */
+    public static final int ORE_FINESTRA_DI_BASE = 2;
 
-    /** Finestra di carico che si usa quando il Viaggio non ne ha una (dal file di configurazione). */
-    public void usaFinestraCarico(String finestra) {
-        this.finestraPredefinita = finestra == null || finestra.isBlank() ? null : finestra.trim();
+    private volatile java.time.LocalTime oraPredefinita;
+    private volatile Integer orePredefinite;
+
+    /** Ora di carico e ampiezza in ore usate quando il Viaggio non le indica (dal file di configurazione, 17/12). */
+    public void usaFinestraCarico(java.time.LocalTime ora, Integer ore) {
+        this.oraPredefinita = ora;
+        this.orePredefinite = ore;
     }
 
-    public java.util.Optional<String> finestraCaricoPredefinita() {
-        return java.util.Optional.ofNullable(finestraPredefinita);
+    public java.util.Optional<java.time.LocalTime> oraCaricoPredefinita() { return java.util.Optional.ofNullable(oraPredefinita); }
+    public int oreFinestraPredefinite() { return orePredefinite == null ? ORE_FINESTRA_DI_BASE : orePredefinite; }
+
+    /** La finestra del Viaggio per il vettore, con i valori predefiniti dove mancano: "8:00-10:00"; vuota senza ora. */
+    public String finestraCarico(Viaggio v) {
+        java.time.LocalTime ora = v.oraCarico().orElse(oraPredefinita);
+        return Viaggio.testoFinestra(ora, v.oreFinestra().orElse(oreFinestraPredefinite()));
     }
 
     /**
@@ -211,12 +239,12 @@ public class GestioneViaggiService {
     public it.eone.carico.core.stampe.DocumentiCarico.RichiestaTrasporto emettiRichiestaTrasporto(String societa,
                                                                                                    long idViaggio) {
         Viaggio v = dettaglio(societa, idViaggio);
-        String impronta = it.eone.carico.core.stampe.DocumentiCarico.impronta(v, finestraPredefinita);
+        String impronta = it.eone.carico.core.stampe.DocumentiCarico.impronta(v, finestraCarico(v));
         Viaggio.RichiestaTrasportoEmessa prima = v.richiestaTrasporto().orElse(null);
         boolean uguale = prima != null && prima.impronta().equals(impronta);
         int revisione = prima == null ? 1 : uguale ? prima.revisione() : prima.revisione() + 1;
         java.time.LocalDateTime ora = uguale ? prima.emessaIl() : java.time.LocalDateTime.now().withNano(0);
-        var richiesta = documenti().richiestaTrasporto(v, revisione, ora, finestraPredefinita);
+        var richiesta = documenti().richiestaTrasporto(v, revisione, ora, finestraCarico(v));
         if (!uguale) {
             v.impostaRichiestaTrasporto(new Viaggio.RichiestaTrasportoEmessa(revisione, ora, impronta));
             viaggi.salva(v);
@@ -230,7 +258,7 @@ public class GestioneViaggiService {
      */
     public java.util.Optional<String> richiestaDaRimandare(Viaggio v) {
         return v.richiestaTrasporto()
-                .filter(r -> !r.impronta().equals(it.eone.carico.core.stampe.DocumentiCarico.impronta(v, finestraPredefinita)))
+                .filter(r -> !r.impronta().equals(it.eone.carico.core.stampe.DocumentiCarico.impronta(v, finestraCarico(v))))
                 .map(r -> "rev. " + r.revisione() + " del "
                         + r.emessaIl().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
     }
@@ -276,8 +304,11 @@ public class GestioneViaggiService {
         v.impostaVettori(vuotoANull(t.vettore()), vuotoANull(t.vettore2()));
         v.impostaMezzo(t.mezzo());
         v.impostaDatiCamion(t.datiCamion() == null ? DatiCamion.VUOTI : t.datiCamion());
-        if (t.finestraCarico() != null) v.impostaFinestraCarico(t.finestraCarico());
-        if (t.noteTrasporto() != null) v.impostaNoteTrasporto(t.noteTrasporto());
+        if (t.noteTrasporto() != null) {
+            // testata completa (pagina del Viaggio): ora e ampiezza vuote = quelle predefinite
+            v.impostaNoteTrasporto(t.noteTrasporto());
+            v.impostaFinestraCarico(t.oraCarico(), t.oreFinestra());
+        }
         viaggi.salva(v);
         return v;
     }
@@ -435,6 +466,44 @@ public class GestioneViaggiService {
             case CHIUSO -> "6 camion chiuso";
             case SPEDITO -> "7 consegne create";
         };
+    }
+
+    /**
+     * A che punto e' il Viaggio (17/12): una sola risposta. Fino al prelievo lo stato e' delle tappe (ognuna ha il suo
+     * prelievo), quindi il Viaggio e' alla tappa piu' indietro, con il conto delle tappe prelevate; da "disponibile"
+     * in poi e' del Viaggio (un solo camion).
+     *
+     * @param passo 0 composizione, 1 prelievo, 2 disponibile, 3 in carico, 4 camion chiuso, 5 consegne create
+     */
+    public record Avanzamento(int passo, String testo, int tappe, int tappePrelevate) implements java.io.Serializable {
+    }
+
+    public static Avanzamento avanzamento(Viaggio v) {
+        List<Bpm> tappe = v.bpm().stream().filter(b -> !b.righe().isEmpty()).toList();
+        int prelevate = (int) tappe.stream().filter(b -> b.statoPreparazione() == StatoPreparazione.PRELIEVO_PREPARATO).count();
+        if (v.stato() == StatoCarico.IN_COMPOSIZIONE) {
+            if (tappe.isEmpty()) {
+                return new Avanzamento(0, "in composizione, senza righe", 0, 0);
+            }
+            StatoPreparazione minimo = tappe.stream().map(Bpm::statoPreparazione)
+                    .min(Comparator.comparingInt(StatoPreparazione::codice)).orElseThrow();
+            boolean inPrelievo = tappe.stream().anyMatch(b -> b.statoPreparazione().codice() >= StatoPreparazione.DA_PREPARARE.codice());
+            String testo = descrivi(minimo) + (tappe.size() > 1 && inPrelievo
+                    ? " · " + prelevate + " di " + tappe.size() + " tappe prelevate" : "");
+            return new Avanzamento(inPrelievo ? 1 : 0, testo, tappe.size(), prelevate);
+        }
+        int passo = switch (v.stato()) {
+            case DISPONIBILE -> 2;
+            case IN_CARICO -> 3;
+            case CHIUSO -> 4;
+            default -> 5;
+        };
+        String testo = descrivi(v.stato());
+        if (v.stato() == StatoCarico.SPEDITO) {
+            boolean umDaFare = v.bpm().stream().anyMatch(b -> b.consegna().isPresent() && !b.uscitaMerci());
+            testo += umDaFare ? " · UM da registrare" : " · UM registrata";
+        }
+        return new Avanzamento(passo, testo, tappe.size(), prelevate);
     }
 
     /** Testo dello stato di preparazione del BPM, come nel menu "Mod. stato" di R/3. */

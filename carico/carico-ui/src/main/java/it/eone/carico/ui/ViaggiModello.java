@@ -30,7 +30,8 @@ public class ViaggiModello implements Serializable {
                           long righeCoperte, BigDecimal kg, int pallet, Optional<BigDecimal> lordoStimatoKg,
                           Optional<BigDecimal> saturazionePerc, boolean oltreCapacita, String vettore, String targa,
                           List<String> avvisi, String consegne, boolean uscitaMerciDaRegistrare,
-                          String ordineTrasporto, boolean ordineTrasportoDaCreare) implements Serializable {
+                          String ordineTrasporto, boolean ordineTrasportoDaCreare,
+                          GestioneViaggiService.Avanzamento avanzamento) implements Serializable {
     }
 
     private transient GestioneViaggiService servizio;
@@ -123,7 +124,7 @@ public class ViaggiModello implements Serializable {
         return new Sintesi(v.id().orElse(0L), v.dataCarico().orElse(null), v.stato(), v.bpm().size(),
                 String.join(", ", dest), righe, coperte, kg, stima.pallet(), stima.pesoLordoKg(), perc, oltre,
                 v.vettore().orElse(""), v.datiCamion().targa() == null ? "" : v.datiCamion().targa(), avvisi,
-                GestioneViaggiService.consegne(v), umDaRegistrare, fo, foDaCreare);
+                GestioneViaggiService.consegne(v), umDaRegistrare, fo, foDaCreare, GestioneViaggiService.avanzamento(v));
     }
 
     private static String pulito(String s) {

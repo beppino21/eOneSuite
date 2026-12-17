@@ -76,7 +76,11 @@ public abstract class AvvioWebCarico implements ServletContextListener {
             s.viaggi().usaMezzi(new it.eone.carico.core.persistenza.JdbcMezzi(pool));
             s.viaggi().usaVettori(new it.eone.carico.core.persistenza.JdbcVettori(pool));   // schema 0.4
             s.viaggi().usaCondizioniTrasporto(config.condizioniTrasporto());
-            s.viaggi().usaFinestraCarico(config.valore(ConfigurazioneWeb.FINESTRA_CARICO));
+            s.viaggi().usaFinestraCarico(config.oraCarico(), config.oreFinestra());
+            if (config.valore(ConfigurazioneWeb.FINESTRA_CARICO_VECCHIA) != null) {
+                System.getLogger(AvvioWebCarico.class.getName()).log(System.Logger.Level.WARNING, ConfigurazioneWeb.FINESTRA_CARICO_VECCHIA + " non si usa piu' (17/12): "
+                        + "indicare " + ConfigurazioneWeb.ORA_CARICO + " e " + ConfigurazioneWeb.ORE_FINESTRA);
+            }
             CaricoUi.installa(new CaricoUi.Installazione(FonteCruscotto.di(s.cruscotto()), s.viaggi(),
                     config.societa(), config.stabilimento(), SessioneCarico::verifica,
                     s.operazioni(), config::caricoManualeAmmesso, SessioneCarico::loginCollegato,

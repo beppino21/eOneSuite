@@ -308,9 +308,51 @@ public class ViaggioUI extends PageBean implements Serializable {
     public String getTitolo() {
         var v = m_modello.viaggio();
         if (v == null) return "Viaggio";
-        return "Viaggio " + m_modello.idViaggio() + " – " + GestioneViaggiService.descrivi(v.stato())
+        return "Viaggio " + m_modello.idViaggio() + " – " + GestioneViaggiService.avanzamento(v).testo()
                 + (v.conduzione() == it.eone.carico.core.modello.Conduzione.MANUALE ? " – carico MANUALE (ufficio)" : "");
     }
+
+    // ------------------------------------------------------------------ indicatore di avanzamento (17/12)
+
+    /** Un passo dell'indicatore: fatto (verde), attuale (blu, grassetto) o da fare (grigio). */
+    public static class Passo implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private final String testo;
+        private final int stato;   // -1 fatto, 0 attuale, 1 da fare
+        Passo(String testo, int stato) { this.testo = testo; this.stato = stato; }
+        public String getTesto() { return (stato < 0 ? "\u2713 " : "") + testo; }
+        public String getSfondo() { return stato < 0 ? "#C8E6C9" : stato == 0 ? "#BBDEFB" : "#EEEEEE"; }
+        public String getColore() { return stato > 0 ? "#9E9E9E" : "#000000"; }
+        public String getCarattere() { return stato == 0 ? "weight:bold" : null; }
+    }
+
+    private Passo passo(int i) {
+        var v = m_modello.viaggio();
+        if (v == null) return new Passo("", 1);
+        var a = GestioneViaggiService.avanzamento(v);
+        if (i <= 5) {
+            String[] nomi = {"Composizione", "Prelievo", "4 Disponibile", "5 In carico", "6 Camion chiuso", "7 Consegne create"};
+            String t = nomi[i];
+            if (i == 1 && a.tappe() > 1) t += " " + a.tappePrelevate() + "/" + a.tappe();
+            return new Passo(t, Integer.compare(i, a.passo()));
+        }
+        boolean spedito = a.passo() == 5;
+        if (i == 6) {
+            boolean umDaFare = v.bpm().stream().anyMatch(b -> b.consegna().isPresent() && !b.uscitaMerci());
+            return new Passo("Uscita merci", !spedito ? 1 : umDaFare ? 0 : -1);
+        }
+        // il FO nasce dalle consegne: prima della spedizione e' da fare; dopo, attuale finche' non e' creato
+        return new Passo("Ordine di trasporto", !spedito ? 1 : v.ordineTrasportoDaCreare() ? 0 : -1);
+    }
+
+    public Passo getP0() { return passo(0); }
+    public Passo getP1() { return passo(1); }
+    public Passo getP2() { return passo(2); }
+    public Passo getP3() { return passo(3); }
+    public Passo getP4() { return passo(4); }
+    public Passo getP5() { return passo(5); }
+    public Passo getP6() { return passo(6); }
+    public Passo getP7() { return passo(7); }
 
     public String getAvvisoAllineamento() { return m_modello.viaggio() == null ? "" : m_modello.avvisoAllineamento(); }
     public boolean isConAvvisoAllineamento() { return !getAvvisoAllineamento().isEmpty(); }
@@ -404,8 +446,20 @@ public class ViaggioUI extends PageBean implements Serializable {
         return v != null && CaricoUi.get().viaggi().richiestaDaRimandare(v).isPresent() ? "#FFF3E0" : null;
     }
 
-    public String getFinestraPredefinita() {
-        return CaricoUi.get().viaggi().finestraCaricoPredefinita().map(f -> "predefinita: " + f).orElse("es. 8:00-12:00");
+    public String getOraPredefinita() {
+        return CaricoUi.get().viaggi().oraCaricoPredefinita()
+                .map(o -> o.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))).orElse("es. 08:00");
+    }
+
+    public String getOrePredefinite() {
+        return String.valueOf(CaricoUi.get().viaggi().oreFinestraPredefinite());
+    }
+
+    /** "Finestra 8:00-10:00" calcolata, accanto ai due campi. */
+    public String getFinestraCalcolata() {
+        if (m_modello.viaggio() == null) return "";
+        String f = CaricoUi.get().viaggi().finestraCarico(m_modello.viaggio());
+        return f.isEmpty() ? "finestra da concordare" : "finestra " + f;
     }
 
     /** Etichette pallet di tutto il Viaggio (due copie per foglio, un foglio per pallet). */
@@ -530,10 +584,38 @@ public class ViaggioUI extends PageBean implements Serializable {
         public String getIndirizzo() { return isBpm() ? m_modello.indirizzo(b()) : ""; }
 
         public String getDescrizione() {
-            return isBpm() ? GestioneViaggiService.descrivi(b().statoComposizione()) : (r().descrizione() == null ? "" : r().descrizione());
+            // 17/12: sul BPM non piu' lo stato di composizione A/B/C (ereditato da R/3, non allineato), ma una sintesi
+            if (isBpm()) {
+                int n = b().righe().size();
+                return n == 1 ? "1 riga" : n + " righe";
+            }
+            return r().descrizione() == null ? "" : r().descrizione();
         }
+        /**
+         * Stato della tappa (17/12): fino al prelievo il suo stato di preparazione; dopo, quello che succede alla tappa
+         * nella fase del Viaggio (colli caricati, consegna, uscita merci). Lo stato del Viaggio e' nel titolo.
+         */
         public String getStato() {
-            return isBpm() ? GestioneViaggiService.descrivi(b().statoPreparazione()) : "";
+            if (!isBpm()) return "";
+            var v = m_modello.viaggio();
+            switch (v.stato()) {
+                case IN_COMPOSIZIONE:
+                    return GestioneViaggiService.descrivi(b().statoPreparazione());
+                case DISPONIBILE:
+                    return "Prelevata, pronta al carico";
+                case IN_CARICO:
+                case CHIUSO: {
+                    long id = b().id().orElse(-1L);
+                    var colli = v.colli().stream().filter(c -> c.idBpm() == id).toList();
+                    if (colli.isEmpty()) return "Nessun collo caricato";
+                    java.math.BigDecimal kg = colli.stream().map(it.eone.carico.core.modello.Collo::pesoLordoKg)
+                            .filter(java.util.Objects::nonNull).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+                    return colli.size() + (colli.size() == 1 ? " collo, " : " colli, ") + Formati.kg(kg) + " kg caricati";
+                }
+                default:
+                    return b().consegna().map(c -> "Consegna " + c + (b().uscitaMerci() ? " · UM registrata" : " · UM da registrare"))
+                            .orElse("Nessuna consegna");
+            }
         }
         public String getKg() {
             return Formati.kg(isBpm() ? b().righe().stream().map(RigaBpm::quantita).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add) : r().quantita());

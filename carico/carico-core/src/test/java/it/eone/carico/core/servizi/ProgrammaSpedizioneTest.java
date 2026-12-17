@@ -1,0 +1,77 @@
+package it.eone.carico.core.servizi;
+
+import it.eone.carico.core.modello.Mezzo;
+import it.eone.carico.core.modello.RiferimentoSchedulazione;
+import it.eone.carico.core.modello.StatoCarico;
+import it.eone.carico.core.modello.TransizioneNonAmmessa;
+import it.eone.carico.core.modello.Viaggio;
+import it.eone.carico.core.porte.ConnettoreSap.IndirizzoSpedizione;
+import it.eone.carico.core.porte.ConnettoreSap.SchedulazioneAperta;
+import it.eone.carico.core.regole.CalcoloStima;
+import it.eone.carico.core.servizi.PreparazioneCaricoServiceTest.RepositoryInMemoria;
+import it.eone.carico.core.servizi.PreparazioneCaricoServiceTest.SapFinto;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Programma spedizione (17/12): Viaggi da spedire nel periodo, per giorno e ora di carico. */
+class ProgrammaSpedizioneTest {
+
+    private final RepositoryInMemoria repo = new RepositoryInMemoria();
+    private final SapFinto sap = new SapFinto() {
+        @Override public Map<String, IndirizzoSpedizione> indirizzi(Collection<String> codici) {
+            return Map.of("1000076", new IndirizzoSpedizione("1000076", "Rossi Spa", "Via Roma 1", "42015", "Correggio", "RE", "IT"),
+                    "22", new IndirizzoSpedizione("22", "Trasporti Bianchi Srl", "Via Emilia 5", "42100", "Reggio Emilia", "RE", "IT"));
+        }
+    };
+    private final PreparazioneCaricoService preparazione = new PreparazioneCaricoService(repo, sap,
+            PreparazioneCaricoServiceTest.IMBALLI, PreparazioneCaricoServiceTest.UN_DESTINATARIO, new CalcoloStima());
+    private final GestioneViaggiService viaggi = new GestioneViaggiService(repo, preparazione);
+
+    private Viaggio viaggio(LocalDate data, String ordine, LocalTime ora) {
+        Viaggio v = preparazione.nuovoViaggio("LAMP", data, "1000076", "1000076");
+        preparazione.aggiungiSchedulazione(v, v.bpm().get(0), new SchedulazioneAperta(
+                new RiferimentoSchedulazione(ordine, "10", "1"), "1000076", "1000076", "A62915", "1120 FT 662",
+                new BigDecimal("900"), new BigDecimal("900"), "KG", data, "OR", "PL01", "SP01", null, "ZI004", "06",
+                null, null, null));
+        v.impostaVettori("22", null);
+        v.impostaMezzo(new Mezzo("BIL", new BigDecimal("24000"), 33));
+        v.impostaFinestraCarico(ora, null);
+        repo.salva(v);
+        return v;
+    }
+
+    @Test
+    void soloIViaggiDaSpedireNelPeriodoPerGiornoEOraDiCarico() {
+        LocalDate domani = LocalDate.of(2026, 12, 18);
+        Viaggio pomeriggio = viaggio(domani, "701", LocalTime.of(14, 0));
+        Viaggio mattina = viaggio(domani, "702", LocalTime.of(8, 0));
+        Viaggio dopo = viaggio(domani.plusDays(2), "703", null);
+        viaggio(domani.plusDays(10), "704", null);                 // fuori periodo
+        Viaggio spedito = viaggio(domani, "705", null);
+        spedito.ripristinaStato(StatoCarico.SPEDITO);
+        repo.salva(spedito);
+        viaggi.usaFinestraCarico(LocalTime.of(10, 0), 2);
+
+        var p = viaggi.programmaSpedizione("LAMP", domani, domani.plusDays(6));
+
+        assertEquals(List.of(mattina.id().get(), pomeriggio.id().get(), dopo.id().get()),
+                p.viaggi().stream().map(v -> v.dati().idViaggio()).toList(), "giorno, poi ora (vuota = quella del file)");
+        var primo = p.viaggi().get(0);
+        assertEquals("8:00-10:00", primo.finestra());
+        assertEquals("10:00-12:00", p.viaggi().get(2).finestra(), "ora predefinita del file");
+        assertEquals("Rossi Spa", primo.dati().tappe().get(0).nomeDestinatario());
+        assertEquals(new BigDecimal("24000"), primo.portataKg());
+        assertTrue(primo.stato().startsWith("0 "), "stato del Viaggio: " + primo.stato());
+        assertThrows(TransizioneNonAmmessa.class, () -> viaggi.programmaSpedizione("LAMP", domani, domani.minusDays(1)));
+    }
+}

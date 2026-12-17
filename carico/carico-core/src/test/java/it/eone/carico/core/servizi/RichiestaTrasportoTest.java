@@ -61,14 +61,14 @@ class RichiestaTrasportoTest {
         Viaggio v = viaggio();
         date.put(new RiferimentoSchedulazione("637", "10", "1"), LocalDate.of(2026, 12, 18));
         date.put(new RiferimentoSchedulazione("638", "10", "1"), LocalDate.of(2026, 12, 19));
-        viaggi.usaFinestraCarico("8:00-12:00");
+        viaggi.usaFinestraCarico(java.time.LocalTime.of(8, 0), null);
 
         var r = viaggi.emettiRichiestaTrasporto("LAMP", v.id().orElseThrow());
 
         assertEquals(1, r.revisione());
         assertEquals("Trasporti Bianchi Srl", r.nomeVettore());
         assertTrue(r.indirizzoVettore().contains("Reggio Emilia"));
-        assertEquals("8:00-12:00", r.finestraCarico(), "predefinita dal file");
+        assertEquals("8:00-10:00", r.finestraCarico(), "ora dal file, ampiezza di base 2 ore");
         assertEquals(1, r.tappe().size());
         var t = r.tappe().get(0);
         assertEquals("Rossi Spa", t.nome());
@@ -109,5 +109,24 @@ class RichiestaTrasportoTest {
         repo.salva(v);
         var e = assertThrows(TransizioneNonAmmessa.class, () -> viaggi.emettiRichiestaTrasporto("LAMP", v.id().get()));
         assertTrue(e.getMessage().contains("vettore"));
+    }
+
+    @Test
+    void oraEAmpiezzaDelViaggioPrevalgonoSuQuelleDelFileECambianoLaRevisione() {
+        Viaggio v = viaggio();
+        viaggi.usaFinestraCarico(java.time.LocalTime.of(8, 0), 2);
+        var prima = viaggi.emettiRichiestaTrasporto("LAMP", v.id().orElseThrow());
+        assertEquals("8:00-10:00", prima.finestraCarico());
+
+        v.impostaFinestraCarico(java.time.LocalTime.of(13, 30), 3);
+        repo.salva(v);
+        assertTrue(viaggi.richiestaDaRimandare(v).isPresent(), "la finestra e' cambiata: da rimandare");
+        var dopo = viaggi.emettiRichiestaTrasporto("LAMP", v.id().orElseThrow());
+        assertEquals("13:30-16:30", dopo.finestraCarico());
+        assertEquals(2, dopo.revisione());
+
+        v.impostaFinestraCarico(null, null);
+        viaggi.usaFinestraCarico(null, null);
+        assertEquals("", viaggi.finestraCarico(v), "senza ora: da concordare");
     }
 }
