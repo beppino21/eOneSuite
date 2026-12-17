@@ -93,8 +93,8 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                     INSERT INTO carico_core.viaggio (societa, data_carico, vettore, vettore2, mezzo, mezzo_portata_kg,
                         mezzo_posti_pallet, targa, targa_rimorchio, container, sigilli, peso_vgm_kg, stato, conduzione,
                         fo_numero, fo_uuid, fo_esito, fo_nota, finestra_carico, note_trasporto, rt_revisione,
-                        rt_emessa_il, rt_impronta)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id_viaggio""";
+                        rt_emessa_il, rt_impronta, paese_targa)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id_viaggio""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setString(1, v.societa());
                 parametriTestata(c, ps, 2, v, m, d);
@@ -111,7 +111,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                         mezzo_portata_kg = ?, mezzo_posti_pallet = ?, targa = ?, targa_rimorchio = ?, container = ?,
                         sigilli = ?, peso_vgm_kg = ?, stato = ?, conduzione = ?, fo_numero = ?, fo_uuid = ?,
                         fo_esito = ?, fo_nota = ?, finestra_carico = ?, note_trasporto = ?, rt_revisione = ?,
-                        rt_emessa_il = ?, rt_impronta = ?, modificato_il = now()
+                        rt_emessa_il = ?, rt_impronta = ?, paese_targa = ?, modificato_il = now()
                     WHERE id_viaggio = ? AND societa = ?""";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 int i = parametriTestata(c, ps, 1, v, m, d);
@@ -125,7 +125,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         }
     }
 
-    /** Imposta i 22 parametri modificabili della testata da {@code primo}; restituisce l'indice successivo.
+    /** Imposta i 23 parametri modificabili della testata da {@code primo}; restituisce l'indice successivo.
      *  La societa' non si modifica: si scrive solo nell'INSERT. */
     private int parametriTestata(Connection c, PreparedStatement ps, int primo, Viaggio v, Mezzo m, DatiCamion d)
             throws SQLException {
@@ -160,6 +160,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
         }
         ps.setTimestamp(i++, rt == null ? null : java.sql.Timestamp.valueOf(rt.emessaIl()));
         ps.setString(i++, rt == null ? null : rt.impronta());
+        ps.setString(i++, d.paeseTarga());
         return i;
     }
 
@@ -387,6 +388,43 @@ public class JdbcViaggioRepository implements ViaggioRepository {
     }
 
     @Override
+    public Riepilogo riepilogo(String societa) {
+        String perStato = "SELECT stato, count(*) FROM carico_core.viaggio WHERE societa = ? GROUP BY stato";
+        String um = """
+                SELECT count(DISTINCT v.id_viaggio) FROM carico_core.viaggio v
+                  JOIN carico_core.bpm b ON b.id_viaggio = v.id_viaggio
+                 WHERE v.societa = ? AND v.stato = ? AND b.consegna IS NOT NULL AND NOT b.uscita_merci""";
+        String fo = """
+                SELECT count(DISTINCT v.id_viaggio) FROM carico_core.viaggio v
+                  JOIN carico_core.bpm b ON b.id_viaggio = v.id_viaggio
+                 WHERE v.societa = ? AND b.consegna IS NOT NULL AND (v.fo_esito IS NULL OR v.fo_esito = 'IN_CORSO')""";
+        try (Connection c = dataSource.getConnection()) {
+            java.util.Map<StatoCarico, Integer> m = new java.util.EnumMap<>(StatoCarico.class);
+            try (PreparedStatement ps = c.prepareStatement(perStato)) {
+                ps.setString(1, societa);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        m.put(StatoCarico.daCodice(rs.getInt(1)), rs.getInt(2));
+                    }
+                }
+            }
+            int nUm, nFo;
+            try (PreparedStatement ps = c.prepareStatement(um)) {
+                ps.setString(1, societa);
+                ps.setInt(2, StatoCarico.SPEDITO.codice());
+                try (ResultSet rs = ps.executeQuery()) { rs.next(); nUm = rs.getInt(1); }
+            }
+            try (PreparedStatement ps = c.prepareStatement(fo)) {
+                ps.setString(1, societa);
+                try (ResultSet rs = ps.executeQuery()) { rs.next(); nFo = rs.getInt(1); }
+            }
+            return new Riepilogo(m, nUm, nFo);
+        } catch (SQLException e) {
+            throw new PersistenzaException("Riepilogo dei Viaggi non letto", e);
+        }
+    }
+
+    @Override
     public List<Viaggio> conOrdineTrasportoDaCreare(String societa) {
         String sql = """
                 SELECT DISTINCT v.id_viaggio, v.data_carico FROM carico_core.viaggio v
@@ -519,7 +557,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                 Array sig = rs.getArray("sigilli");
                 List<String> sigilli = sig == null ? List.of() : Arrays.asList((String[]) sig.getArray());
                 v.impostaDatiCamion(new DatiCamion(rs.getString("targa"), rs.getString("targa_rimorchio"),
-                        rs.getString("container"), sigilli, rs.getBigDecimal("peso_vgm_kg")));
+                        rs.getString("container"), sigilli, rs.getBigDecimal("peso_vgm_kg"), rs.getString("paese_targa")));
                 v.ripristinaStato(StatoCarico.daCodice(rs.getInt("stato")));
                 java.sql.Timestamp creato = rs.getTimestamp("creato_il");
                 v.ripristinaCreatoIl(creato == null ? null : creato.toLocalDateTime().toLocalDate());

@@ -213,6 +213,37 @@ class ViaggiModelliTest {
     }
 
     @Test
+    void ilViaggioChiusoDaFcsSiSpedisceDallaPaginaDelViaggioInDueClic() {
+        Viaggio v = disponibile();
+        OperazioniCaricoService op = new OperazioniCaricoService(repo, sap);
+        long id = v.id().get();
+        long idBpm = v.bpm().get(0).id().orElseThrow();
+        op.iniziaCarico("LAMP", id);
+        op.registraCollo("LAMP", id, new it.eone.carico.core.modello.Collo("E2801", idBpm, v.bpm().get(0).righe().get(0).riga(), "P300",
+                new BigDecimal("200"), new BigDecimal("213"), java.time.Instant.now()));
+        ViaggioModello vm = new ViaggioModello(gestione, "LAMP", id);
+        vm.carica(false);
+        assertFalse(vm.isSpedibile(), "in carico: non ancora");
+
+        op.chiudiCamion("LAMP", id);
+        vm.carica(false);
+        assertTrue(vm.isRiapribile());
+        vm.riapriCamion(op, "beppe");
+        assertEquals(StatoCarico.IN_CARICO, vm.viaggio().stato(), "riaperto: FCS puo' correggere");
+        op.chiudiCamion("LAMP", id);
+        vm.carica(false);
+        assertTrue(vm.isSpedibile());
+        assertEquals(null, vm.spedisci(op, "beppe"));
+        assertTrue(vm.isConfermaSpedizione(), "il primo clic chiede conferma");
+        var esito = vm.spedisci(op, "beppe");
+        assertEquals(List.of("80000001"), esito.consegne());
+        vm.carica(false);
+        assertEquals(StatoCarico.SPEDITO, vm.viaggio().stato());
+        assertFalse(vm.isSpedibile());
+        assertFalse(vm.isRiapribile());
+    }
+
+    @Test
     void unaQuantitaScrittaMaleNonArrivaAlNucleo() {
         Viaggio v = disponibile();
         OperazioniCaricoService op = new OperazioniCaricoService(repo, sap);

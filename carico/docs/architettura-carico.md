@@ -294,8 +294,8 @@ un suo errore diventa un avviso, la spedizione resta. Motivo, oltre al controllo
 `PostGoodsIssue` subito dopo la creazione è fallito con `LE_SHP_ODATA_API_OD/026` (consegna 80000313),
 probabilmente perché la consegna era ancora in elaborazione (FU di TM).
 
-Schema 0.6 (15/12): `carico_schema_v0.6.sql` per i database nuovi; per quelli esistenti le migrazioni in ordine
-(`0.1_to_0.2`, `0.2_to_0.3`, `0.3_to_0.4`, `0.4_to_0.5`, `0.5_to_0.6`, da dove si e'), poi `carico_grants_app.sql`.
+Schema 0.7 (16/12): `carico_schema_v0.7.sql` per i database nuovi; per quelli esistenti le migrazioni in ordine
+(`0.1_to_0.2`, `0.2_to_0.3`, `0.3_to_0.4`, `0.4_to_0.5`, `0.5_to_0.6`, `0.6_to_0.7`, da dove si e'), poi `carico_grants_app.sql`.
 
 Da provare sul tenant: la sequenza completa da applicazione con più partite e con due ordini nello stesso BPM;
 la consegna non ancora provata con posizioni senza partita.
@@ -311,6 +311,11 @@ la consegna non ancora provata con posizioni senza partita.
 - **Blocchi:** blocco di consegna di testata o di schedulazione e credito non approvato (`TotalCreditCheckStatus`
   B o C) si mostrano nella colonna "Blocco SAP"; un ordine bloccato non entra in un Viaggio (la consegna verrebbe
   rifiutata a camion chiuso).
+  Il credito cambia nel tempo (esposizione del cliente, modifiche all'ordine): i blocchi di testata si rileggono
+  da SAP anche quando il Viaggio diventa "Disponibile per il carico", che si ferma con l'elenco degli ordini
+  bloccati (16/12). Se SAP non risponde si prosegue: l'ultima parola resta alla creazione della consegna.
+  Se SAP rifiuta la consegna di una tappa, le consegne gia' create restano, il Viaggio resta a camion chiuso e,
+  sbloccato l'ordine, si ripreme Spedisci: si creano solo le consegne mancanti, senza rileggere niente.
 - **Imballo:** codice e origine, S = specifico per cliente e materiale, G = generale per il materiale, nel
   cruscotto e nelle righe del Viaggio.
 
@@ -655,7 +660,8 @@ non una regola di processo.
 - **Condizioni di spedizione rilevanti per il trasporto** nel `.properties` del cliente
   (`carico.tm.condizioniSpedizione`, Lamplast `05,06`): solo queste generano la freight unit. Il Viaggio avvisa,
   con una fascia arancione, quali tappe hanno ordini con un'altra condizione e resterebbero fuori dall'ordine di
-  trasporto. La condizione si legge dalla testata degli ordini (`A_SalesOrder.ShippingCondition`).
+  trasporto. La condizione si legge dalla testata degli ordini (`A_SalesOrder.ShippingCondition`). Se nessuna
+  tappa avra' la freight unit, il pulsante "Crea ordine di trasporto" e' spento (non ci sarebbe niente da mettere).
 - **Organizzazione e gruppo acquisti di trasporto** (`carico.tm.organizzazioneAcquisti`, `carico.tm.gruppoAcquisti`,
   Lamplast `OA01` e `001`, verificati il 15/12 sull'ordine di trasporto 6600000350): useranno il pulsante
   "Crea ordine di trasporto".
@@ -696,3 +702,7 @@ Decisioni con i funzionali: il FO si crea a mano dalla pagina del Viaggio dopo l
 - **Finestra e note**: campi del Viaggio (si salvano con "Salva trasporto"); finestra vuota = `carico.trasporto.finestraCarico` del file.
 - **Revisioni**: all'emissione si registra sul Viaggio revisione, data e un'impronta dei dati (calcolata solo dal Viaggio, senza SAP). Ristampa con dati uguali = stessa revisione; dati cambiati = revisione successiva, e finché non si riemette il Viaggio mostra "modificato dopo la richiesta rev. N: rimandarla al vettore".
 - **Schema 0.6**: `viaggio.finestra_carico`, `note_trasporto`, `rt_revisione`, `rt_emessa_il`, `rt_impronta` (poi `carico_grants_app.sql`).
+- **Veicolo sul FO** (16/12): sulla posizione veicolo che SAP crea con il FO (categoria AVR, tipo TRUC) si scrivono gruppo e tipo di equipment (`TransportationEquipmentGroup` da `carico.tm.gruppoVeicoli`, `TransportationEquipmentType` = "Mezzo TM" dell'anagrafica mezzi), targa (`TranspEquipmentPlateNumber`, dai dati camion) e paese (`TranspEquipRegistrationCountry`: il paese della targa nei dati camion del Viaggio; se vuoto `carico.tm.paeseTarga`; se vuoto anche quello IT). SAP vuole tipo e gruppo insieme (RAP_TM_TOR/039): senza `carico.tm.gruppoVeicoli` il tipo non si manda e la nota lo dice. La posizione si modifica al suo indirizzo diretto `FreightOrderItem(uuid)`: attraverso `FreightOrder(uuid)/_FreightOrderItem(uuid)` SAP risponde 501 (navigazione non di composizione). Tipi generici, non i camion del vettore. Se la scrittura fallisce il FO resta valido e la nota lo dice.
+
+- **Consegne di un Viaggio caricato da FCS** (17/12): a camion chiuso, la pagina del Viaggio mostra "Crea consegne", con conferma al secondo clic. La consegna la crea l'ufficio (vettore in SAP e DDT dalla consegna), non FCS; `POST /api/carico/viaggi/{id}/spedizione` resta per un'eventuale automazione. Il carico manuale ha lo stesso pulsante nella sua pagina. Ripetibile se SAP si ferma a meta'. Accanto, "Riapri camion" (6 -> 5, conduzione FCS invariata) finche' nessuna consegna e' creata: FCS corregge, oppure l'ufficio passa al carico manuale.
+- **Riepilogo nel menu** (17/12): accanto alle card, i Viaggi per stato (totale, attivi = non spediti) e le due liste di lavoro del backoffice (uscita merci da registrare, ordini di trasporto da creare), come i riepiloghi di Ticketing ed eWF. Si legge all'apertura del menu e con "Aggiorna"; tre `count` sul database (`ViaggioRepository.riepilogo`). Se il database non risponde il riquadro non compare.

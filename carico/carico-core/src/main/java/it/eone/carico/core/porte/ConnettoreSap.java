@@ -218,6 +218,15 @@ public interface ConnettoreSap {
     }
 
     /**
+     * Blocchi attuali in testata degli ordini (blocco di consegna, credito non approvato), per ordine come indicato dal
+     * chiamante; mancano gli ordini liberi. Il credito cambia nel tempo: si rilegge prima di preparare la merce (16/12).
+     * Di base nessuno (non si sa).
+     */
+    default java.util.Map<String, String> blocchiOrdini(java.util.Collection<String> ordini) {
+        return java.util.Map.of();
+    }
+
+    /**
      * Dati del trasporto che vanno in SAP con la consegna (14/12): il vettore (fornitore SAP) diventa lo spedizioniere
      * della consegna, la targa il "mezzo di trasporto". Servono al DDT, che si stampa dalla consegna.
      */
@@ -288,6 +297,16 @@ public interface ConnettoreSap {
 
     /** Fermate dell'ordine di trasporto nella sequenza di SAP. */
     default List<Fermata> fermate(String uuidOrdine) {
+        throw new UnsupportedOperationException("Ordini di trasporto non disponibili con questo connettore");
+    }
+
+    /**
+     * Veicolo sulla posizione veicolo (categoria AVR) dell'ordine di trasporto (16/12): tipo generico di veicolo
+     * (gruppo e tipo di equipment, non il camion del vettore), targa e paese di immatricolazione. I valori null o
+     * vuoti non si scrivono.
+     */
+    default void impostaVeicolo(String uuidOrdine, String gruppoEquipment, String tipoEquipment, String targa,
+                                String paeseTarga) {
         throw new UnsupportedOperationException("Ordini di trasporto non disponibili con questo connettore");
     }
 

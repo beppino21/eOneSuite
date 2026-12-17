@@ -268,6 +268,21 @@ public class OperazioniCaricoService {
         return v;
     }
 
+    /**
+     * Riapre un camion chiuso da FCS (17/12): torna "in carico" e FCS puo' correggere o aggiungere colli, oppure
+     * l'ufficio lo prende in mano con il carico manuale. Non piu' dopo la creazione di una consegna.
+     */
+    public Viaggio riapriCamion(String societa, long idViaggio, String utente) {
+        Viaggio v = carica(societa, idViaggio);
+        if (v.conduzione() == Conduzione.MANUALE) {
+            throw new TransizioneNonAmmessa("Il Viaggio " + idViaggio + " e' in carico manuale: si riapre dalla sua pagina");
+        }
+        MacchinaStati.riapriCamion(v);
+        viaggi.salva(v);
+        annota(v, null, "CAMION_RIAPERTO", "carico FCS", utente, Origine.UI);
+        return v;
+    }
+
     /** Riapre il camion chiuso per correggere una riga; non piu' dopo la creazione di una consegna. */
     public Viaggio riapriCamionManuale(String societa, long idViaggio, String utente) {
         Viaggio v = carica(societa, idViaggio);

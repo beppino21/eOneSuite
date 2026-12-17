@@ -51,11 +51,12 @@ public class ViaggioModello implements Serializable {
     private String controlloNonRiuscito;
     private boolean confermaAnnullamento;
     private boolean confermaCaricoManuale;
+    private boolean confermaSpedizione;
 
     // testata in modifica (testi come li scrive l'operatore)
     private LocalDate dataCarico;
     private String vettore, vettore2, mezzo, portataKg, postiPallet, targa, targaRimorchio, container, sigilli, vgmKg;
-    private String finestraCarico, noteTrasporto;
+    private String finestraCarico, noteTrasporto, paeseTarga;
 
     public ViaggioModello(GestioneViaggiService servizio, String societa, long idViaggio) {
         this.servizio = servizio;
@@ -73,6 +74,7 @@ public class ViaggioModello implements Serializable {
     /** Rilegge il Viaggio; con {@code daStock} rilegge anche lo stock E e riapplica la copertura. */
     public void carica(boolean daStock) {
         avvisoTrasporto = null;
+        tappeFuoriTrasporto = 0;
         viaggio = servizio().dettaglio(societa, idViaggio);
         if (daStock) {
             esiti = new HashMap<>(servizio().aggiornaDaStock(viaggio));
@@ -82,6 +84,7 @@ public class ViaggioModello implements Serializable {
         copiaTestata();
         confermaAnnullamento = false;
         confermaCaricoManuale = false;
+        confermaSpedizione = false;
     }
 
     /**
@@ -155,6 +158,7 @@ public class ViaggioModello implements Serializable {
         DatiCamion d = viaggio.datiCamion();
         targa = testo(d.targa());
         targaRimorchio = testo(d.targaRimorchio());
+        paeseTarga = testo(d.paeseTarga());
         container = testo(d.container());
         sigilli = String.join(", ", d.sigilli());
         vgmKg = d.pesoVgmKg() == null ? "" : d.pesoVgmKg().stripTrailingZeros().toPlainString();
@@ -175,7 +179,12 @@ public class ViaggioModello implements Serializable {
         }
         List<String> s = vuoto(sigilli) ? List.of()
                 : Arrays.stream(sigilli.split("[,;]")).map(String::trim).filter(x -> !x.isEmpty()).toList();
-        DatiCamion d = new DatiCamion(nulla(targa), nulla(targaRimorchio), nulla(container), s, numero(vgmKg, "Peso VGM"));
+        String paese = nulla(paeseTarga);
+        if (paese != null && !paese.trim().matches("[A-Za-z]{2,3}")) {
+            throw new IllegalArgumentException("Paese della targa: codice ISO di 2 lettere (IT, RO, PL...)");
+        }
+        DatiCamion d = new DatiCamion(nulla(targa), nulla(targaRimorchio), nulla(container), s, numero(vgmKg, "Peso VGM"),
+                paese);
         viaggio = servizio().aggiornaTestata(societa, idViaggio, new Testata(dataCarico, vettore, vettore2, m, d,
                 finestraCarico == null ? "" : finestraCarico, noteTrasporto == null ? "" : noteTrasporto));
         copiaTestata();
@@ -287,6 +296,37 @@ public class ViaggioModello implements Serializable {
 
     public void lasciaStareCaricoManuale() { confermaCaricoManuale = false; }
 
+    /**
+     * Crea le consegne in SAP di un Viaggio caricato da FCS e chiuso (17/12: la consegna la crea l'ufficio, non FCS;
+     * il carico manuale ha lo stesso pulsante nella sua pagina). Primo clic: chiede conferma; secondo: crea.
+     * null = in attesa di conferma. Ripetibile se SAP si ferma a meta': riparte dal BPM senza consegna.
+     */
+    public OperazioniCaricoService.EsitoSpedizione spedisci(OperazioniCaricoService operazioni, String utente) {
+        if (!confermaSpedizione) {
+            confermaSpedizione = true;
+            return null;
+        }
+        confermaSpedizione = false;
+        return operazioni.spedisci(societa, idViaggio, utente, it.eone.carico.core.persistenza.Registro.Origine.UI);
+    }
+
+    public void lasciaStareSpedizione() { confermaSpedizione = false; }
+    public boolean isConfermaSpedizione() { return confermaSpedizione; }
+
+    public void riapriCamion(OperazioniCaricoService operazioni, String utente) {
+        viaggio = operazioni.riapriCamion(societa, idViaggio, utente);
+    }
+
+    /** Camion chiuso da FCS e nessuna consegna ancora creata: si puo' riaprire. */
+    public boolean isRiapribile() {
+        return isSpedibile() && viaggio.bpm().stream().noneMatch(b -> b.consegna().isPresent());
+    }
+
+    /** Camion chiuso da FCS: l'ufficio crea le consegne. */
+    public boolean isSpedibile() {
+        return viaggio.conduzione() == Conduzione.FCS && viaggio.stato() == StatoCarico.CHIUSO;
+    }
+
     // ------------------------------------------------------------------ cosa si puo' fare adesso
 
     public boolean isInComposizione() { return viaggio.stato() == StatoCarico.IN_COMPOSIZIONE; }
@@ -346,6 +386,7 @@ public class ViaggioModello implements Serializable {
 
     /** Avviso tappe senza freight unit, calcolato una volta per lettura del Viaggio (null = da calcolare). */
     private String avvisoTrasporto;
+    private int tappeFuoriTrasporto;
 
     /** Avviso se alcune tappe non avranno la freight unit (condizione di spedizione non rilevante per il trasporto). */
     public String avvisoTrasporto() {
@@ -356,10 +397,18 @@ public class ViaggioModello implements Serializable {
             } catch (RuntimeException e) {
                 t = java.util.List.of();
             }
+            tappeFuoriTrasporto = t.size();
             avvisoTrasporto = t.isEmpty() ? "" : "Senza freight unit, quindi fuori dall'ordine di trasporto: "
                     + String.join("; ", t) + ". Condizione di spedizione da correggere sull'ordine prima della consegna.";
         }
         return avvisoTrasporto;
+    }
+
+    /** Vero se nessuna tappa avra' la freight unit: l'ordine di trasporto non avrebbe niente da contenere. */
+    public boolean nessunaTappaNelTrasporto() {
+        avvisoTrasporto();
+        long tappe = viaggio() == null ? 0 : viaggio().bpm().stream().filter(b -> !b.righe().isEmpty()).count();
+        return tappeFuoriTrasporto > 0 && tappeFuoriTrasporto >= tappe;
     }
 
     /** Ruolo Carrier gia' letto per vettore (Boolean.TRUE/FALSE; assente = non letto o non si sa). */
@@ -451,6 +500,8 @@ public class ViaggioModello implements Serializable {
     public void setNoteTrasporto(String v) { noteTrasporto = v; }
     public String getTarga() { return targa; }
     public void setTarga(String v) { targa = v; }
+    public String getPaeseTarga() { return paeseTarga; }
+    public void setPaeseTarga(String v) { paeseTarga = v; }
     public String getTargaRimorchio() { return targaRimorchio; }
     public void setTargaRimorchio(String v) { targaRimorchio = v; }
     public String getContainer() { return container; }

@@ -743,6 +743,25 @@ public class ConnettoreSapPe implements ConnettoreSap {
         return out;
     }
 
+    @Override
+    public Map<String, String> blocchiOrdini(java.util.Collection<String> ordini) {
+        List<String> lista = new ArrayList<>(new java.util.LinkedHashSet<>(ordini));
+        Map<String, String> perNormale = new HashMap<>();
+        lista.forEach(o -> perNormale.put(senzaZeri(o), o));
+        Map<String, String> out = new HashMap<>();
+        for (int i = 0; i < lista.size(); i += BLOCCO) {
+            List<String> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
+            String filtro = String.join(" or ", blocco.stream().map(o -> "SalesOrder eq " + lit(o)).toList());
+            for (Map<String, Object> o : s4.getCollection(SO + "A_SalesOrder?$format=json"
+                    + "&$select=SalesOrder,DeliveryBlockReason,TotalCreditCheckStatus&$filter=" + enc(filtro))) {
+                String chiave = perNormale.get(senzaZeri(text(o, "SalesOrder")));
+                String motivo = bloccoTestata(o);
+                if (chiave != null && motivo != null) out.put(chiave, motivo);
+            }
+        }
+        return out;
+    }
+
     /** Funzione partner dello spedizioniere: codice esterno dell'API e codice interno (VBPA-PARVW). */
     static final String SPEDIZIONIERE = "CR", SPEDIZIONIERE_INTERNO = "SP";
 
@@ -1296,6 +1315,35 @@ public class ConnettoreSapPe implements ConnettoreSap {
                     "I".equals(text(m, "TranspOrdStopCategory"))));
         }
         return out;
+    }
+
+    @Override
+    public void impostaVeicolo(String uuidOrdine, String gruppoEquipment, String tipoEquipment, String targa,
+                               String paeseTarga) {
+        Map<String, Object> dati = new java.util.LinkedHashMap<>();
+        if (pieno(gruppoEquipment)) dati.put("TransportationEquipmentGroup", gruppoEquipment.trim());
+        if (pieno(tipoEquipment)) dati.put("TransportationEquipmentType", tipoEquipment.trim());
+        if (pieno(targa)) dati.put("TranspEquipmentPlateNumber", targa.trim().toUpperCase(java.util.Locale.ROOT));
+        if (pieno(targa) && pieno(paeseTarga)) dati.put("TranspEquipRegistrationCountry", paeseTarga.trim());
+        if (dati.isEmpty()) {
+            return;
+        }
+        // la posizione veicolo la crea SAP con il FO (categoria AVR, tipo TRUC: FO 6600000360 del 15/12)
+        Map<String, Object> fo = s4.getJson(FO + "FreightOrder(" + uuidOrdine + ")?$select=TransportationOrderUUID"
+                + "&$expand=_FreightOrderItem($select=TransportationOrderItemUUID,TranspOrdItemCategory)");
+        Map<String, Object> avr = espansione(fo.get("_FreightOrderItem")).stream()
+                .filter(i -> "AVR".equals(text(i, "TranspOrdItemCategory"))).findFirst()
+                .orElseThrow(() -> new IllegalStateException("l'ordine di trasporto non ha la posizione veicolo (AVR)"));
+        // indirizzo diretto: la PATCH attraverso FreightOrder(...)/_FreightOrderItem(...) SAP la rifiuta (501
+        // "updates along non-containment navigations only allowed with multiplicity 0..1", FO 6600000366, 16/12)
+        String path = FO + "FreightOrderItem(" + text(avr, "TransportationOrderItemUUID") + ")";
+        Entity e = s4.read(path);
+        LOG.log(System.Logger.Level.INFO, "FO " + uuidOrdine + ": veicolo " + dati);
+        richiedi(s4.patch(path, etagO(e.etag()), dati), "Veicolo " + dati + " non scritto sull'ordine di trasporto");
+    }
+
+    private static boolean pieno(String s) {
+        return s != null && !s.isBlank();
     }
 
     @Override

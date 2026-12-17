@@ -84,6 +84,8 @@ public abstract class AvvioWebCarico implements ServletContextListener {
                     config::ufficioSpedizioni));
             if (s.operazioni() != null) {
                 s.operazioni().ordiniTrasporto().usaParametri(config.parametriTm());
+                s.operazioni().ordiniTrasporto().usaMezzi((soc, cod) -> s.viaggi().mezzi().trova(soc, cod)
+                        .map(it.eone.carico.core.modello.AnagraficaMezzo::mezzoTm));
                 ctx.log("Ordine di trasporto: " + (s.operazioni().ordiniTrasporto().attivo()
                         ? "attivo, tipo " + config.parametriTm().tipo() + (config.parametriTm().responsabile() == null
                                 ? ", SENZA responsabile (carico.tm.responsabile): spese di trasporto non determinate"

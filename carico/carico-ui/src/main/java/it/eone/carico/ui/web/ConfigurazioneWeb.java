@@ -90,13 +90,16 @@ public record ConfigurazioneWeb(
      * spese di trasporto (funzionali, 15/12): il FO si crea lo stesso, con una nota.
      */
     public static final String RESPONSABILE_TRASPORTO = "carico.tm.responsabile";
+    /** Chiavi del file (16/12): gruppo di equipment dei veicoli (es. STR) e paese delle targhe (predefinito IT). */
+    public static final String GRUPPO_VEICOLI = "carico.tm.gruppoVeicoli", PAESE_TARGA = "carico.tm.paeseTarga";
     /** Chiave del file: finestra di carico predefinita per la richiesta di trasporto, es. "8:00-12:00" (15/12). */
     public static final String FINESTRA_CARICO = "carico.trasporto.finestraCarico";
 
     /** Parametri per l'ordine di trasporto; incompleti = pulsante spento con la spiegazione. */
     public it.eone.carico.core.servizi.OrdineTrasportoService.Parametri parametriTm() {
         return new it.eone.carico.core.servizi.OrdineTrasportoService.Parametri(valore(TIPO_ORDINE_TRASPORTO),
-                valore(ORG_ACQUISTI), valore(GRUPPO_ACQUISTI), valore(RESPONSABILE_TRASPORTO));
+                valore(ORG_ACQUISTI), valore(GRUPPO_ACQUISTI), valore(RESPONSABILE_TRASPORTO), valore(GRUPPO_VEICOLI),
+                valore(PAESE_TARGA));
     }
 
     public java.util.Set<String> condizioniTrasporto() {

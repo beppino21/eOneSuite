@@ -35,10 +35,15 @@ import java.util.Set;
 public class OrdineTrasportoService {
 
     /** Parametri TM del cliente, dal file di configurazione. */
-    public record Parametri(String tipo, String organizzazioneAcquisti, String gruppoAcquisti, String responsabile) {
+    public record Parametri(String tipo, String organizzazioneAcquisti, String gruppoAcquisti, String responsabile,
+                            String gruppoVeicoli, String paeseTarga) {
         /** Senza responsabile: il FO si crea, ma SAP non determina le spese di trasporto (funzionali, 15/12). */
         public Parametri(String tipo, String organizzazioneAcquisti, String gruppoAcquisti) {
-            this(tipo, organizzazioneAcquisti, gruppoAcquisti, null);
+            this(tipo, organizzazioneAcquisti, gruppoAcquisti, null, null, null);
+        }
+
+        public Parametri(String tipo, String organizzazioneAcquisti, String gruppoAcquisti, String responsabile) {
+            this(tipo, organizzazioneAcquisti, gruppoAcquisti, responsabile, null, null);
         }
 
         public boolean completi() {
@@ -49,6 +54,12 @@ public class OrdineTrasportoService {
     private final ViaggioRepository viaggi;
     private final ConnettoreSap sap;
     private volatile Parametri parametri = new Parametri(null, null, null);
+    /** Mezzo TM dell'anagrafica mezzi per (societa', codice mezzo): il tipo di veicolo da scrivere sul FO. */
+    private volatile java.util.function.BiFunction<String, String, Optional<String>> mezzoTm = (s, c) -> Optional.empty();
+
+    public void usaMezzi(java.util.function.BiFunction<String, String, Optional<String>> mezzoTm) {
+        this.mezzoTm = mezzoTm == null ? (s, c) -> Optional.empty() : mezzoTm;
+    }
 
     public OrdineTrasportoService(ViaggioRepository viaggi, ConnettoreSap sap) {
         this.viaggi = Objects.requireNonNull(viaggi);
@@ -133,6 +144,31 @@ public class OrdineTrasportoService {
         sap.completaOrdineTrasporto(ot.uuid(), vettore, parametri.organizzazioneAcquisti(), parametri.gruppoAcquisti(),
                 String.valueOf(idViaggio), pieno(parametri.responsabile()) ? parametri.responsabile().trim() : null);
 
+        // 3b. veicolo (16/12): tipo generico dal "Mezzo TM" del mezzo del Viaggio, targa dai dati camion. Non blocca:
+        //     un veicolo non scritto finisce nella nota, il FO resta valido.
+        List<String> note = new ArrayList<>();
+        String tipoVeicolo = v.mezzo().flatMap(m -> mezzoTm.apply(v.societa(), m.codice())).filter(OrdineTrasportoService::pieno)
+                .orElse(null);
+        if (tipoVeicolo != null && !pieno(parametri.gruppoVeicoli())) {
+            // SAP vuole tipo e gruppo insieme (RAP_TM_TOR/039, FO 6600000366, 16/12)
+            note.add("tipo di veicolo " + tipoVeicolo + " non scritto: manca il gruppo (carico.tm.gruppoVeicoli)");
+            tipoVeicolo = null;
+        }
+        String targa = v.datiCamion() == null ? null : v.datiCamion().targa();
+        if (tipoVeicolo == null && v.mezzo().isPresent()) {
+            note.add("mezzo " + v.mezzo().get().codice() + " senza \"Mezzo TM\" in anagrafica: tipo di veicolo non scritto");
+        }
+        if (tipoVeicolo != null || pieno(targa)) {
+            try {
+                // paese: quello della targa sul Viaggio; se vuoto il predefinito del file; se vuoto anche quello IT
+                String paese = v.datiCamion() != null && pieno(v.datiCamion().paeseTarga()) ? v.datiCamion().paeseTarga()
+                        : pieno(parametri.paeseTarga()) ? parametri.paeseTarga().trim() : "IT";
+                sap.impostaVeicolo(ot.uuid(), tipoVeicolo == null ? null : parametri.gruppoVeicoli().trim(), tipoVeicolo, targa, paese);
+            } catch (RuntimeException e) {
+                note.add("veicolo non scritto sul FO (" + e.getMessage() + ")");
+            }
+        }
+
         // 4. unita' di trasporto, nell'ordine delle tappe, saltando quelle gia' assegnate (ripresa)
         Set<String> gia = sap.unitaAssegnate(ot.uuid());
         List<String> daAssegnare = new ArrayList<>();
@@ -143,7 +179,6 @@ public class OrdineTrasportoService {
         }
 
         // 5. sequenza delle fermate come le tappe del Viaggio
-        List<String> note = new ArrayList<>();
         if (!pieno(parametri.responsabile())) {
             note.add("responsabile non configurato (carico.tm.responsabile): SAP non determina le spese di trasporto");
         }

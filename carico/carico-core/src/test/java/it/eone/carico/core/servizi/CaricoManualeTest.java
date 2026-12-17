@@ -36,6 +36,16 @@ class CaricoManualeTest {
         final List<String> usciteMerci = new ArrayList<>();
         final java.util.Map<String, StatoConsegna> stati = new java.util.HashMap<>();
         boolean rifiutaProssimaUscita;
+        final java.util.Map<String, String> blocchi = new java.util.HashMap<>();
+        /** Ordine la cui consegna SAP rifiuta (credito bloccato), finche' non si toglie. */
+        String ordineBloccato;
+
+        @Override
+        public java.util.Map<String, String> blocchiOrdini(java.util.Collection<String> ordini) {
+            java.util.Map<String, String> out = new java.util.HashMap<>(blocchi);
+            out.keySet().retainAll(ordini);
+            return out;
+        }
 
         @Override
         public StatoConsegna statoConsegna(String consegna) {
@@ -44,6 +54,9 @@ class CaricoManualeTest {
 
         @Override
         public String creaConsegna(List<RigaConsegna> righe) {
+            if (ordineBloccato != null && righe.stream().anyMatch(r -> r.riferimento().ordine().equals(ordineBloccato))) {
+                throw new IllegalStateException("Consegna REJECTED: V1/154 ordine " + ordineBloccato + " bloccato per credito");
+            }
             consegneCreate.add(righe);
             return "8000030" + consegneCreate.size();
         }
@@ -276,5 +289,74 @@ class CaricoManualeTest {
         var e = assertThrows(it.eone.carico.core.modello.TransizioneNonAmmessa.class,
                 () -> operazioni.spedisci("LAMP", id, "beppe", Registro.Origine.UI));
         assertTrue(e.getMessage().contains("vettore"), e.getMessage());
+    }
+
+    @Test
+    void unOrdineBloccatoInSapNelFrattempoFermaIlPassaggioADisponibile() {
+        Viaggio v = preparazione.nuovoViaggio("LAMP", LocalDate.of(2026, 12, 10), "1000076", "1000076");
+        preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("645", "1", "200"));
+        repo.salva(v);
+        sap.stock.add(new ConnettoreSap.StockPartita(new RiferimentoSchedulazione("645", "10", "0"), "A62915",
+                "P300", new BigDecimal("300"), "KG"));
+        gestione.aggiornaDaStock(v);
+        long id = v.id().orElseThrow();
+        long idBpm = v.bpm().get(0).id().orElseThrow();
+        gestione.avviaPreparazione("LAMP", id, idBpm);
+        gestione.prelievoEffettuato("LAMP", id, idBpm);
+        sap.blocchi.put("645", "credito non approvato");
+        sap.blocchi.put("999", "blocco consegna 01");   // di un altro Viaggio: non conta
+
+        var e = assertThrows(TransizioneNonAmmessa.class, () -> gestione.rendiDisponibile("LAMP", id));
+        assertEquals("Ordini bloccati in SAP, da sbloccare prima di caricare: 645 (credito non approvato)", e.getMessage());
+        assertTrue(repo.trova("LAMP", id).orElseThrow().stato() != StatoCarico.DISPONIBILE);
+
+        sap.blocchi.clear();   // sbloccato in SAP
+        gestione.rendiDisponibile("LAMP", id);
+        assertEquals(StatoCarico.DISPONIBILE, repo.trova("LAMP", id).orElseThrow().stato());
+    }
+
+    @Test
+    void consegnaRifiutataPerUnaTappaSiRipremeSpedisciDopoLoSblocco() {
+        Viaggio v = preparazione.nuovoViaggio("LAMP", LocalDate.of(2026, 12, 10), "1000076", "1000076");
+        preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("645", "1", "200"));
+        var secondo = preparazione.aggiungiBpm(v, "1000077", "1000077");
+        preparazione.aggiungiSchedulazione(v, secondo, new SchedulazioneAperta(new RiferimentoSchedulazione("646", "10", "1"),
+                "1000077", "1000077", "A62915", "1120 FT 662", new BigDecimal("100"), new BigDecimal("100"), "KG",
+                LocalDate.of(2026, 12, 10), "OR", "PL01", "SP01", null, "ZI004", "06", null, null, null));
+        v.impostaVettori("22", null);
+        repo.salva(v);
+        sap.stock.add(new ConnettoreSap.StockPartita(new RiferimentoSchedulazione("645", "10", "0"), "A62915",
+                "P300", new BigDecimal("300"), "KG"));
+        sap.stock.add(new ConnettoreSap.StockPartita(new RiferimentoSchedulazione("646", "10", "0"), "A62915",
+                "P400", new BigDecimal("100"), "KG"));
+        gestione.aggiornaDaStock(v);
+        long id = v.id().orElseThrow();
+        for (var b : v.bpm()) {
+            gestione.avviaPreparazione("LAMP", id, b.id().orElseThrow());
+            gestione.prelievoEffettuato("LAMP", id, b.id().orElseThrow());
+        }
+        gestione.rendiDisponibile("LAMP", id);
+        operazioni.avviaCaricoManuale("LAMP", id, "beppe");
+        Viaggio letto = repo.trova("LAMP", id).orElseThrow();
+        operazioni.confermaRigaManuale("LAMP", id, letto.bpm().get(0).id().orElseThrow(),
+                letto.bpm().get(0).righe().get(0).riga(), "P300", new BigDecimal("200"), new BigDecimal("213"), "beppe");
+        operazioni.confermaRigaManuale("LAMP", id, letto.bpm().get(1).id().orElseThrow(),
+                letto.bpm().get(1).righe().get(0).riga(), "P400", new BigDecimal("100"), new BigDecimal("107"), "beppe");
+        operazioni.chiudiCamionManuale("LAMP", id, "beppe");
+
+        sap.ordineBloccato = "646";   // il credito si e' bloccato dopo la composizione
+        var e = assertThrows(IllegalStateException.class, () -> operazioni.spedisci("LAMP", id, "beppe", Registro.Origine.UI));
+        assertTrue(e.getMessage().contains("646"), e.getMessage());
+        Viaggio dopoErrore = repo.trova("LAMP", id).orElseThrow();
+        assertEquals(StatoCarico.CHIUSO, dopoErrore.stato(), "resta a camion chiuso, Spedisci si ripreme");
+        assertEquals("80000301", dopoErrore.bpm().get(0).consegna().orElseThrow(), "la prima consegna resta");
+        assertTrue(dopoErrore.bpm().get(1).consegna().isEmpty());
+
+        sap.ordineBloccato = null;    // sbloccato in SAP; nessun Rileggi
+        var esito = operazioni.spedisci("LAMP", id, "beppe", Registro.Origine.UI);
+
+        assertEquals(List.of("80000301", "80000302"), esito.consegne());
+        assertEquals(2, sap.consegneCreate.size(), "la prima tappa non si riconsegna");
+        assertEquals(StatoCarico.SPEDITO, repo.trova("LAMP", id).orElseThrow().stato());
     }
 }

@@ -369,6 +369,30 @@ class JdbcViaggioRepositoryPostgresTest {
 
     /** Schema 0.5: ordine di trasporto sul Viaggio e lista dei Viaggi con FO da creare. */
     @Test
+    void ilRiepilogoContaIViaggiPerStatoELeListeDelBackoffice() {
+        JdbcViaggioRepository repo = repository();
+        repo.salva(viaggioCompleto());                       // in composizione
+        Viaggio d = viaggioCompleto();
+        d.ripristinaStato(StatoCarico.DISPONIBILE);
+        repo.salva(d);
+        Viaggio s = viaggioCompleto();
+        s.bpm().get(0).registraConsegna("80000350");         // consegna senza UM, FO da creare
+        s.ripristinaStato(StatoCarico.SPEDITO);
+        repo.salva(s);
+
+        var r = repo.riepilogo(societa);
+        assertEquals(3, r.totale());
+        assertEquals(2, r.attivi());
+        assertEquals(1, r.di(StatoCarico.IN_COMPOSIZIONE));
+        assertEquals(1, r.di(StatoCarico.DISPONIBILE));
+        assertEquals(0, r.di(StatoCarico.IN_CARICO));
+        assertEquals(1, r.di(StatoCarico.SPEDITO));
+        assertEquals(1, r.uscitaMerciDaRegistrare());
+        assertEquals(1, r.ordiniTrasportoDaCreare());
+        assertEquals(0, repo.riepilogo("NESSUNA").totale());
+    }
+
+    @Test
     void ordineTrasportoSiConservaELaListaDiControlloLoTrova() {
         JdbcViaggioRepository repo = repository();
         Viaggio v = viaggioCompleto();
@@ -407,6 +431,11 @@ class JdbcViaggioRepositoryPostgresTest {
         assertEquals(Optional.of("Scarico con sponda"), r.noteTrasporto());
         assertEquals(2, r.richiestaTrasporto().orElseThrow().revisione());
         assertEquals(java.time.LocalDateTime.of(2026, 12, 15, 15, 40), r.richiestaTrasporto().get().emessaIl());
+
+        // schema 0.7: paese della targa nei dati camion
+        r.impostaDatiCamion(new it.eone.carico.core.modello.DatiCamion("B123XYZ", null, null, List.of(), null, "RO"));
+        repo.salva(r);
+        assertEquals("RO", repo.trova(societa, id).orElseThrow().datiCamion().paeseTarga());
     }
 
     /** Schema 0.2: conduzione, consegna e uscita merci sul BPM, peso dichiarato sul collo; e il registro. */

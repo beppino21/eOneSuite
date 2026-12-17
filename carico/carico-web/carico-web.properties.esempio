@@ -67,3 +67,6 @@ cruscotto.giorniDopo=14
 
 # Richiesta di trasporto: finestra di carico predefinita
 #carico.trasporto.finestraCarico=8:00-12:00
+
+#carico.tm.gruppoVeicoli=STR
+#carico.tm.paeseTarga=IT

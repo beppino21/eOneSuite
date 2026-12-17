@@ -373,8 +373,34 @@ public class PreparazioneCaricoService {
 
     public void rendiDisponibile(Viaggio v) {
         allineamento.richiediAllineato(v, "renderlo disponibile per il carico");
+        richiediOrdiniLiberi(v);
         MacchinaStati.rendiDisponibile(v);
         viaggi.salva(v);
+    }
+
+    /**
+     * Gli ordini del Viaggio non devono essere bloccati in SAP (blocco di consegna, credito). Al cruscotto si
+     * controlla gia', ma il credito cambia nel tempo: si rilegge prima di caricare, perche' a camion chiuso SAP
+     * rifiuterebbe la consegna (16/12). Se SAP non risponde si prosegue: l'ultima parola resta alla consegna.
+     */
+    void richiediOrdiniLiberi(Viaggio v) {
+        java.util.Set<String> ordini = new java.util.TreeSet<>();
+        v.bpm().forEach(b -> b.righe().forEach(r -> ordini.add(r.schedulazione().ordine())));
+        if (ordini.isEmpty()) return;
+        Map<String, String> blocchi;
+        try {
+            blocchi = sap.blocchiOrdini(ordini);
+        } catch (RuntimeException e) {
+            System.getLogger(PreparazioneCaricoService.class.getName()).log(System.Logger.Level.WARNING,
+                    "Blocchi degli ordini non letti da SAP (" + e.getMessage() + "): si prosegue");
+            return;
+        }
+        if (!blocchi.isEmpty()) {
+            List<String> elenco = new ArrayList<>();
+            new java.util.TreeMap<>(blocchi).forEach((o, m) -> elenco.add(o + " (" + m + ")"));
+            throw new TransizioneNonAmmessa("Ordini bloccati in SAP, da sbloccare prima di caricare: "
+                    + String.join(", ", elenco));
+        }
     }
 
     public void riapri(Viaggio v) {

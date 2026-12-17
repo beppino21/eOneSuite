@@ -38,6 +38,14 @@ class OrdineTrasportoServiceTest {
         final List<String> annullati = new ArrayList<>();
         final Map<String, String> destinatarioDellaFu = new HashMap<>();
         String completato;
+        String veicolo;
+        boolean falliscaVeicolo;
+
+        @Override
+        public void impostaVeicolo(String uuid, String gruppo, String tipo, String targa, String paese) {
+            if (falliscaVeicolo) throw new IllegalStateException("tipo Z9 sconosciuto");
+            veicolo = gruppo + "|" + tipo + "|" + targa + "|" + paese;
+        }
         boolean rovescia;
         boolean falliscaAssegnazione;
 
@@ -253,5 +261,83 @@ class OrdineTrasportoServiceTest {
         assertEquals(Esito.COMPLETO, ot.esito());
         assertTrue(ot.nota().contains("carico.tm.responsabile"), ot.nota());
         assertTrue(sap.completato.endsWith("|null"), "il campo non si scrive");
+    }
+
+    @Test
+    void ilVeicoloVaSulFoConTipoDaAnagraficaTargaEPaese() {
+        servizio.usaParametri(new OrdineTrasportoService.Parametri("SFO2", "OA01", "001", "9980000012", "STR", null));
+        servizio.usaMezzi((soc, cod) -> "CCR".equals(cod) ? java.util.Optional.of("Z2") : java.util.Optional.empty());
+        Viaggio v = spedito("1000076");
+        v.impostaMezzo(new it.eone.carico.core.modello.Mezzo("CCR", new java.math.BigDecimal("24000"), 24));
+        v.impostaDatiCamion(new it.eone.carico.core.modello.DatiCamion("AB123CD", null, null, List.of(), null));
+        repo.salva(v);
+        sap.unita("80000350", "4200011003", "1000076");
+
+        servizio.crea("LAMP", v.id().orElseThrow());
+
+        assertEquals("STR|Z2|AB123CD|IT", sap.veicolo, "paese predefinito IT");
+        assertNull(v.ordineTrasporto().orElseThrow().nota());
+    }
+
+    @Test
+    void unVeicoloNonScrittoFinisceNellaNotaENonBlocca() {
+        servizio.usaMezzi((soc, cod) -> java.util.Optional.of("Z9"));
+        sap.falliscaVeicolo = true;
+        Viaggio v = spedito("1000076");
+        v.impostaMezzo(new it.eone.carico.core.modello.Mezzo("CCR", new java.math.BigDecimal("24000"), 24));
+        repo.salva(v);
+        sap.unita("80000350", "4200011003", "1000076");
+
+        servizio.crea("LAMP", v.id().orElseThrow());
+
+        var ot = v.ordineTrasporto().orElseThrow();
+        assertEquals(Esito.COMPLETO, ot.esito());
+        assertTrue(ot.nota().contains("veicolo non scritto") && ot.nota().contains("Z9"), ot.nota());
+        assertEquals(List.of("fu-4200011003"), sap.assegnate, "le unita' si assegnano lo stesso");
+    }
+
+    @Test
+    void unMezzoSenzaMezzoTmLoSegnala() {
+        Viaggio v = spedito("1000076");
+        v.impostaMezzo(new it.eone.carico.core.modello.Mezzo("MOT", new java.math.BigDecimal("24000"), 14));
+        repo.salva(v);
+        sap.unita("80000350", "4200011003", "1000076");
+
+        servizio.crea("LAMP", v.id().orElseThrow());
+
+        assertTrue(v.ordineTrasporto().orElseThrow().nota().contains("senza \"Mezzo TM\""));
+        assertNull(sap.veicolo);   // niente tipo e niente targa: nessuna scrittura
+    }
+
+    @Test
+    void ilPaeseDellaTargaVieneDalViaggio() {
+        servizio.usaParametri(new OrdineTrasportoService.Parametri("SFO2", "OA01", "001", "9980000012", "STR", "IT"));
+        servizio.usaMezzi((soc, cod) -> java.util.Optional.of("Z1"));
+        Viaggio v = spedito("1000076");
+        v.impostaMezzo(new it.eone.carico.core.modello.Mezzo("MOT", new java.math.BigDecimal("24000"), 14));
+        v.impostaDatiCamion(new it.eone.carico.core.modello.DatiCamion("B123XYZ", null, null, List.of(), null, "ro"));
+        repo.salva(v);
+        sap.unita("80000350", "4200011003", "1000076");
+
+        servizio.crea("LAMP", v.id().orElseThrow());
+
+        assertEquals("STR|Z1|B123XYZ|RO", sap.veicolo, "paese del Viaggio");
+    }
+
+    @Test
+    void senzaGruppoNelFileIlTipoNonSiMandaELaNotaLoDice() {
+        servizio.usaParametri(new OrdineTrasportoService.Parametri("SFO2", "OA01", "001", "9980000012", null, "IT"));
+        servizio.usaMezzi((soc, cod) -> java.util.Optional.of("Z1"));
+        Viaggio v = spedito("1000076");
+        v.impostaMezzo(new it.eone.carico.core.modello.Mezzo("MOT", new java.math.BigDecimal("24000"), 14));
+        v.impostaDatiCamion(new it.eone.carico.core.modello.DatiCamion("B123XYZ", null, null, List.of(), null, "ro"));
+        repo.salva(v);
+        sap.unita("80000350", "4200011003", "1000076");
+
+        servizio.crea("LAMP", v.id().orElseThrow());
+
+        assertEquals("null|null|B123XYZ|RO", sap.veicolo, "SAP vuole tipo e gruppo insieme: solo targa e paese");
+        assertTrue(repo.trova("LAMP", v.id().orElseThrow()).orElseThrow().ordineTrasporto().orElseThrow().nota()
+                .contains("manca il gruppo (carico.tm.gruppoVeicoli)"));
     }
 }

@@ -15,6 +15,9 @@
 <t:button id="vd_2mno" actionListener="#{d.ViaggioUI.onNonCaricoManuale}" rendered="#{d.ViaggioUI.chiediConfermaManuale}" text="No" width="50" />
 <t:button id="vd_2m" actionListener="#{d.ViaggioUI.onCaricoManuale}" foreground="#E65100" rendered="#{d.ViaggioUI.caricoManualePossibile}" text="#{d.ViaggioUI.testoCaricoManuale}" width="250" />
 <t:button id="vd_2mo" actionListener="#{d.ViaggioUI.onApriCaricoManuale}" foreground="#E65100" rendered="#{d.ViaggioUI.inCaricoManuale}" text="Carico manuale »" width="140" />
+<t:button id="vd_2rc" actionListener="#{d.ViaggioUI.onRiapriCamion}" rendered="#{d.ViaggioUI.spedibile}" enabled="#{d.ViaggioUI.riapribile}" text="Riapri camion" tooltip="Torna in carico: FCS puo' correggere o aggiungere colli. Non piu' dopo la creazione di una consegna" width="110" />
+<t:button id="vd_2spno" actionListener="#{d.ViaggioUI.onNonSpedire}" rendered="#{d.ViaggioUI.chiediConfermaSpedizione}" text="No" width="50" />
+<t:button id="vd_2sp" actionListener="#{d.ViaggioUI.onSpedisci}" font="weight:bold" rendered="#{d.ViaggioUI.spedibile}" text="#{d.ViaggioUI.testoSpedisci}" tooltip="Crea in SAP una consegna per BPM con le partite e i pesi dei colli caricati da FCS. Ripetibile se SAP si ferma a meta'" width="220" />
 <t:coldistance id="vd_2st" width="12" />
 <t:button id="vd_2bu" actionListener="#{d.ViaggioUI.onBuono}" enabled="#{d.ViaggioUI.stampabile}" text="Buono di preparazione" width="170" />
 <t:button id="vd_2et" actionListener="#{d.ViaggioUI.onEtichette}" enabled="#{d.ViaggioUI.stampabile}" text="Etichette" width="90" />
@@ -25,6 +28,9 @@
 <t:button id="vd_2no" actionListener="#{d.ViaggioUI.onNonAnnullare}" rendered="#{d.ViaggioUI.chiediConferma}" text="No, lascia stare" width="120" />
 <t:button id="vd_2a" actionListener="#{d.ViaggioUI.onAnnulla}" enabled="#{d.ViaggioUI.inComposizione}" foreground="#B00020" text="#{d.ViaggioUI.testoAnnulla}" width="160" />
 </t:rowheader>
+<t:row id="vd_2spa" rendered="#{d.ViaggioUI.chiediConfermaSpedizione}" >
+<t:label id="vd_2spal" background="#FFE0B2" foreground="#E65100" font="weight:bold" text="Confermi? Si crea in SAP una consegna per BPM con le partite e i pesi dei colli caricati, e con il vettore del Viaggio. L'uscita merci la registra il backoffice in SAP." width="100%" />
+</t:row>
 <t:row id="vd_2avv" rendered="#{d.ViaggioUI.chiediConfermaManuale}" >
 <t:label id="vd_2avvl" background="#FFE0B2" foreground="#E65100" font="weight:bold" text="Confermi? Da questo momento il carico lo conduce l'ufficio: FCS non potra' piu' scrivere su questo Viaggio. Ogni conferma va nel registro con il tuo utente." width="100%" />
 </t:row>
@@ -57,6 +63,7 @@
 </t:row>
 <t:row id="vd_7" coldistance="6" >
 <t:field id="vd_7t" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa" text="#{d.ViaggioUI.testata.targa}" width="90" />
+<t:field id="vd_7tp" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Paese" maxlength="3" placeholder="IT" text="#{d.ViaggioUI.testata.paeseTarga}" tooltip="Paese di immatricolazione della targa (codice ISO: IT, RO, PL...). Vuoto = IT. Va sull'ordine di trasporto" uppercase="true" width="40" />
 <t:field id="vd_7tr" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa rimorchio" text="#{d.ViaggioUI.testata.targaRimorchio}" width="90" />
 <t:field id="vd_7c" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Container" text="#{d.ViaggioUI.testata.container}" width="110" />
 <t:field id="vd_7s" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Sigilli (separati da virgola)" text="#{d.ViaggioUI.testata.sigilli}" width="180" />

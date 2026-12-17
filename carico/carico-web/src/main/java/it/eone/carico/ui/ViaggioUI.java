@@ -160,12 +160,23 @@ public class ViaggioUI extends PageBean implements Serializable {
 
     public boolean isOrdineTrasportoCreabile() {
         var s = ordiniTrasporto();
-        return s != null && m_modello.viaggio() != null && s.impedimento(m_modello.viaggio()).isEmpty();
+        return s != null && m_modello.viaggio() != null && s.impedimento(m_modello.viaggio()).isEmpty()
+                && senzaFreightUnit() == null;
+    }
+
+    /** Nessuna tappa avra' la freight unit e il FO non e' ancora iniziato: non c'e' niente da mettere nel FO (16/12). */
+    private String senzaFreightUnit() {
+        Viaggio v = m_modello.viaggio();
+        if (v == null || v.ordineTrasporto().isPresent() || !m_modello.nessunaTappaNelTrasporto()) return null;
+        return "Nessuna tappa ha la freight unit (condizione di spedizione non rilevante per il trasporto): "
+                + "niente da mettere nell'ordine di trasporto";
     }
 
     public String getMotivoOrdineTrasporto() {
         var s = ordiniTrasporto();
         if (s == null || m_modello.viaggio() == null) return null;
+        String fu = senzaFreightUnit();
+        if (fu != null && s.impedimento(m_modello.viaggio()).isEmpty()) return fu;
         return s.impedimento(m_modello.viaggio()).orElse(
                 "Crea in SAP l'ordine di trasporto con le consegne del Viaggio (o lo completa, se e' rimasto a meta')");
     }
@@ -237,6 +248,51 @@ public class ViaggioUI extends PageBean implements Serializable {
     }
 
     public void onNonCaricoManuale(ActionEvent ae) { m_modello.lasciaStareCaricoManuale(); }
+
+    // ------------------------------------------------------------------ consegne (camion chiuso da FCS)
+
+    public void onSpedisci(ActionEvent ae) {
+        CaricoUi.Installazione i = CaricoUi.get();
+        try {
+            var esito = m_modello.spedisci(i.operazioni(), i.utenteCollegato().get());
+            if (esito == null) return;   // la pagina chiede conferma
+            String um = i.operazioni().uscitaMerciAutomatica() ? "" : ". Uscita merci da registrare in SAP (backoffice)";
+            if (esito.avvisi().isEmpty()) {
+                Statusbar.outputSuccess("Consegne create: " + String.join(", ", esito.consegne()) + um);
+            } else {
+                Statusbar.outputError("Consegne create: " + String.join(", ", esito.consegne()) + ". "
+                        + String.join("; ", esito.avvisi()));
+            }
+            ricaricaSenzaStock();
+        } catch (it.eone.carico.core.servizi.AllineamentoSap.ViaggioNonAllineato e) {
+            m_modello.lasciaStareSpedizione();
+            Statusbar.outputError(e.getMessage());
+            ricaricaSenzaStock();
+            m_modello.registraAnomalie(e.anomalie());
+        } catch (RuntimeException e) {
+            // SAP fermo a meta': le consegne gia' create restano sui BPM, si ripreme per le mancanti
+            m_modello.lasciaStareSpedizione();
+            Statusbar.outputError("Consegne non completate: " + e.getMessage());
+            ricaricaSenzaStock();
+        }
+    }
+
+    public void onNonSpedire(ActionEvent ae) { m_modello.lasciaStareSpedizione(); }
+
+    public void onRiapriCamion(ActionEvent ae) {
+        CaricoUi.Installazione i = CaricoUi.get();
+        esegui(() -> {
+            m_modello.riapriCamion(i.operazioni(), i.utenteCollegato().get());
+            ricaricaSenzaStock();
+        }, "Camion riaperto: FCS puo' correggere il carico, oppure prenderlo in mano con il carico manuale");
+    }
+
+    public boolean isRiapribile() { return m_modello.viaggio() != null && m_modello.isRiapribile(); }
+    public boolean isSpedibile() { return m_modello.viaggio() != null && m_modello.isSpedibile(); }
+    public boolean isChiediConfermaSpedizione() { return m_modello.isConfermaSpedizione(); }
+    public String getTestoSpedisci() {
+        return m_modello.isConfermaSpedizione() ? "Si', crea le consegne in SAP" : "Crea consegne";
+    }
 
     public void onApriCaricoManuale(ActionEvent ae) { apriCaricoManuale(); }
 

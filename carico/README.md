@@ -48,7 +48,7 @@ Gli script sono in `carico-core/src/main/resources/db/postgres` e si eseguono co
 # 1. una volta, da superutente (le password dalle variabili d'ambiente, mai nel file)
 psql -d eone -U postgres -v owner_pwd="$CARICO_OWNER_PASSWD" -v app_pwd="$CARICO_APP_PASSWD" -f carico_roles.sql
 # 2. schema completo, come proprietario
-psql -d eone -U carico_owner -f carico_schema_v0.6.sql
+psql -d eone -U carico_owner -f carico_schema_v0.7.sql
 # 3. permessi dell'applicazione (anche dopo ogni migrazione)
 psql -d eone -U carico_owner -f carico_grants_app.sql
 ```
