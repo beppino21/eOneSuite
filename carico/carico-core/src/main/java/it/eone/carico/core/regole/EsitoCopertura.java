@@ -4,11 +4,11 @@ package it.eone.carico.core.regole;
  * Esito della copertura di una schedulazione con lo stock E della sua posizione d'ordine.
  */
 public enum EsitoCopertura {
-    /** Una sola partita copre la schedulazione: e' la proposta. */
+    /** La schedulazione e' coperta: da una partita o, se nessuna basta da sola, dal minor numero di partite (17/12). */
     COPERTA,
     /**
      * Nessuna partita da sola copre la schedulazione, ma piu' partite insieme si'.
-     * Nessuna proposta automatica: l'operatore valuta (o si adattano le schedulazioni).
+     * Dal 17/12 il calcolo non lo produce piu' (propone la combinazione e dice COPERTA): resta per i dati esterni.
      */
     ATTENZIONE_PIU_PARTITE,
     /**

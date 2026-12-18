@@ -196,7 +196,7 @@ public class PreparazioneCaricoService {
             for (CalcoloCopertura.Copertura c : copertura.copri(daCoprire, stock)) {
                 RigaBpm r = perRif.get(c.schedulazione().riferimento());
                 r.partite().clear();
-                c.proposta().ifPresent(r.partite()::add);
+                r.partite().addAll(c.proposte());
                 esiti.put(r.schedulazione(), c.esito());
             }
         }

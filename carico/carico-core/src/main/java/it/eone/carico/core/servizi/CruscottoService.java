@@ -269,7 +269,7 @@ public class CruscottoService {
             }
             for (RigaCruscotto rc : righeBpm) {
                 RigaBpm r = preparazione.aggiungiSchedulazione(v, b, rc.schedulazione());
-                rc.copertura().proposta().ifPresent(r.partite()::add);
+                r.partite().addAll(rc.copertura().proposte());
             }
             MacchinaStati.aggiornaDaStock(b);
         }

@@ -372,6 +372,9 @@ public class CruscottoUI extends PageBean implements Serializable {
             if (isGruppo()) return "";
             if (r().isInCoda()) return String.join(", ", r().inCoda().partite());
             // senza proposta si mostrano tra parentesi le partite in stock E della posizione
+            if (!r().copertura().proposte().isEmpty()) {
+                return String.join(" + ", r().copertura().proposte().stream().map(p -> p.partita()).toList());
+            }
             return r().copertura().proposta().map(p -> p.partita()).orElseGet(() -> {
                 var c = r().copertura().candidate();
                 return c.isEmpty() ? "" : "(" + String.join(", ", c.stream().map(p -> p.partita()).toList()) + ")";

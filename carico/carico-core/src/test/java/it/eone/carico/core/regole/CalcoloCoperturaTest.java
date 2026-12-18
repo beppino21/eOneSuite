@@ -61,15 +61,20 @@ class CalcoloCoperturaTest {
     }
 
     @Test
-    void nessunaPartitaBastaDaSolaMaInsiemeSiEAttenzioneSenzaProposta() {
+    void nessunaPartitaBastaDaSolaMaInsiemeSiSiPropongonoLeMenoPartite() {
+        // 17/12: il minor numero di partite, le piu' capienti prima; l'ultima solo per la parte che serve
         List<Copertura> c = calcolo.copri(
-                List.of(sched("1", "2026-12-10", "2000")),
-                List.of(partita("P1200", "1200"), partita("P900", "900")));
+                List.of(sched("1", "2026-12-10", "2000"), sched("2", "2026-12-11", "100")),
+                List.of(partita("P300", "300"), partita("P1200", "1200"), partita("P900", "900")));
 
-        assertEquals(EsitoCopertura.ATTENZIONE_PIU_PARTITE, c.get(0).esito());
-        assertTrue(c.get(0).proposta().isEmpty());
-        assertEquals(new BigDecimal("2100"), c.get(0).disponibile());
-        assertEquals("P1200", c.get(0).candidate().get(0).partita());
+        assertEquals(EsitoCopertura.COPERTA, c.get(0).esito());
+        assertEquals(List.of(new PartitaBpm("P1200", new BigDecimal("1200"), true),
+                new PartitaBpm("P900", new BigDecimal("800"), true)), c.get(0).proposte());
+        assertEquals("P1200", c.get(0).proposta().orElseThrow().partita());
+        assertEquals(new BigDecimal("2400"), c.get(0).disponibile());
+        // restano P300 e 100 di P900: la seconda prende la minima che basta da sola
+        assertEquals(EsitoCopertura.COPERTA, c.get(1).esito());
+        assertEquals(List.of(new PartitaBpm("P900", new BigDecimal("100"), true)), c.get(1).proposte());
     }
 
     @Test

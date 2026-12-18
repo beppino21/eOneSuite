@@ -22,9 +22,10 @@ import java.util.Optional;
  *       (a parita' di data, per numero di schedulazione);</li>
  *   <li>per ognuna si propone la <b>partita minima che da sola copre</b> il fabbisogno
  *       (a parita' di disponibilita', il codice partita minore);</li>
- *   <li>se nessuna partita basta da sola ma piu' partite insieme si', l'esito e'
- *       {@link EsitoCopertura#ATTENZIONE_PIU_PARTITE}, senza proposta: la logica di
- *       combinazione o di adattamento delle schedulazioni e' rinviata;</li>
+ *   <li>se nessuna partita basta da sola ma piu' partite insieme si', la schedulazione e' COPERTA con
+ *       <b>il minor numero di partite</b>: le piu' capienti prima, l'ultima solo per la parte che serve
+ *       (17/12, deciso con Lamplast: meno pallet misti e meno sottoposizioni in consegna). Prima era
+ *       {@link EsitoCopertura#ATTENZIONE_PIU_PARTITE} senza proposta, e il BPM restava bloccato;</li>
  *   <li>se lo stock E c'e' ma non basta, l'esito e' {@link EsitoCopertura#PARZIALE} (aggiunto il 7/12);</li>
  *   <li>se non c'e' stock E disponibile, l'esito e' {@link EsitoCopertura#SCOPERTA}.</li>
  * </ul>
@@ -61,13 +62,27 @@ public class CalcoloCopertura {
     /**
      * Esito per una schedulazione.
      *
-     * @param proposta    la partita proposta (solo se COPERTA)
+     * @param proposte    le partite proposte (solo se COPERTA): una, o piu' se nessuna basta da sola
      * @param candidate   le partite con disponibilita' residua al momento della valutazione,
      *                    dalla piu' capiente (utili all'operatore se ATTENZIONE o SCOPERTA)
      * @param disponibile la disponibilita' residua totale al momento della valutazione
      */
-    public record Copertura(Schedulazione schedulazione, EsitoCopertura esito, Optional<PartitaBpm> proposta,
+    public record Copertura(Schedulazione schedulazione, EsitoCopertura esito, List<PartitaBpm> proposte,
                             List<PartitaStockE> candidate, BigDecimal disponibile) {
+        public Copertura {
+            proposte = proposte == null ? List.of() : List.copyOf(proposte);
+        }
+
+        /** Con una proposta sola (o nessuna). */
+        public Copertura(Schedulazione schedulazione, EsitoCopertura esito, Optional<PartitaBpm> proposta,
+                         List<PartitaStockE> candidate, BigDecimal disponibile) {
+            this(schedulazione, esito, proposta.map(List::of).orElse(List.of()), candidate, disponibile);
+        }
+
+        /** La prima partita proposta (la piu' capiente quando sono piu' d'una). */
+        public Optional<PartitaBpm> proposta() {
+            return proposte.isEmpty() ? Optional.empty() : Optional.of(proposte.get(0));
+        }
     }
 
     public List<Copertura> copri(List<Schedulazione> schedulazioni, List<PartitaStockE> stockE) {
@@ -100,7 +115,17 @@ public class CalcoloCopertura {
                 esiti.add(new Copertura(s, EsitoCopertura.COPERTA,
                         Optional.of(new PartitaBpm(partita, s.quantita(), true)), candidate, totale));
             } else if (totale.compareTo(s.quantita()) >= 0) {
-                esiti.add(new Copertura(s, EsitoCopertura.ATTENZIONE_PIU_PARTITE, Optional.empty(), candidate, totale));
+                // piu' partite: le piu' capienti prima (candidate e' gia' in quest'ordine), l'ultima per il resto
+                List<PartitaBpm> proposte = new ArrayList<>();
+                BigDecimal manca = s.quantita();
+                for (PartitaStockE p : candidate) {
+                    if (manca.signum() <= 0) break;
+                    BigDecimal presa = p.disponibile().min(manca);
+                    proposte.add(new PartitaBpm(p.partita(), presa, true));
+                    residuo.computeIfPresent(p.partita(), (k, v) -> v.subtract(presa));
+                    manca = manca.subtract(presa);
+                }
+                esiti.add(new Copertura(s, EsitoCopertura.COPERTA, proposte, candidate, totale));
             } else if (totale.signum() > 0) {
                 esiti.add(new Copertura(s, EsitoCopertura.PARZIALE, Optional.empty(), candidate, totale));
             } else {

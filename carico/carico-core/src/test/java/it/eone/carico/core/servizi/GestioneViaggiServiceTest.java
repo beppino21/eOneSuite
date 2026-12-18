@@ -132,6 +132,22 @@ class GestioneViaggiServiceTest {
     }
 
     @Test
+    void unaRigaCopertaDaPiuPartiteNonBloccaIlPrelievo() {
+        Viaggio v = viaggio(LocalDate.of(2026, 12, 10), "1000076", sched("687", "1", "2000", "1000076"));
+        stockE("687", "A01", "1200");
+        stockE("687", "A02", "900");
+        gestione.aggiornaDaStock(v);
+
+        var r = v.bpm().get(0).righe().get(0);
+        assertEquals(2, r.partite().size(), "nessuna basta da sola: le due piu' capienti");
+        assertEquals("A01", r.partite().get(0).partita());
+        assertEquals(0, new BigDecimal("800").compareTo(r.partite().get(1).quantita()));
+        assertEquals(StatoPreparazione.COMPLETO, v.bpm().get(0).statoPreparazione());
+        gestione.avviaPreparazione("LAMP", id(v), idBpm(v));
+        assertEquals(StatoPreparazione.DA_PREPARARE, v.bpm().get(0).statoPreparazione());
+    }
+
+    @Test
     void statiDelBpmAvantiEIndietroComeInR3() {
         Viaggio v = viaggio(LocalDate.of(2026, 12, 10), "1000076", sched("637", "1", "200", "1000076"));
         assertThrows(TransizioneNonAmmessa.class, () -> gestione.avviaPreparazione("LAMP", id(v), idBpm(v)),
