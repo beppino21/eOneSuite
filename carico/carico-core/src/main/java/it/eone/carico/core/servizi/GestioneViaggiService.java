@@ -190,6 +190,11 @@ public class GestioneViaggiService {
         return out;
     }
 
+    /** Tappe con ordini di condizioni di spedizione diverse: SAP farebbe piu' consegne (18/12). */
+    public java.util.List<String> tappeConCondizioniDiverse(Viaggio v) {
+        return v == null ? java.util.List.of() : preparazione.tappeConCondizioniDiverse(v);
+    }
+
     private volatile VettoriService vettori;
 
     /** Attiva l'anagrafica dei vettori (all'avvio, con l'archivio della webapp). */
@@ -221,6 +226,20 @@ public class GestioneViaggiService {
     public void usaFinestraCarico(java.time.LocalTime ora, Integer ore) {
         this.oraPredefinita = ora;
         this.orePredefinite = ore;
+    }
+
+    /** Giorni del programma spedizione proposto, a partire da domani (18/12): 1 = solo domani. */
+    public static final int GIORNI_PROGRAMMA_DI_BASE = 7;
+    private volatile int giorniProgramma = GIORNI_PROGRAMMA_DI_BASE;
+
+    public void usaGiorniProgramma(Integer giorni) {
+        this.giorniProgramma = giorni == null || giorni < 1 ? GIORNI_PROGRAMMA_DI_BASE : giorni;
+    }
+
+    /** Periodo proposto per il programma spedizione: da domani per i giorni del file. */
+    public LocalDate[] periodoProgrammaProposto(LocalDate oggi) {
+        LocalDate dal = oggi.plusDays(1);
+        return new LocalDate[]{dal, dal.plusDays(giorniProgramma - 1L)};
     }
 
     public java.util.Optional<java.time.LocalTime> oraCaricoPredefinita() { return java.util.Optional.ofNullable(oraPredefinita); }
@@ -375,7 +394,7 @@ public class GestioneViaggiService {
         return v;
     }
 
-    /** 2 → 3 "Prelievo effettuato". */
+    /** 2 → 3 "Prelievo terminato" (fino al 17/12 "Prelievo effettuato"). */
     public Viaggio prelievoEffettuato(String societa, long idViaggio, long idBpm) {
         Viaggio v = dettaglio(societa, idViaggio);
         verificaInComposizione(v);
@@ -511,8 +530,8 @@ public class GestioneViaggiService {
         return switch (s) {
             case INCOMPLETO -> "0 Quantita'/partite incomplete";
             case COMPLETO -> "1 Completo, preparazione possibile";
-            case DA_PREPARARE -> "2 Da preparare";
-            case PRELIEVO_PREPARATO -> "3 Prelievo effettuato";
+            case DA_PREPARARE -> "2 Prelievo iniziato";
+            case PRELIEVO_PREPARATO -> "3 Prelievo terminato";
         };
     }
 

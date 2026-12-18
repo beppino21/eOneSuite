@@ -140,6 +140,10 @@ public class OutestUI extends WorkpageDispatchedPageBean implements Serializable
             VettoriUI ui = new VettoriUI();
             ui.prepare(this::mostraMenu);
             m_contentUI = ui;
+        } else if (MenuUI.PROGRAMMA.equals(scelta)) {
+            it.eone.carico.ui.ProgrammaSpedizioneUI ui = new it.eone.carico.ui.ProgrammaSpedizioneUI();
+            ui.prepare(this::mostraMenu);
+            m_contentUI = ui;
         } else if (MenuUI.MEZZI.equals(scelta)) {
             MezziUI ui = new MezziUI();
             ui.prepare(this::mostraMenu);

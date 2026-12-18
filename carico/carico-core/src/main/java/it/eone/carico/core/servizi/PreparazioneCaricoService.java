@@ -374,6 +374,7 @@ public class PreparazioneCaricoService {
     public void rendiDisponibile(Viaggio v) {
         allineamento.richiediAllineato(v, "renderlo disponibile per il carico");
         richiediOrdiniLiberi(v);
+        richiediCondizioniUniformi(v);
         MacchinaStati.rendiDisponibile(v);
         viaggi.salva(v);
     }
@@ -400,6 +401,53 @@ public class PreparazioneCaricoService {
             new java.util.TreeMap<>(blocchi).forEach((o, m) -> elenco.add(o + " (" + m + ")"));
             throw new TransizioneNonAmmessa("Ordini bloccati in SAP, da sbloccare prima di caricare: "
                     + String.join(", ", elenco));
+        }
+    }
+
+    /**
+     * Tappe con ordini di condizioni di spedizione diverse (18/12). La condizione e' in testata dell'ordine e SAP
+     * divide la consegna quando cambia: la tappa diventerebbe due consegne e la creazione si fermerebbe (caso 687/688
+     * del 17/12). Vuoto se SAP non risponde (non si afferma cio' che non si sa). Le tappe si numerano come nel Viaggio.
+     */
+    public List<String> tappeConCondizioniDiverse(Viaggio v) {
+        java.util.Set<String> ordini = new java.util.TreeSet<>();
+        v.bpm().forEach(b -> b.righe().forEach(r -> ordini.add(r.schedulazione().ordine())));
+        if (ordini.isEmpty()) return List.of();
+        Map<String, String> condizioni;
+        try {
+            condizioni = sap.condizioniSpedizione(ordini);
+        } catch (RuntimeException e) {
+            System.getLogger(PreparazioneCaricoService.class.getName()).log(System.Logger.Level.WARNING,
+                    "Condizioni di spedizione non lette da SAP (" + e.getMessage() + "): controllo non fatto");
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        int n = 0;
+        for (var b : v.bpm()) {
+            n++;
+            Map<String, java.util.Set<String>> perCondizione = new java.util.TreeMap<>();
+            for (var r : b.righe()) {
+                String c = condizioni.get(r.schedulazione().ordine());
+                if (c == null) continue;
+                perCondizione.computeIfAbsent(c.trim(), k -> new java.util.TreeSet<>()).add(r.schedulazione().ordine());
+            }
+            if (perCondizione.size() > 1) {
+                List<String> parti = new ArrayList<>();
+                perCondizione.forEach((c, o) -> parti.add("condizione " + (c.isEmpty() ? "vuota" : c) + ": ordini "
+                        + String.join(", ", o)));
+                out.add("Tappa " + n + ", BPM " + b.id().map(String::valueOf).orElse("?") + " – " + String.join("; ", parti));
+            }
+        }
+        return out;
+    }
+
+    /** Ogni tappa deve diventare una sola consegna: niente condizioni di spedizione diverse nella stessa tappa. */
+    void richiediCondizioniUniformi(Viaggio v) {
+        List<String> diverse = tappeConCondizioniDiverse(v);
+        if (!diverse.isEmpty()) {
+            throw new TransizioneNonAmmessa("Condizioni di spedizione diverse nella stessa tappa: SAP farebbe piu'"
+                    + " consegne e la spedizione si fermerebbe. Allineare la condizione sugli ordini in SAP"
+                    + " (o togliere le righe dal Viaggio): " + String.join(" | ", diverse));
         }
     }
 

@@ -339,10 +339,24 @@ public class CruscottoUI extends PageBean implements Serializable {
         public String getOrdineCliente() { return isGruppo() ? "" : testo(r().schedulazione().ordineCliente()); }
         public String getCommittente() { return isGruppo() ? "" : testo(r().schedulazione().committente()); }
         public String getDestinatario() { return isGruppo() ? "" : testo(r().schedulazione().destinatario()); }
+        /** Nome del destinatario come tooltip sul codice (18/12). */
+        public String getNomeDestinatario() {
+            return isGruppo() ? null : m_modello.nomeDestinatario(r().schedulazione().destinatario());
+        }
         public String getZona() { return isGruppo() ? "" : testo(r().schedulazione().zona()); }
         public String getMateriale() { return isGruppo() ? "" : testo(r().schedulazione().materiale()); }
         /** Sul gruppo, la colonna mostra le righe in coda escluse dai totali. */
-        public String getDescrizione() { return isGruppo() ? getDiCuiInCoda() : testo(r().schedulazione().descrizione()); }
+        /**
+         * Sul gruppo per destinatario, la colonna mostra il suo nome (18/12) e le righe in coda escluse dai totali;
+         * sulla schedulazione la descrizione del materiale.
+         */
+        public String getDescrizione() {
+            if (!isGruppo()) return testo(r().schedulazione().descrizione());
+            String nome = m_modello.nomeDestinatario(g());
+            String coda = getDiCuiInCoda();
+            if (nome.isEmpty()) return coda;
+            return coda.isEmpty() ? nome : nome + " · " + coda;
+        }
         public String getKg() { return Formati.kg(isGruppo() ? g().quantitaTotale() : r().quantita()); }
         public String getLordoSap() { return isGruppo() ? "" : Formati.kg(r().schedulazione().pesoLordoSapKg()); }
         public String getLordoStimato() { return Formati.kg(isGruppo() ? g().pesoLordoStimatoKg() : r().pesoLordoStimatoKg()); }
@@ -379,6 +393,21 @@ public class CruscottoUI extends PageBean implements Serializable {
                 var c = r().copertura().candidate();
                 return c.isEmpty() ? "" : "(" + String.join(", ", c.stream().map(p -> p.partita()).toList()) + ")";
             });
+        }
+        /** Residuo di una consegna parziale (18/12): kg gia' consegnati della schedulazione, vuoto se intera. */
+        public String getGiaSpedito() {
+            if (isGruppo()) return "";
+            var g = r().schedulazione().giaConsegnata();
+            return g.signum() > 0 ? Formati.kg(g) : "";
+        }
+        public String getColoreGiaSpedito() {
+            return !isGruppo() && r().schedulazione().giaConsegnata().signum() > 0 ? "#FFE0B2" : getSfondo();
+        }
+        public String getDettaglioGiaSpedito() {
+            if (isGruppo() || r().schedulazione().giaConsegnata().signum() == 0) return null;
+            var s = r().schedulazione();
+            return "Residuo di una consegna parziale: schedulazione da " + Formati.kg(s.quantitaOrdinata()) + " kg, gia' consegnati "
+                    + Formati.kg(s.giaConsegnata()) + " kg, restano " + Formati.kg(s.quantitaDaCaricare()) + " kg";
         }
         public String getStockLibero() { return isGruppo() ? "" : Formati.kg(r().stockLibero()); }
         public String getImballo() {

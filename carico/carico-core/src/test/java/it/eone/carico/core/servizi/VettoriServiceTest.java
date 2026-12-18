@@ -19,6 +19,10 @@ class VettoriServiceTest {
         @Override public Optional<Fornitore> fornitore(String codice) {
             return "1000123".equals(codice) ? Optional.of(new Fornitore("1000123", "Trasporti Rossi Srl")) : Optional.empty();
         }
+        @Override public List<Fornitore> fornitoriConRuoloCarrier() {
+            return List.of(new Fornitore("1000123", "Trasporti Rossi Srl"), new Fornitore("1000200", "Bianchi Logistica"),
+                    new Fornitore("1000300", "Verdi Autotrasporti"));
+        }
         @Override public List<Fornitore> cercaFornitori(String testo) {
             return List.of(new Fornitore("1000123", "Trasporti Rossi Srl"));
         }
@@ -47,5 +51,21 @@ class VettoriServiceTest {
         assertEquals("solo groupage Nord", v.nota());
         assertTrue(servizio.elimina("LAMP", "1000123"));
         assertTrue(servizio.elenco("LAMP").isEmpty());
+    }
+
+    @Test
+    void siImportanoICarrierNonAncoraVettoriSenzaToccareGliAltri() {
+        servizio.abilita("LAMP", "1000123");
+        servizio.aggiorna("LAMP", "1000123", "solo groupage Nord", false);   // disattivato: non si ripropone
+
+        var proposta = servizio.carrierDaImportare("LAMP");
+        assertEquals(List.of("1000200", "1000300"), proposta.stream().map(Fornitore::codice).toList());
+
+        assertEquals(2, servizio.importa("LAMP", proposta));
+        assertEquals(3, servizio.elenco("LAMP").size());
+        assertEquals("Bianchi Logistica", servizio.trova("LAMP", "1000200").orElseThrow().nome());
+        assertEquals("solo groupage Nord", servizio.trova("LAMP", "1000123").orElseThrow().nota());
+        assertTrue(servizio.carrierDaImportare("LAMP").isEmpty());
+        assertEquals(0, servizio.importa("LAMP", proposta), "gia' presenti: nessun doppione");
     }
 }

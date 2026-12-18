@@ -63,6 +63,44 @@ public class CruscottoService {
     public record Estrazione(List<RigaCruscotto> righe, int arretrate, LocalDate piuVecchia) {
     }
 
+    // ------------------------------------------------------------------ nomi dei destinatari (18/12)
+
+    /** Nomi gia' letti da SAP, per codice; si rileggono dopo {@value #ORE_NOMI} ore. */
+    private final java.util.concurrent.ConcurrentHashMap<String, NomeLetto> nomi = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int ORE_NOMI = 12;
+
+    private record NomeLetto(String nome, java.time.Instant il) {
+    }
+
+    /**
+     * Nome dei destinatari merci (anagrafica BP), per il cruscotto. Si leggono da SAP solo quelli non ancora in
+     * memoria; se SAP non risponde mancano (la pagina mostra il solo codice).
+     */
+    public java.util.Map<String, String> nomiDestinatari(java.util.Collection<String> codici) {
+        java.time.Instant limite = java.time.Instant.now().minus(java.time.Duration.ofHours(ORE_NOMI));
+        List<String> daLeggere = codici.stream().filter(c -> c != null && !c.isBlank()).distinct()
+                .filter(c -> { NomeLetto n = nomi.get(c); return n == null || n.il().isBefore(limite); }).toList();
+        if (!daLeggere.isEmpty()) {
+            try {
+                java.time.Instant ora = java.time.Instant.now();
+                var letti = sap.indirizzi(daLeggere);
+                for (String c : daLeggere) {
+                    var i = letti.get(c);
+                    nomi.put(c, new NomeLetto(i == null || i.nome() == null ? "" : i.nome().trim(), ora));
+                }
+            } catch (RuntimeException e) {
+                System.getLogger(CruscottoService.class.getName()).log(System.Logger.Level.WARNING,
+                        "Nomi dei destinatari non letti: " + e.getMessage());
+            }
+        }
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        for (String c : codici) {
+            NomeLetto n = c == null ? null : nomi.get(c);
+            if (n != null && !n.nome().isEmpty()) out.put(c, n.nome());
+        }
+        return out;
+    }
+
     /** Righe del cruscotto, ordinate per data di consegna e ordine. */
     public List<RigaCruscotto> righe(FiltroSchedulazioni filtro) {
         return estrai(filtro).righe();

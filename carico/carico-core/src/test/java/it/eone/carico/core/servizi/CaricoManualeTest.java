@@ -40,6 +40,13 @@ class CaricoManualeTest {
         /** Ordine la cui consegna SAP rifiuta (credito bloccato), finche' non si toglie. */
         String ordineBloccato;
 
+        final java.util.Map<String, String> condizioni = new java.util.HashMap<>();
+
+        @Override
+        public java.util.Map<String, String> condizioniSpedizione(java.util.Collection<String> ordini) {
+            return condizioni;
+        }
+
         @Override
         public java.util.Map<String, String> blocchiOrdini(java.util.Collection<String> ordini) {
             java.util.Map<String, String> out = new java.util.HashMap<>(blocchi);
@@ -358,5 +365,33 @@ class CaricoManualeTest {
         assertEquals(List.of("80000301", "80000302"), esito.consegne());
         assertEquals(2, sap.consegneCreate.size(), "la prima tappa non si riconsegna");
         assertEquals(StatoCarico.SPEDITO, repo.trova("LAMP", id).orElseThrow().stato());
+    }
+
+    @Test
+    void condizioniDiSpedizioneDiverseNellaTappaFermanoIlPassaggioADisponibile() {
+        Viaggio v = preparazione.nuovoViaggio("LAMP", LocalDate.of(2026, 12, 10), "1000076", "1000076");
+        preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("687", "1", "100"));
+        preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("688", "1", "100"));
+        repo.salva(v);
+        sap.stock.add(new ConnettoreSap.StockPartita(new RiferimentoSchedulazione("687", "10", "0"), "A62915",
+                "P1", new BigDecimal("300"), "KG"));
+        sap.stock.add(new ConnettoreSap.StockPartita(new RiferimentoSchedulazione("688", "10", "0"), "A62915",
+                "P2", new BigDecimal("300"), "KG"));
+        gestione.aggiornaDaStock(v);
+        long id = v.id().orElseThrow();
+        long idBpm = v.bpm().get(0).id().orElseThrow();
+        gestione.avviaPreparazione("LAMP", id, idBpm);
+        gestione.prelievoEffettuato("LAMP", id, idBpm);
+        sap.condizioni.put("687", "01");
+        sap.condizioni.put("688", "02");
+
+        var e = assertThrows(TransizioneNonAmmessa.class, () -> gestione.rendiDisponibile("LAMP", id));
+        assertTrue(e.getMessage().contains("condizione 01: ordini 687") && e.getMessage().contains("condizione 02: ordini 688"),
+                e.getMessage());
+        assertTrue(repo.trova("LAMP", id).orElseThrow().stato() != StatoCarico.DISPONIBILE);
+
+        sap.condizioni.put("688", "01");   // corretta sull'ordine in SAP
+        gestione.rendiDisponibile("LAMP", id);
+        assertEquals(StatoCarico.DISPONIBILE, repo.trova("LAMP", id).orElseThrow().stato());
     }
 }

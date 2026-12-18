@@ -52,9 +52,34 @@ public class VettoriModello implements Serializable {
     public List<AnagraficaVettore> elenco() { return elenco; }
     public List<Fornitore> trovati() { return trovati; }
 
+    /** Vero se l'elenco "trovati" e' la proposta di importazione dei Carrier (18/12), non una ricerca. */
+    private boolean proposta;
+
     public void cerca() {
         trovati = servizio.cercaInSap(ricerca);
+        proposta = false;
         rileggiCarrier();
+    }
+
+    /** Mostra i fornitori con ruolo Carrier in SAP non ancora vettori. */
+    public void proponiCarrier() {
+        trovati = servizio.carrierDaImportare(societa);
+        proposta = true;
+        rileggiCarrier();
+    }
+
+    public boolean isProposta() { return proposta; }
+
+    /** Fornitori della lista non ancora abilitati. */
+    public List<Fornitore> daAbilitare() {
+        return trovati.stream().filter(f -> !abilitato(f)).toList();
+    }
+
+    /** Abilita tutti quelli della lista non ancora vettori; restituisce quanti. */
+    public int abilitaTutti() {
+        int n = servizio.importa(societa, daAbilitare());
+        carica();
+        return n;
     }
 
     /** Abilita il fornitore trovato in SAP e lo mette in modifica. */

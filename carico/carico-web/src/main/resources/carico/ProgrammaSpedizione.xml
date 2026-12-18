@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="ps_0" beanbinding="#{d.ProgrammaSpedizioneUI}" />
+<t:rowtitlebar id="ps_1" text="Programma spedizione" />
+<t:rowheader id="ps_2" >
+<t:button id="ps_2m" actionListener="#{d.ProgrammaSpedizioneUI.onMenu}" text="« Menu" width="80" />
+</t:rowheader>
+<t:rowbodypane id="ps_3" padding="20" rowdistance="12" >
+<t:row id="ps_4" >
+<t:label id="ps_4l" text="Viaggi ancora da spedire con data di carico nel periodo, per giorno e ora di carico, con tappe e righe: un PDF da distribuire." />
+</t:row>
+<t:row id="ps_5" coldistance="8" >
+<t:calendarfield id="ps_5d" format="date" formatmask="dd/MM/yyyy" labeltext="dal" timezone="LOCAL" value="#{d.ProgrammaSpedizioneUI.dal}" width="120" />
+<t:calendarfield id="ps_5a" format="date" formatmask="dd/MM/yyyy" labeltext="al" timezone="LOCAL" value="#{d.ProgrammaSpedizioneUI.al}" width="120" />
+<t:coldistance id="ps_5c" width="12" />
+<t:button id="ps_5b1" actionListener="#{d.ProgrammaSpedizioneUI.onDomani}" text="Domani" width="90" />
+<t:button id="ps_5b7" actionListener="#{d.ProgrammaSpedizioneUI.onSettimana}" text="Prossimi 7 giorni" width="130" />
+<t:button id="ps_5bp" actionListener="#{d.ProgrammaSpedizioneUI.onProposta}" text="Proposta" tooltip="#{d.ProgrammaSpedizioneUI.proposta}" width="90" />
+</t:row>
+<t:row id="ps_6" >
+<t:button id="ps_6s" actionListener="#{d.ProgrammaSpedizioneUI.onStampa}" font="weight:bold" text="Stampa programma" width="180" />
+</t:row>
+</t:rowbodypane>
+
+</t:layoutdefinition>

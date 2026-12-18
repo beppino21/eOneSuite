@@ -28,6 +28,11 @@ public interface FonteCruscotto {
 
     Viaggio componiViaggio(String societa, LocalDate dataCarico, List<RigaCruscotto> scelte);
 
+    /** Nome dei destinatari per codice (18/12); di base nessuno: si vede solo il codice. */
+    default java.util.Map<String, String> nomiDestinatari(java.util.Collection<String> codici) {
+        return java.util.Map.of();
+    }
+
     static FonteCruscotto di(CruscottoService servizio) {
         return new FonteCruscotto() {
             @Override
@@ -43,6 +48,11 @@ public interface FonteCruscotto {
             @Override
             public CruscottoService.Estrazione estrai(FiltroSchedulazioni filtro, it.eone.carico.core.servizi.Avanzamento avanzamento) {
                 return servizio.estrai(filtro, avanzamento);
+            }
+
+            @Override
+            public java.util.Map<String, String> nomiDestinatari(java.util.Collection<String> codici) {
+                return servizio.nomiDestinatari(codici);
             }
 
             @Override

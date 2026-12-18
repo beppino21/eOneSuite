@@ -74,4 +74,20 @@ class ProgrammaSpedizioneTest {
         assertTrue(primo.stato().startsWith("0 "), "stato del Viaggio: " + primo.stato());
         assertThrows(TransizioneNonAmmessa.class, () -> viaggi.programmaSpedizione("LAMP", domani, domani.minusDays(1)));
     }
+
+    @Test
+    void ilPeriodoPropostoPartaDaDomaniPerIGiorniDelFile() {
+        var g = new GestioneViaggiService(new RepositoryInMemoria(), new PreparazioneCaricoService(new RepositoryInMemoria(),
+                new SapFinto(), PreparazioneCaricoServiceTest.IMBALLI, PreparazioneCaricoServiceTest.UN_DESTINATARIO,
+                new it.eone.carico.core.regole.CalcoloStima()));
+        java.time.LocalDate oggi = java.time.LocalDate.of(2026, 12, 18);
+        var p = g.periodoProgrammaProposto(oggi);
+        org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDate.of(2026, 12, 19), p[0]);
+        org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDate.of(2026, 12, 25), p[1], "di base 7 giorni");
+        g.usaGiorniProgramma(1);
+        p = g.periodoProgrammaProposto(oggi);
+        org.junit.jupiter.api.Assertions.assertEquals(p[0], p[1], "da domani a domani");
+        g.usaGiorniProgramma(null);
+        org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDate.of(2026, 12, 25), g.periodoProgrammaProposto(oggi)[1]);
+    }
 }

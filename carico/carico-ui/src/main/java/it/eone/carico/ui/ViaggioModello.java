@@ -24,6 +24,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -74,6 +75,7 @@ public class ViaggioModello implements Serializable {
     /** Rilegge il Viaggio; con {@code daStock} rilegge anche lo stock E e riapplica la copertura. */
     public void carica(boolean daStock) {
         avvisoTrasporto = null;
+        avvisoCondizioni = null;
         tappeFuoriTrasporto = 0;
         viaggio = servizio().dettaglio(societa, idViaggio);
         if (daStock) {
@@ -81,7 +83,18 @@ public class ViaggioModello implements Serializable {
             verificaAllineamento();
             leggiIndirizzi();
         }
+        // 18/12: le modifiche al trasporto non ancora salvate sopravvivono alla rilettura (azione su una tappa,
+        // salvataggio rifiutato...): si riportano sopra i valori appena letti
+        Object[] inModifica = isTestataModificata() ? campiTestata() : null;
+        Object[] primaSalvata = testataSalvata;
         copiaTestata();
+        if (inModifica != null && isTestataModificabile()) {
+            Object[] nuovi = campiTestata();
+            for (int i = 0; i < nuovi.length; i++) {
+                if (!uguali(inModifica[i], primaSalvata[i])) nuovi[i] = inModifica[i];
+            }
+            impostaCampiTestata(nuovi);
+        }
         confermaAnnullamento = false;
         confermaCaricoManuale = false;
         confermaSpedizione = false;
@@ -165,6 +178,59 @@ public class ViaggioModello implements Serializable {
         oraCarico = viaggio.oraCarico().map(o -> o.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))).orElse("");
         oreFinestra = viaggio.oreFinestra().map(String::valueOf).orElse("");
         noteTrasporto = viaggio.noteTrasporto().orElse("");
+        testataSalvata = campiTestata();
+    }
+
+    // ------------------------------------------------------------------ modifiche non salvate (18/12)
+
+    /** Campi del trasporto come erano all'ultima lettura o all'ultimo salvataggio. */
+    private Object[] testataSalvata;
+
+    private Object[] campiTestata() {
+        return new Object[]{dataCarico, vettore, vettore2, mezzo, portataKg, postiPallet, targa, targaRimorchio,
+                container, sigilli, vgmKg, oraCarico, oreFinestra, noteTrasporto, paeseTarga};
+    }
+
+    private void impostaCampiTestata(Object[] c) {
+        dataCarico = (LocalDate) c[0];
+        vettore = (String) c[1];
+        vettore2 = (String) c[2];
+        mezzo = (String) c[3];
+        portataKg = (String) c[4];
+        postiPallet = (String) c[5];
+        targa = (String) c[6];
+        targaRimorchio = (String) c[7];
+        container = (String) c[8];
+        sigilli = (String) c[9];
+        vgmKg = (String) c[10];
+        oraCarico = (String) c[11];
+        oreFinestra = (String) c[12];
+        noteTrasporto = (String) c[13];
+        paeseTarga = (String) c[14];
+    }
+
+    /** Vuoto e null sono la stessa cosa, e gli spazi in testa e in coda non contano. */
+    private static boolean uguali(Object a, Object b) {
+        Object x = a instanceof String t ? t.trim() : a;
+        Object y = b instanceof String t ? t.trim() : b;
+        if ("".equals(x)) x = null;
+        if ("".equals(y)) y = null;
+        return Objects.equals(x, y);
+    }
+
+    /** Vero se l'operatore ha cambiato qualche dato del trasporto senza salvarlo. */
+    public boolean isTestataModificata() {
+        if (testataSalvata == null || viaggio == null) return false;
+        Object[] ora = campiTestata();
+        for (int i = 0; i < ora.length; i++) {
+            if (!uguali(ora[i], testataSalvata[i])) return true;
+        }
+        return false;
+    }
+
+    /** Toglie le modifiche non salvate: tornano i dati del trasporto salvati. */
+    public void annullaModificheTestata() {
+        if (testataSalvata != null) impostaCampiTestata(testataSalvata.clone());
     }
 
     /** Salva la testata; i numeri si controllano qui, gli stati nel nucleo. */
@@ -403,6 +469,28 @@ public class ViaggioModello implements Serializable {
                     + String.join("; ", t) + ". Condizione di spedizione da correggere sull'ordine prima della consegna.";
         }
         return avvisoTrasporto;
+    }
+
+    private String avvisoCondizioni;
+
+    /**
+     * Avviso se una tappa ha ordini con condizioni di spedizione diverse (18/12): SAP farebbe piu' consegne. Solo
+     * finche' il Viaggio non e' spedito. Calcolato una volta per lettura.
+     */
+    public String avvisoCondizioni() {
+        if (avvisoCondizioni == null) {
+            java.util.List<String> t;
+            try {
+                t = viaggio() == null || viaggio().stato() == StatoCarico.SPEDITO ? java.util.List.of()
+                        : servizio().tappeConCondizioniDiverse(viaggio());
+            } catch (RuntimeException e) {
+                t = java.util.List.of();
+            }
+            avvisoCondizioni = t.isEmpty() ? "" : "Condizioni di spedizione diverse nella stessa tappa (SAP farebbe piu'"
+                    + " consegne): " + String.join(" | ", t) + ". Allineare la condizione sugli ordini in SAP prima di"
+                    + " rendere il Viaggio disponibile.";
+        }
+        return avvisoCondizioni;
     }
 
     /** Vero se nessuna tappa avra' la freight unit: l'ordine di trasporto non avrebbe niente da contenere. */

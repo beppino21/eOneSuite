@@ -6,7 +6,7 @@
 
 <!-- Azioni sul Viaggio -->
 <t:rowheader id="vd_2" coldistance="6" >
-<t:button id="vd_2l" actionListener="#{d.ViaggioUI.onLista}" text="« Lista" width="80" />
+<t:button id="vd_2l" actionListener="#{d.ViaggioUI.onLista}" text="#{d.ViaggioUI.testoLista}" width="#{d.ViaggioUI.larghezzaLista}" />
 <t:coldistance id="vd_2d" width="12" />
 <t:button id="vd_2s" actionListener="#{d.ViaggioUI.onAggiornaStock}" enabled="#{d.ViaggioUI.inComposizione}" text="Rileggi stock E" width="120" />
 <t:button id="vd_2disp" actionListener="#{d.ViaggioUI.onDisponibile}" enabled="#{d.ViaggioUI.rendibileDisponibile}" text="Disponibile per il carico" tooltip="#{d.ViaggioUI.motiviNonDisponibile}" width="180" />
@@ -23,6 +23,7 @@
 <t:button id="vd_2et" actionListener="#{d.ViaggioUI.onEtichette}" enabled="#{d.ViaggioUI.stampabile}" text="Etichette" width="90" />
 <t:button id="vd_2rt" actionListener="#{d.ViaggioUI.onRichiestaTrasporto}" enabled="#{d.ViaggioUI.richiestaTrasportoEmettibile}" text="Richiesta di trasporto" tooltip="#{d.ViaggioUI.motivoRichiestaTrasporto}" width="160" />
 <t:coldistance id="vd_2e" width="100%" />
+<t:timer id="vd_2tm" actionListener="#{d.ViaggioUI.onControlloAutomatico}" duration="#{d.ViaggioUI.durataControllo}" />
 <t:button id="vd_2vs" actionListener="#{d.ViaggioUI.onVerificaSap}" rendered="#{d.ViaggioUI.verificaSapPossibile}" text="Verifica consegne in SAP" tooltip="Rilegge da SAP uscite merci registrate e consegne cancellate dal backoffice" width="170" />
 <t:coldistance id="vd_2vs0" width="24" />
 <t:button id="vd_2no" actionListener="#{d.ViaggioUI.onNonAnnullare}" rendered="#{d.ViaggioUI.chiediConferma}" text="No, lascia stare" width="120" />
@@ -60,17 +61,20 @@
 <t:label id="vd_5l" font="weight:bold" text="Trasporto" />
 </t:row>
 <t:row id="vd_6" coldistance="6" >
-<t:calendarfield id="vd_6d" enabled="#{d.ViaggioUI.testataModificabile}" format="date" formatmask="dd/MM/yyyy" labeltext="Data carico" timezone="LOCAL" value="#{d.ViaggioUI.testata.dataCarico}" width="110" />
-<t:field id="vd_6o" align="center" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Ora" placeholder="#{d.ViaggioUI.oraPredefinita}" text="#{d.ViaggioUI.testata.oraCarico}" tooltip="Ora presunta di carico (es. 08:00). Vuota = quella predefinita. Si salva con &quot;Salva trasporto&quot;" width="60" />
-<t:field id="vd_6w" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Finestra ore" placeholder="#{d.ViaggioUI.orePredefinite}" text="#{d.ViaggioUI.testata.oreFinestra}" tooltip="#{d.ViaggioUI.finestraCalcolata}" width="70" />
+<t:calendarfield id="vd_6d" flush="true" enabled="#{d.ViaggioUI.testataModificabile}" format="date" formatmask="dd/MM/yyyy" labeltext="Data carico" timezone="LOCAL" value="#{d.ViaggioUI.testata.dataCarico}" width="110" />
+<t:field id="vd_6o" flush="true" align="center" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Ora" placeholder="#{d.ViaggioUI.oraPredefinita}" text="#{d.ViaggioUI.testata.oraCarico}" tooltip="Ora presunta di carico (es. 08:00). Vuota = quella predefinita. Si salva con &quot;Salva trasporto&quot;" width="60" />
+<t:field id="vd_6w" flush="true" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Finestra ore" placeholder="#{d.ViaggioUI.orePredefinite}" text="#{d.ViaggioUI.testata.oreFinestra}" tooltip="#{d.ViaggioUI.finestraCalcolata}" width="70" />
 <t:combobox id="vd_6v" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Vettore" validvaluesbinding="#{d.ViaggioUI.vettoriVvb}" value="#{d.ViaggioUI.testata.vettore}" width="240" />
 <t:combobox id="vd_6v2" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Vettore 2 (subappalto)" validvaluesbinding="#{d.ViaggioUI.vettori2Vvb}" value="#{d.ViaggioUI.testata.vettore2}" width="240" />
 <t:combobox id="vd_6m" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Mezzo" validvaluesbinding="#{d.ViaggioUI.mezziVvb}" value="#{d.ViaggioUI.testata.mezzo}" width="220" />
-<t:field id="vd_6p" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Portata kg" text="#{d.ViaggioUI.testata.portataKg}" width="80" />
-<t:field id="vd_6pp" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Posti pallet" text="#{d.ViaggioUI.testata.postiPallet}" width="60" />
+<t:field id="vd_6p" flush="true" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Portata kg" text="#{d.ViaggioUI.testata.portataKg}" width="80" />
+<t:field id="vd_6pp" flush="true" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Posti pallet" text="#{d.ViaggioUI.testata.postiPallet}" width="60" />
 </t:row>
 <t:row id="vd_6t" rendered="#{d.ViaggioUI.conAvvisoTrasporto}" >
 <t:label id="vd_6tl" background="#FFF3E0" foreground="#E65100" text="#{d.ViaggioUI.avvisoTrasporto}" width="100%" />
+</t:row>
+<t:row id="vd_6k" rendered="#{d.ViaggioUI.conAvvisoCondizioni}" >
+<t:label id="vd_6kl" background="#FFCDD2" foreground="#B00020" font="weight:bold" text="#{d.ViaggioUI.avvisoCondizioni}" width="100%" />
 </t:row>
 <t:row id="vd_6c" rendered="#{d.ViaggioUI.conAvvisoCarrier}" >
 <t:label id="vd_6cl" background="#FFF3E0" foreground="#E65100" text="#{d.ViaggioUI.avvisoCarrier}" width="100%" />
@@ -81,16 +85,17 @@
 <t:button id="vd_6fa" actionListener="#{d.ViaggioUI.onAnnullaOrdineTrasporto}" foreground="#B00020" rendered="#{d.ViaggioUI.ordineTrasportoAnnullabile}" text="#{d.ViaggioUI.testoAnnullaOrdineTrasporto}" width="230" />
 </t:row>
 <t:row id="vd_7" coldistance="6" >
-<t:field id="vd_7tp" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Paese" maxlength="3" placeholder="IT" text="#{d.ViaggioUI.testata.paeseTarga}" tooltip="Paese di immatricolazione della targa (codice ISO: IT, RO, PL...). Vuoto = IT. Va sull'ordine di trasporto" uppercase="true" width="40" />
-<t:field id="vd_7t" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa" text="#{d.ViaggioUI.testata.targa}" width="90" />
-<t:field id="vd_7tr" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa rimorchio" text="#{d.ViaggioUI.testata.targaRimorchio}" width="90" />
-<t:field id="vd_7c" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Container" text="#{d.ViaggioUI.testata.container}" width="110" />
-<t:field id="vd_7s" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Sigilli (separati da virgola)" text="#{d.ViaggioUI.testata.sigilli}" width="180" />
-<t:field id="vd_7vgm" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Peso VGM kg" text="#{d.ViaggioUI.testata.vgmKg}" width="80" />
-<t:button id="vd_7b" actionListener="#{d.ViaggioUI.onSalvaTestata}" enabled="#{d.ViaggioUI.testataModificabile}" text="Salva trasporto" width="120" />
+<t:field id="vd_7tp" flush="true" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Paese" maxlength="3" placeholder="IT" text="#{d.ViaggioUI.testata.paeseTarga}" tooltip="Paese di immatricolazione della targa (codice ISO: IT, RO, PL...). Vuoto = IT. Va sull'ordine di trasporto" uppercase="true" width="40" />
+<t:field id="vd_7t" flush="true" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa" text="#{d.ViaggioUI.testata.targa}" width="90" />
+<t:field id="vd_7tr" flush="true" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Targa rimorchio" text="#{d.ViaggioUI.testata.targaRimorchio}" width="90" />
+<t:field id="vd_7c" flush="true" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Container" text="#{d.ViaggioUI.testata.container}" width="110" />
+<t:field id="vd_7s" flush="true" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Sigilli (separati da virgola)" text="#{d.ViaggioUI.testata.sigilli}" width="180" />
+<t:field id="vd_7vgm" flush="true" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Peso VGM kg" text="#{d.ViaggioUI.testata.vgmKg}" width="80" />
+<t:button id="vd_7b" actionListener="#{d.ViaggioUI.onSalvaTestata}" background="#{d.ViaggioUI.sfondoSalvaTestata}" enabled="#{d.ViaggioUI.testataModificabile}" font="#{d.ViaggioUI.carattereSalvaTestata}" text="#{d.ViaggioUI.testoSalvaTestata}" width="130" />
+<t:button id="vd_7bx" actionListener="#{d.ViaggioUI.onAnnullaModifiche}" rendered="#{d.ViaggioUI.testataModificata}" text="Annulla modifiche" width="130" />
 </t:row>
 <t:row id="vd_7r" coldistance="6" >
-<t:field id="vd_7rn" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Note per il vettore" text="#{d.ViaggioUI.testata.noteTrasporto}" tooltip="Vanno solo sulla richiesta di trasporto. Si salvano con &quot;Salva trasporto&quot;" width="100%" />
+<t:field id="vd_7rn" flush="true" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Note per il vettore" text="#{d.ViaggioUI.testata.noteTrasporto}" tooltip="Vanno solo sulla richiesta di trasporto. Si salvano con &quot;Salva trasporto&quot;" width="100%" />
 </t:row>
 <t:row id="vd_7rs" rendered="#{d.ViaggioUI.conStatoRichiestaTrasporto}" >
 <t:label id="vd_7rsl" background="#{d.ViaggioUI.coloreRichiestaTrasporto}" text="#{d.ViaggioUI.statoRichiestaTrasporto}" width="100%" />
@@ -129,8 +134,11 @@
 <t:gridcol id="vd_c4" text="Stato tappa" width="230" >
 <t:label id="vd_c4l" background=".{sfondo}" font=".{carattere}" text=".{stato}" width="100%" />
 </t:gridcol>
-<t:gridcol id="vd_c5" align="right" text="Kg" width="75" >
+<t:gridcol id="vd_c5" align="right" text="Kg previsti" width="80" >
 <t:label id="vd_c5l" align="right" background=".{sfondo}" font=".{carattere}" text=".{kg}" width="100%" />
+</t:gridcol>
+<t:gridcol id="vd_c5s" align="right" text="Kg spediti" width="80" >
+<t:label id="vd_c5sl" align="right" background=".{coloreSpedito}" font=".{carattere}" text=".{spedito}" tooltip=".{residuo}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vd_c5i" text="Imballo" width="95" >
 <t:link id="vd_c5il" actionListener=".{onImballo}" background=".{sfondo}" enabled=".{imballoModificabile}" foreground=".{coloreImballo}" text=".{imballo}" tooltip=".{dettaglioImballo}" width="100%" />
@@ -163,8 +171,8 @@
 <t:row id="vd_c11r" coldistance="4" >
 <t:button id="vd_bc" actionListener=".{onConferma}" rendered=".{puoConfermare}" text="Conferma (C)" width="100" />
 <t:button id="vd_bb" actionListener=".{onRiapriBpm}" rendered=".{puoRiaprire}" text="Riapri (B)" width="90" />
-<t:button id="vd_ba" actionListener=".{onAvvia}" rendered=".{puoAvviare}" text="Prepara prelievo (2)" width="140" />
-<t:button id="vd_bp" actionListener=".{onPrelievo}" rendered=".{puoPrelievo}" text="Prelievo effettuato (3)" width="150" />
+<t:button id="vd_ba" actionListener=".{onAvvia}" rendered=".{puoAvviare}" text="Prelievo iniziato (2)" tooltip="Il magazzino ha ricevuto il buono e inizia il prelievo" width="140" />
+<t:button id="vd_bp" actionListener=".{onPrelievo}" rendered=".{puoPrelievo}" text="Prelievo terminato (3)" tooltip="I pallet sono in zona uscita merci" width="150" />
 <t:button id="vd_br" actionListener=".{onRetrocedi}" rendered=".{puoRetrocedere}" text="Retrocedi" width="90" />
 <t:button id="vd_bt" actionListener=".{onTogli}" rendered=".{puoTogliere}" text="Togli" width="60" />
 <t:button id="vd_bet" actionListener=".{onEtichetteBpm}" enabled=".{etichetteStampabili}" rendered=".{bpm}" text="Etichette" tooltip="Etichette pallet di questo BPM (con la merce in stock)" width="80" />

@@ -160,6 +160,12 @@ public class CruscottoModello implements Serializable {
         arretrate = e.arretrate();
         piuVecchia = e.piuVecchia();
         righe = List.copyOf(e.righe());
+        try {
+            nomiDestinatari = new java.util.HashMap<>(fonte().nomiDestinatari(
+                    righe.stream().map(r -> r.schedulazione().destinatario()).filter(Objects::nonNull).distinct().toList()));
+        } catch (RuntimeException ex) {
+            nomiDestinatari = new java.util.HashMap<>();
+        }
         Set<RiferimentoSchedulazione> presenti = new LinkedHashSet<>();
         righe.stream().filter(r -> !r.isInCoda()).forEach(r -> presenti.add(r.schedulazione().riferimento()));
         selezione.retainAll(presenti);
@@ -172,6 +178,20 @@ public class CruscottoModello implements Serializable {
 
     public List<RigaCruscotto> righe() {
         return righe;
+    }
+
+    /** Nomi dei destinatari delle righe lette (18/12). */
+    private java.util.HashMap<String, String> nomiDestinatari = new java.util.HashMap<>();
+
+    /** Nome del destinatario, o vuoto se non noto. */
+    public String nomeDestinatario(String codice) {
+        return codice == null ? "" : nomiDestinatari.getOrDefault(codice, "");
+    }
+
+    /** Nome del destinatario del gruppo, se tutte le righe del gruppo hanno lo stesso destinatario; altrimenti vuoto. */
+    public String nomeDestinatario(Gruppo g) {
+        var codici = g.righe().stream().map(r -> r.schedulazione().destinatario()).distinct().toList();
+        return codici.size() == 1 ? nomeDestinatario(codici.get(0)) : "";
     }
 
     /**
@@ -230,7 +250,7 @@ public class CruscottoModello implements Serializable {
             return righe;
         }
         return righe.stream().filter(r -> {
-            String t = testoRicerca(r);
+            String t = testoRicerca(r) + nomeDestinatario(r.schedulazione().destinatario()).toLowerCase(java.util.Locale.ROOT);
             for (String p : parole) {
                 if (!t.contains(p)) return false;
             }
@@ -244,7 +264,8 @@ public class CruscottoModello implements Serializable {
         StringBuilder b = new StringBuilder();
         for (String x : new String[]{rif.ordine() + "/" + rif.posizione() + "/" + rif.schedulazione(), s.ordineCliente(),
                 s.committente(), s.destinatario(), s.zona(), s.materiale(), s.descrizione(), s.blocco(),
-                r.isInCoda() ? "viaggio " + r.inCoda().idViaggio() : null}) {
+                r.isInCoda() ? "viaggio " + r.inCoda().idViaggio() : null,
+                s.giaConsegnata().signum() > 0 ? "parziale" : null}) {
             if (x != null) b.append(x).append(' ');
         }
         return b.toString().toLowerCase(java.util.Locale.ROOT);

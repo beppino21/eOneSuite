@@ -3,20 +3,27 @@
 
 <t:beanprocessing id="vt_0" beanbinding="#{d.VettoriUI}" />
 <t:rowtitlebar id="vt_1" text="Vettori" />
-<t:rowheader id="vt_2" >
+<t:rowheader id="vt_2" coldistance="8" >
 <t:button id="vt_2m" actionListener="#{d.VettoriUI.onMenu}" text="« Menu" width="80" />
+<t:coldistance id="vt_2d" width="100%" />
+<t:button id="vt_2i" actionListener="#{d.VettoriUI.onProponiCarrier}" text="Importa Carrier da SAP" tooltip="Elenca i fornitori con ruolo Carrier (CRM010) in SAP che non sono ancora vettori: si abilitano tutti insieme o uno per uno" width="180" />
 </t:rowheader>
 <t:rowbodypane id="vt_3" padding="14" rowdistance="8" >
+<!-- 18/12: a sinistra l'elenco dei vettori (piu' spazio: saranno una cinquantina), a destra ricerca e importazione -->
+<t:row id="vt_r" >
+<t:pane id="vt_ps" height="100%" width="780" >
 <t:row id="vt_4" >
 <t:label id="vt_4l" font="weight:bold" text="Vettori abilitati (fornitori di SAP)" />
+<t:coldistance id="vt_4d" width="100%" />
+<t:label id="vt_4n" foreground="#616161" text="#{d.VettoriUI.numeroVettori}" />
 </t:row>
 <t:row id="vt_5" >
-<t:fixgrid id="vt_g" avoidrowstretching="true" height="220" objectbinding="#{d.VettoriUI.vettori}" sbvisibleamount="8" width="760" >
+<t:fixgrid id="vt_g" avoidrowstretching="true" height="460" objectbinding="#{d.VettoriUI.vettori}" sbvisibleamount="18" width="760" >
 <t:gridcol id="vt_c1" text="Fornitore" width="110" >
 <t:label id="vt_c1l" foreground=".{colore}" text=".{fornitore}" />
 </t:gridcol>
 <t:gridcol id="vt_c2" text="Nome (da SAP)" width="280" >
-<t:label id="vt_c2l" foreground=".{colore}" text=".{nome}" />
+<t:label id="vt_c2l" foreground=".{colore}" text=".{nome}" tooltip=".{nome}" />
 </t:gridcol>
 <t:gridcol id="vt_c5" text="Carrier SAP" tooltip="Ruolo Carrier (CRM010) in SAP: serve per creare l&apos;ordine di trasporto. Senza, il vettore si usa lo stesso nei Viaggi." width="90" >
 <t:label id="vt_c5l" foreground=".{coloreCarrier}" text=".{carrier}" />
@@ -33,38 +40,47 @@
 <t:label id="vt_6l" font="weight:bold" text="#{d.VettoriUI.titoloScheda}" />
 </t:row>
 <t:row id="vt_7" coldistance="8" rendered="#{d.VettoriUI.conScelto}" >
-<t:field id="vt_7n" labeltext="Nota" text="#{d.VettoriUI.scheda.nota}" width="300" />
+<t:field id="vt_7n" labeltext="Nota" text="#{d.VettoriUI.scheda.nota}" width="260" />
 <t:checkbox id="vt_7a" selected="#{d.VettoriUI.scheda.attivo}" text="Attivo (proposto nei Viaggi)" />
-<t:button id="vt_7s" actionListener="#{d.VettoriUI.onSalva}" font="weight:bold" text="Salva" width="90" />
-<t:button id="vt_7r" actionListener="#{d.VettoriUI.onAggiornaNome}" text="Rileggi nome da SAP" width="160" />
-<t:button id="vt_7e" actionListener="#{d.VettoriUI.onElimina}" text="Togli" width="80" />
+<t:button id="vt_7s" actionListener="#{d.VettoriUI.onSalva}" font="weight:bold" text="Salva" width="80" />
+<t:button id="vt_7r" actionListener="#{d.VettoriUI.onAggiornaNome}" text="Rileggi nome" tooltip="Rilegge il nome da SAP" width="110" />
+<t:button id="vt_7e" actionListener="#{d.VettoriUI.onElimina}" text="Togli" width="70" />
 </t:row>
-<t:rowdistance id="vt_8" height="10" />
+</t:pane>
+<t:coldistance id="vt_rd" width="24" />
+<t:pane id="vt_pd" height="100%" width="100%" >
 <t:row id="vt_9" >
 <t:label id="vt_9l" font="weight:bold" text="Abilita un fornitore di SAP come vettore" />
 </t:row>
 <t:row id="vt_10" coldistance="8" >
-<t:field id="vt_10f" actionListener="#{d.VettoriUI.onCerca}" labeltext="Codice o parte del nome" text="#{d.VettoriUI.scheda.ricerca}" width="260" />
-<t:button id="vt_10b" actionListener="#{d.VettoriUI.onCerca}" text="Cerca in SAP" width="120" />
+<t:field id="vt_10f" actionListener="#{d.VettoriUI.onCerca}" labeltext="Codice o parte del nome" text="#{d.VettoriUI.scheda.ricerca}" width="240" />
+<t:button id="vt_10b" actionListener="#{d.VettoriUI.onCerca}" text="Cerca in SAP" width="110" />
 </t:row>
 <t:row id="vt_10n" >
-<t:label id="vt_10nl" foreground="#616161" text="Si puo' abilitare qualunque fornitore. Solo quelli con il ruolo Carrier in SAP potranno essere il vettore di un ordine di trasporto." />
+<t:label id="vt_10nl" foreground="#616161" text="Si puo' abilitare qualunque fornitore. Solo quelli con il ruolo Carrier in SAP potranno essere il vettore di un ordine di trasporto." width="100%" />
+</t:row>
+<t:row id="vt_11h" coldistance="8" rendered="#{d.VettoriUI.conTrovati}" >
+<t:label id="vt_11hl" font="weight:bold" text="#{d.VettoriUI.titoloTrovati}" />
+<t:coldistance id="vt_11hd" width="100%" />
+<t:button id="vt_11ha" actionListener="#{d.VettoriUI.onAbilitaTutti}" enabled="#{d.VettoriUI.conDaAbilitare}" text="#{d.VettoriUI.testoAbilitaTutti}" width="150" />
 </t:row>
 <t:row id="vt_11" rendered="#{d.VettoriUI.conTrovati}" >
-<t:fixgrid id="vt_t" avoidrowstretching="true" height="220" objectbinding="#{d.VettoriUI.trovati}" sbvisibleamount="8" width="710" >
-<t:gridcol id="vt_t1" text="Fornitore" width="110" >
+<t:fixgrid id="vt_t" avoidrowstretching="true" height="400" objectbinding="#{d.VettoriUI.trovati}" sbvisibleamount="15" width="100%" >
+<t:gridcol id="vt_t1" text="Fornitore" width="100" >
 <t:label id="vt_t1l" text=".{codice}" />
 </t:gridcol>
-<t:gridcol id="vt_t2" text="Nome" width="320" >
-<t:label id="vt_t2l" text=".{nome}" />
+<t:gridcol id="vt_t2" text="Nome" width="100%" >
+<t:label id="vt_t2l" text=".{nome}" tooltip=".{nome}" />
 </t:gridcol>
-<t:gridcol id="vt_t4" text="Carrier SAP" tooltip="Ruolo Carrier (CRM010) in SAP: serve per creare l&apos;ordine di trasporto. Senza, il vettore si usa lo stesso nei Viaggi." width="90" >
+<t:gridcol id="vt_t4" text="Carrier SAP" width="85" >
 <t:label id="vt_t4l" foreground=".{coloreCarrier}" text=".{carrier}" />
 </t:gridcol>
-<t:gridcol id="vt_t3" text="" width="170" >
-<t:button id="vt_t3b" actionListener=".{onAbilita}" enabled=".{abilitabile}" text=".{testoAbilita}" width="160" />
+<t:gridcol id="vt_t3" text="" width="160" >
+<t:button id="vt_t3b" actionListener=".{onAbilita}" enabled=".{abilitabile}" text=".{testoAbilita}" width="150" />
 </t:gridcol>
 </t:fixgrid>
+</t:row>
+</t:pane>
 </t:row>
 </t:rowbodypane>
 

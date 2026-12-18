@@ -12,7 +12,7 @@ public enum StatoPreparazione {
     COMPLETO(1),
     /** "BPM da preparare": l'ufficio spedizioni ha avviato il prelievo (in R/3 il bottone "2.Preparare il prelievo"). */
     DA_PREPARARE(2),
-    /** "Prelievo effettuato": i pallet sono in zona uscita merci. Impostato dall'utente spedizioni. */
+    /** "Prelievo terminato" (prima "Prelievo effettuato"): i pallet sono in zona uscita merci. Impostato dall'utente spedizioni. */
     PRELIEVO_PREPARATO(3);
 
     private final int codice;

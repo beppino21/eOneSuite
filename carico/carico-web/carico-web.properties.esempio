@@ -70,5 +70,9 @@ cruscotto.giorniDopo=14
 #carico.trasporto.oraCarico=08:00
 #carico.trasporto.ampiezzaFinestraOre=2
 
+# Programma spedizione (18/12): giorni proposti a partire da domani (il periodo si cambia comunque in stampa).
+# 1 = solo domani. Senza chiave: 7.
+#carico.programma.giorni=1
+
 #carico.tm.gruppoVeicoli=STR
 #carico.tm.paeseTarga=IT

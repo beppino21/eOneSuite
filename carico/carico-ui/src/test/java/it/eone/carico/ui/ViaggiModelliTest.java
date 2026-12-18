@@ -62,6 +62,8 @@ class ViaggiModelliTest {
 
     static class Sap implements ConnettoreSap {
         final List<StockPartita> stock = new ArrayList<>();
+        final Map<String, String> condizioni = new HashMap<>();
+        @Override public Map<String, String> condizioniSpedizione(java.util.Collection<String> ordini) { return condizioni; }
         @Override public List<SchedulazioneAperta> schedulazioniAperte(FiltroSchedulazioni f) { return List.of(); }
         @Override public List<StockPartita> stockSuOrdine(String o, String p) {
             return stock.stream().filter(s -> s.riferimento().ordine().equals(o)).toList();
@@ -267,5 +269,58 @@ class ViaggiModelliTest {
         r.setQuantita("duecento");
         assertThrows(TransizioneNonAmmessa.class, () -> m.conferma(r));
         assertTrue(m.viaggio().colli().isEmpty());
+    }
+
+    // ------------------------------------------------------------------ 18/12
+
+    @Test
+    void leModificheAlTrasportoNonSalvateSiVedonoESopravvivonoAllaRilettura() {
+        Viaggio v = viaggio("637", "200");
+        ViaggioModello m = new ViaggioModello(gestione, "LAMP", v.id().get());
+        m.carica(false);
+        assertFalse(m.isTestataModificata());
+
+        m.setTarga(null);   // vuoto e null sono la stessa cosa
+        m.setNoteTrasporto("  ");
+        assertFalse(m.isTestataModificata());
+
+        m.setTarga("AB123CD");
+        assertTrue(m.isTestataModificata());
+
+        // un'azione su una tappa rilegge il Viaggio: la targa scritta resta
+        m.carica(false);
+        assertEquals("AB123CD", m.getTarga());
+        assertTrue(m.isTestataModificata());
+
+        m.salvaTestata();
+        assertFalse(m.isTestataModificata());
+        assertEquals("AB123CD", repo.trova("LAMP", v.id().get()).orElseThrow().datiCamion().targa());
+
+        m.setTarga("ZZ999ZZ");
+        m.annullaModificheTestata();
+        assertFalse(m.isTestataModificata());
+        assertEquals("AB123CD", m.getTarga());
+    }
+
+    @Test
+    void unaTappaConCondizioniDiSpedizioneDiverseSiSegnalaNelViaggio() {
+        Viaggio v = viaggio("687", "200");
+        prep.aggiungiSchedulazione(v, v.bpm().get(0), new ConnettoreSap.SchedulazioneAperta(
+                new RiferimentoSchedulazione("688", "10", "1"), "1000076", "1000076", "A62915", "1120 FT 662",
+                new BigDecimal("100"), new BigDecimal("100"), "KG", LocalDate.of(2026, 12, 10), "OR", "PL01", "SP01",
+                null, "ZI004", "06", null, null, null));
+        repo.salva(v);
+        sap.condizioni.put("687", "01");
+        sap.condizioni.put("688", "02");
+
+        ViaggioModello m = new ViaggioModello(gestione, "LAMP", v.id().get());
+        m.carica(false);
+        String avviso = m.avvisoCondizioni();
+        assertTrue(avviso.contains("Tappa 1") && avviso.contains("condizione 01: ordini 687")
+                && avviso.contains("condizione 02: ordini 688"), avviso);
+
+        sap.condizioni.put("688", "01");
+        m.carica(false);
+        assertEquals("", m.avvisoCondizioni());
     }
 }

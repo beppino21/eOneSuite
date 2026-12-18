@@ -46,6 +46,16 @@ public interface ConnettoreSap {
             return blocco != null && !blocco.isBlank();
         }
 
+        /**
+         * Quantita' gia' consegnata della schedulazione (18/12): quella richiesta meno quella che resta da caricare.
+         * Zero se la schedulazione e' ancora intera. Serve a riconoscere i residui delle consegne parziali.
+         */
+        public BigDecimal giaConsegnata() {
+            if (quantitaOrdinata == null) return BigDecimal.ZERO;
+            BigDecimal d = quantitaOrdinata.subtract(quantitaDaCaricare());
+            return d.signum() > 0 ? d : BigDecimal.ZERO;
+        }
+
         /** Quantita' che il BPM prende per questa schedulazione. */
         public BigDecimal quantitaDaCaricare() {
             return quantitaConfermata != null && quantitaConfermata.signum() > 0 ? quantitaConfermata : quantitaOrdinata;
@@ -117,6 +127,14 @@ public interface ConnettoreSap {
      */
     default java.util.Optional<java.util.Set<String>> fornitoriCarrier(java.util.Collection<String> fornitori) {
         return java.util.Optional.empty();
+    }
+
+    /**
+     * Tutti i fornitori che in SAP hanno il ruolo Carrier (CRM010), con il nome (18/12): la base per importare i
+     * vettori. Di base nessuno.
+     */
+    default List<Fornitore> fornitoriConRuoloCarrier() {
+        return List.of();
     }
 
     /** Fornitori il cui codice e' il testo o il cui nome lo contiene (al massimo 50). Di base nessuno. */

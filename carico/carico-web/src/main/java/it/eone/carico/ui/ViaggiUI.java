@@ -38,9 +38,9 @@ public class ViaggiUI extends PageBean implements Serializable {
 
     // ------------------------------------------------------------------ programma spedizione (17/12)
 
-    /** Periodo del programma: di base da domani a una settimana. */
-    private java.time.LocalDate m_programmaDal = LocalDate.now().plusDays(1);
-    private java.time.LocalDate m_programmaAl = LocalDate.now().plusDays(7);
+    /** Periodo del programma: da domani per i giorni del file (carico.programma.giorni, di base 7). */
+    private java.time.LocalDate m_programmaDal = CaricoUi.get().viaggi().periodoProgrammaProposto(LocalDate.now())[0];
+    private java.time.LocalDate m_programmaAl = CaricoUi.get().viaggi().periodoProgrammaProposto(LocalDate.now())[1];
 
     public java.time.LocalDate getProgrammaDal() { return m_programmaDal; }
     public void setProgrammaDal(java.time.LocalDate v) { m_programmaDal = v; }
@@ -48,19 +48,12 @@ public class ViaggiUI extends PageBean implements Serializable {
     public void setProgrammaAl(java.time.LocalDate v) { m_programmaAl = v; }
 
     public void onProgramma(ActionEvent ae) {
-        CaricoUi.Installazione i = CaricoUi.get();
-        byte[] pdf;
-        try {
-            var p = i.viaggi().programmaSpedizione(i.societa(), m_programmaDal, m_programmaAl);
-            pdf = new it.eone.carico.ui.stampe.ProgrammaSpedizionePdf(new it.eone.carico.ui.stampe.CartaIntestata()).crea(p);
-        } catch (RuntimeException e) {
-            Statusbar.outputError("Programma spedizione non stampato: " + e.getMessage());
-            return;
-        }
+        byte[] pdf = ProgrammaSpedizioneUI.pdf(m_programmaDal, m_programmaAl);
+        if (pdf == null) return;
         AnteprimaPdfUI ui = new AnteprimaPdfUI();
         ui.prepare(pdf, () -> closePopup(ui));
-        openModalPopup(ui, "Programma spedizione dal " + Formati.data(m_programmaDal) + " al " + Formati.data(m_programmaAl),
-                1100, 780, new org.eclnt.jsfserver.defaultscreens.ModalPopup.IModalPopupListener() {
+        openModalPopup(ui, ProgrammaSpedizioneUI.titolo(m_programmaDal, m_programmaAl), 1100, 780,
+                new org.eclnt.jsfserver.defaultscreens.ModalPopup.IModalPopupListener() {
                     @Override public void reactOnPopupClosedByUser() { closePopup(ui); }
                 });
     }

@@ -127,6 +127,24 @@ public record ConfigurazioneWeb(
         return null;
     }
 
+    /** Chiave del file: giorni del programma spedizione proposto, da domani (18/12). 1 = solo domani; senza = 7. */
+    public static final String GIORNI_PROGRAMMA = "carico.programma.giorni";
+
+    /** Giorni del programma proposto; vuoto o scritto male = quelli di base (con avviso nel log). */
+    public Integer giorniProgramma() {
+        String v = valore(GIORNI_PROGRAMMA);
+        if (v == null || v.isBlank()) return null;
+        try {
+            int n = Integer.parseInt(v.trim());
+            if (n >= 1 && n <= 60) return n;
+        } catch (NumberFormatException e) {
+            // sotto
+        }
+        System.getLogger(ConfigurazioneWeb.class.getName()).log(System.Logger.Level.WARNING,
+                GIORNI_PROGRAMMA + "=" + v + " non e' un numero di giorni da 1 a 60: ignorata");
+        return null;
+    }
+
     /** Parametri per l'ordine di trasporto; incompleti = pulsante spento con la spiegazione. */
     public it.eone.carico.core.servizi.OrdineTrasportoService.Parametri parametriTm() {
         return new it.eone.carico.core.servizi.OrdineTrasportoService.Parametri(valore(TIPO_ORDINE_TRASPORTO),

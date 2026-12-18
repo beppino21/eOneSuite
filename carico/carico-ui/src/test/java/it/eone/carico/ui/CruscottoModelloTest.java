@@ -37,6 +37,11 @@ class CruscottoModelloTest {
         boolean rifiuta;
 
         @Override
+        public java.util.Map<String, String> nomiDestinatari(java.util.Collection<String> codici) {
+            return java.util.Map.of("1000099", "CERAMICA DEL SECCHIA SPA");
+        }
+
+        @Override
         public List<RigaCruscotto> righe(FiltroSchedulazioni filtro) {
             ultimoFiltro = filtro;
             return List.copyOf(righe);
@@ -272,5 +277,36 @@ class CruscottoModelloTest {
         m.setFiltroTesto(" ");
         assertEquals(3, ordini().size());
         assertEquals(0, m.selezionateNascoste());
+    }
+
+    @Test
+    void ilNomeDelDestinatarioSiVedeSulGruppoESiCercaColFiltro() {
+        m.carica();
+        assertEquals("CERAMICA DEL SECCHIA SPA", m.nomeDestinatario("1000099"));
+        assertEquals("", m.nomeDestinatario("1000076"), "nome non noto: solo il codice");
+
+        m.setRaggruppamento(CruscottoModello.Raggruppamento.DESTINATARIO);
+        var gruppo = m.voci().stream().filter(CruscottoModello.Voce::isGruppo)
+                .filter(v -> v.gruppo().chiave().contains("1000099")).findFirst().orElseThrow().gruppo();
+        assertEquals("CERAMICA DEL SECCHIA SPA", m.nomeDestinatario(gruppo));
+
+        m.setFiltroTesto("secchia");
+        assertEquals(2, m.visibili().size());
+    }
+
+    @Test
+    void iResiduiDelleConsegneParzialiSiRiconosconoESiFiltrano() {
+        SchedulazioneAperta s = new SchedulazioneAperta(new RiferimentoSchedulazione("720", "10", "1"), "1000076", "1000076",
+                "A62915", "1120 FT 662", new BigDecimal("1000"), new BigDecimal("400"), "KG", LocalDate.parse("2026-12-15"),
+                "OR", "PL01", "SP01", null, "ZI004", "06", null, null, null);
+        assertEquals(0, new BigDecimal("600").compareTo(s.giaConsegnata()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(fonte.righe.get(0).schedulazione().giaConsegnata()), "schedulazione intera");
+        fonte.righe.add(new RigaCruscotto(s, new Copertura(new Schedulazione(s.riferimento(), s.dataConsegna(),
+                s.quantitaDaCaricare()), EsitoCopertura.SCOPERTA, Optional.empty(), List.of(), BigDecimal.ZERO),
+                BigDecimal.ZERO, Optional.empty()));
+        m.carica();
+        m.setFiltroTesto("parziale");
+        assertEquals(1, m.visibili().size());
+        assertEquals("720", m.visibili().get(0).schedulazione().riferimento().ordine());
     }
 }

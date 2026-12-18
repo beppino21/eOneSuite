@@ -67,6 +67,33 @@ public class VettoriUI extends PageBean implements Serializable {
         mostra();
     }
 
+    /** Proposta di importazione: i Carrier di SAP che non sono ancora vettori (18/12). */
+    public void onProponiCarrier(ActionEvent ae) {
+        try {
+            m_modello.proponiCarrier();
+            if (m_modello.trovati().isEmpty()) Statusbar.outputSuccess("Tutti i Carrier di SAP sono gia' tra i vettori");
+            else Statusbar.outputSuccess(m_modello.trovati().size() + " fornitori con ruolo Carrier in SAP non ancora vettori");
+        } catch (RuntimeException e) {
+            Statusbar.outputError("Lettura dei Carrier da SAP non riuscita: " + e.getMessage());
+        }
+        mostra();
+    }
+
+    public void onAbilitaTutti(ActionEvent ae) {
+        esegui(() -> Statusbar.outputSuccess(m_modello.abilitaTutti() + " vettori abilitati da SAP"));
+    }
+
+    public boolean isConDaAbilitare() { return !m_modello.daAbilitare().isEmpty(); }
+    public String getTestoAbilitaTutti() { return "Abilita tutti (" + m_modello.daAbilitare().size() + ")"; }
+    public String getTitoloTrovati() {
+        if (m_modello.trovati().isEmpty()) return "";
+        return m_modello.isProposta() ? "Carrier di SAP non ancora vettori" : "Fornitori trovati in SAP";
+    }
+    public String getNumeroVettori() {
+        long attivi = m_modello.elenco().stream().filter(AnagraficaVettore::attivo).count();
+        return m_modello.elenco().size() + " vettori, " + attivi + " attivi";
+    }
+
     public void onSalva(ActionEvent ae) {
         esegui(() -> Statusbar.outputSuccess("Vettore " + m_modello.salva().fornitore() + " salvato"));
     }

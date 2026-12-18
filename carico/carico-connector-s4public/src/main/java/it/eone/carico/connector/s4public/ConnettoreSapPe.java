@@ -346,6 +346,33 @@ public class ConnettoreSapPe implements ConnettoreSap {
     }
 
     /**
+     * Tutti i business partner con ruolo Carrier (CRM010) che sono anche fornitori, con il nome del fornitore
+     * (18/12). Due letture: i ruoli, poi {@code A_Supplier} a blocchi di {@value #BLOCCO}. Ordinati per nome.
+     */
+    @Override
+    public List<Fornitore> fornitoriConRuoloCarrier() {
+        java.util.Set<String> bp = new java.util.LinkedHashSet<>();
+        for (Map<String, Object> r : s4.getCollection(BP + "A_BusinessPartnerRole?$format=json"
+                + "&$select=BusinessPartner,BusinessPartnerRole&$filter=" + enc("BusinessPartnerRole eq 'CRM010'"))) {
+            String c = text(r, "BusinessPartner");
+            if (!c.isEmpty()) bp.add(c);
+        }
+        List<String> lista = new ArrayList<>(bp);
+        List<Fornitore> out = new ArrayList<>();
+        for (int i = 0; i < lista.size(); i += BLOCCO) {
+            List<String> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
+            String filtro = String.join(" or ", blocco.stream().map(c -> "Supplier eq " + lit(c)).toList());
+            for (Map<String, Object> n : s4.getCollection(BP + "A_Supplier?$format=json&$select=Supplier,SupplierName"
+                    + "&$filter=" + enc(filtro))) {
+                out.add(new Fornitore(text(n, "Supplier"), text(n, "SupplierName")));
+            }
+        }
+        out.sort(Comparator.comparing((Fornitore f) -> f.nome() == null ? "" : f.nome().toUpperCase(java.util.Locale.ROOT))
+                .thenComparing(Fornitore::codice));
+        return out;
+    }
+
+    /**
      * Ruolo Carrier (CRM010) dei fornitori, da {@code A_BusinessPartnerRole}: {@value #BLOCCO} fornitori per richiesta.
      * Codici restituiti come indicati dal chiamante. Se SAP non risponde: vuoto ("non so").
      */

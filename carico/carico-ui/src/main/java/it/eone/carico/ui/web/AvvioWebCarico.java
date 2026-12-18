@@ -77,6 +77,7 @@ public abstract class AvvioWebCarico implements ServletContextListener {
             s.viaggi().usaVettori(new it.eone.carico.core.persistenza.JdbcVettori(pool));   // schema 0.4
             s.viaggi().usaCondizioniTrasporto(config.condizioniTrasporto());
             s.viaggi().usaFinestraCarico(config.oraCarico(), config.oreFinestra());
+            s.viaggi().usaGiorniProgramma(config.giorniProgramma());
             if (config.valore(ConfigurazioneWeb.FINESTRA_CARICO_VECCHIA) != null) {
                 System.getLogger(AvvioWebCarico.class.getName()).log(System.Logger.Level.WARNING, ConfigurazioneWeb.FINESTRA_CARICO_VECCHIA + " non si usa piu' (17/12): "
                         + "indicare " + ConfigurazioneWeb.ORA_CARICO + " e " + ConfigurazioneWeb.ORE_FINESTRA);

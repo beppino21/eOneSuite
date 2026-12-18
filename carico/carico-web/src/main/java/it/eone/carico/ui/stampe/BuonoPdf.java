@@ -33,7 +33,7 @@ import java.util.Map;
 /**
  * Buono di preparazione merci in PDF (12/12): A4 orizzontale, carta intestata come il listino, un documento per
  * Viaggio con una "rottura" per tappa (BPM, destinatario) nell'ordine della sequenza. La quantita' caricata resta
- * vuota: il modulo torna compilato a mano e solo allora l'ufficio registra "Prelievo effettuato".
+ * vuota: il modulo torna compilato a mano e solo allora l'ufficio registra "Prelievo terminato".
  */
 public final class BuonoPdf {
 

@@ -49,6 +49,34 @@ public class VettoriService {
         }
     }
 
+    /**
+     * Fornitori con il ruolo Carrier in SAP non ancora tra i vettori (18/12): la proposta di importazione. Quelli gia'
+     * presenti, anche disattivati, non si ripropongono.
+     */
+    public List<Fornitore> carrierDaImportare(String societa) {
+        java.util.Set<String> gia = new java.util.HashSet<>();
+        vettori.elenco(societa).forEach(v -> gia.add(senzaZeri(v.fornitore())));
+        return sap.fornitoriConRuoloCarrier().stream().filter(f -> !gia.contains(senzaZeri(f.codice()))).toList();
+    }
+
+    /** Abilita come vettori i fornitori indicati, con il nome gia' letto da SAP (niente rilettura uno per uno). */
+    public int importa(String societa, List<Fornitore> fornitori) {
+        int n = 0;
+        for (Fornitore f : fornitori) {
+            if (f.codice() == null || f.codice().isBlank()) continue;
+            if (vettori.trova(societa, f.codice()).isPresent()) continue;
+            vettori.salva(societa, new AnagraficaVettore(f.codice(), taglia(f.nome(), 80), null, true));
+            n++;
+        }
+        return n;
+    }
+
+    private static String senzaZeri(String s) {
+        String t = s == null ? "" : s.trim();
+        String z = t.replaceFirst("^0+(?=.)", "");
+        return z;
+    }
+
     /** Fornitori di SAP per codice o parte del nome, per sceglierli. */
     public List<Fornitore> cercaInSap(String testo) {
         if (testo == null || testo.isBlank()) {

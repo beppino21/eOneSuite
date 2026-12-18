@@ -50,6 +50,7 @@ public class ViaggioUI extends PageBean implements Serializable {
         m_listener = listener;
         m_modello = new ViaggioModello(i.viaggi(), i.societa(), idViaggio);
         String avviso = i.allineaConSap(idViaggio);   // uscite merci o cancellazioni fatte dal backoffice in SAP
+        m_inizioControllo = System.currentTimeMillis();
         esegui(() -> m_modello.carica(true), null);
         if (avviso != null) Statusbar.outputError(avviso);
     }
@@ -90,14 +91,94 @@ public class ViaggioUI extends PageBean implements Serializable {
 
     // ------------------------------------------------------------------ azioni di testata
 
-    public void onLista(ActionEvent ae) { if (m_listener != null) m_listener.tornaAllaLista(); }
+    /** Prima pressione con modifiche al trasporto non salvate: avvisa; la seconda torna alla lista e le abbandona (18/12). */
+    private boolean m_confermaLista;
+
+    public void onLista(ActionEvent ae) {
+        if (m_modello.viaggio() != null && m_modello.isTestataModificata() && !m_confermaLista) {
+            m_confermaLista = true;
+            Statusbar.outputError("Dati del trasporto modificati e non salvati: \"Salva trasporto\" per tenerli,"
+                    + " oppure ripremere \"« Lista\" per abbandonarli");
+            return;
+        }
+        m_confermaLista = false;
+        if (m_listener != null) m_listener.tornaAllaLista();
+    }
+
+    public String getTestoLista() { return m_confermaLista ? "« Lista senza salvare" : "« Lista"; }
+
+    /**
+     * Le azioni che usano i dati del trasporto (richiesta al vettore, consegne, ordine di trasporto) prendono quelli
+     * salvati: con modifiche in sospeso si fermano e lo dicono, invece di usare i vecchi in silenzio.
+     */
+    private boolean modificheNonSalvate() {
+        if (m_modello.viaggio() != null && m_modello.isTestataModificata()) {
+            Statusbar.outputError("Dati del trasporto modificati e non salvati: premere \"Salva trasporto\""
+                    + " (o \"Annulla modifiche\") prima di proseguire");
+            return true;
+        }
+        return false;
+    }
+
+    public boolean isTestataModificata() { return m_modello.viaggio() != null && m_modello.isTestataModificata(); }
+    public String getTestoSalvaTestata() { return isTestataModificata() ? "Salva trasporto *" : "Salva trasporto"; }
+    public String getCarattereSalvaTestata() { return isTestataModificata() ? "weight:bold" : null; }
+    public int getLarghezzaLista() { return m_confermaLista ? 160 : 80; }
+    public String getSfondoSalvaTestata() { return isTestataModificata() ? "#FFCC80" : null; }
+
+    public void onAnnullaModifiche(ActionEvent ae) {
+        m_modello.annullaModificheTestata();
+        m_confermaLista = false;
+        Statusbar.outputSuccess("Modifiche al trasporto annullate");
+    }
     /** Rilegge da SAP lo stato delle consegne del Viaggio (uscita merci registrata o consegna cancellata in SAP). */
     public void onVerificaSap(ActionEvent ae) {
+        m_inizioControllo = System.currentTimeMillis();
         String errore = CaricoUi.get().allineaConSap(m_modello.viaggio().id().orElseThrow());
         ricaricaSenzaStock();
         mostra();
         if (errore != null) Statusbar.outputError(errore);
         else Statusbar.outputSuccess("Stato delle consegne verificato in SAP");
+    }
+
+    // ------------------------------------------------------------------ controllo automatico (18/12)
+
+    /** Ogni quanto si ricontrolla SAP mentre c'e' un'uscita merci da registrare, e per quanto tempo al massimo. */
+    private static final int OGNI_MS = 60_000;
+    private static final long PER_MS = 30 * 60_000L;
+    private long m_inizioControllo;
+
+    private long uscitePendenti() {
+        var v = m_modello.viaggio();
+        return v == null ? 0 : v.bpm().stream().filter(b -> b.consegna().isPresent() && !b.uscitaMerci()).count();
+    }
+
+    /**
+     * Il link alla consegna apre SAP in un'altra scheda: la pagina non sa quando l'utente torna. Finche' c'e' un'uscita
+     * merci da registrare, un timer ricontrolla SAP ogni minuto, per mezz'ora dall'apertura o dall'ultima verifica a
+     * mano; poi si ferma (0 = timer spento) e resta il pulsante "Verifica consegne in SAP".
+     */
+    public int getDurataControllo() {
+        if (CaricoUi.get().operazioni() == null || uscitePendenti() == 0) return 0;
+        return System.currentTimeMillis() - m_inizioControllo < PER_MS ? OGNI_MS : 0;
+    }
+
+    public void onControlloAutomatico(ActionEvent ae) {
+        if (getDurataControllo() == 0) return;
+        long prima = uscitePendenti();
+        String errore = CaricoUi.get().allineaConSap(m_modello.idViaggio());
+        if (errore != null) {
+            System.getLogger(ViaggioUI.class.getName()).log(System.Logger.Level.DEBUG,
+                    "Controllo automatico del Viaggio " + m_modello.idViaggio() + ": " + errore);
+            return;   // in silenzio: ci riprova al giro dopo, e il pulsante a mano resta
+        }
+        ricaricaSenzaStock();
+        mostra();
+        long dopo = uscitePendenti();
+        if (dopo < prima) {
+            Statusbar.outputSuccess(dopo == 0 ? "Uscita merci registrata in SAP per tutte le consegne"
+                    : "Uscita merci registrata in SAP per " + (prima - dopo) + " consegne; ne mancano " + dopo);
+        }
     }
 
     /** Il pulsante ha senso solo se il Viaggio ha consegne in SAP. */
@@ -107,7 +188,10 @@ public class ViaggioUI extends PageBean implements Serializable {
     }
 
     public void onAggiornaStock(ActionEvent ae) { esegui(() -> m_modello.carica(true), "Stock E riletto, copertura ricalcolata"); }
-    public void onSalvaTestata(ActionEvent ae) { esegui(m_modello::salvaTestata, "Dati del trasporto salvati"); }
+    public void onSalvaTestata(ActionEvent ae) {
+        m_confermaLista = false;
+        esegui(m_modello::salvaTestata, "Dati del trasporto salvati");
+    }
     public void onDisponibile(ActionEvent ae) { esegui(m_modello::rendiDisponibile, "Viaggio disponibile per il carico"); }
     public void onRiapri(ActionEvent ae) { esegui(m_modello::riapri, "Viaggio riaperto"); }
 
@@ -190,6 +274,7 @@ public class ViaggioUI extends PageBean implements Serializable {
 
     public void onCreaOrdineTrasporto(ActionEvent ae) {
         m_confermaAnnullaFo = false;
+        if (modificheNonSalvate()) return;
         long id = m_modello.idViaggio();
         esegui(() -> {
             Viaggio v = ordiniTrasporto().crea(CaricoUi.get().societa(), id);
@@ -252,6 +337,7 @@ public class ViaggioUI extends PageBean implements Serializable {
     // ------------------------------------------------------------------ consegne (camion chiuso da FCS)
 
     public void onSpedisci(ActionEvent ae) {
+        if (modificheNonSalvate()) return;
         CaricoUi.Installazione i = CaricoUi.get();
         try {
             var esito = m_modello.spedisci(i.operazioni(), i.utenteCollegato().get());
@@ -334,7 +420,11 @@ public class ViaggioUI extends PageBean implements Serializable {
             String[] nomi = {"Composizione", "Prelievo", "4 Disponibile", "5 In carico", "6 Camion chiuso", "7 Consegne create"};
             String t = nomi[i];
             if (i == 1 && a.tappe() > 1) t += " " + a.tappePrelevate() + "/" + a.tappe();
-            return new Passo(t, Integer.compare(i, a.passo()));
+            int stato = Integer.compare(i, a.passo());
+            // 18/12: l'ultimo passo diventa verde quando tutte le tappe hanno la consegna (non c'e' altro da fare qui)
+            if (i == 5 && stato == 0 && v.bpm().stream().filter(b -> !b.righe().isEmpty())
+                    .allMatch(b -> b.consegna().isPresent())) stato = -1;
+            return new Passo(t, stato);
         }
         boolean spedito = a.passo() == 5;
         if (i == 6) {
@@ -368,6 +458,9 @@ public class ViaggioUI extends PageBean implements Serializable {
 
     public String getAvvisoTrasporto() { return m_modello == null || m_modello.viaggio() == null ? "" : m_modello.avvisoTrasporto(); }
     public boolean isConAvvisoTrasporto() { return !getAvvisoTrasporto().isEmpty(); }
+
+    public String getAvvisoCondizioni() { return m_modello == null || m_modello.viaggio() == null ? "" : m_modello.avvisoCondizioni(); }
+    public boolean isConAvvisoCondizioni() { return !getAvvisoCondizioni().isEmpty(); }
 
     public String getAvvisoCarrier() { return m_modello == null || m_modello.viaggio() == null ? "" : m_modello.avvisoCarrier(); }
     public boolean isConAvvisoCarrier() { return !getAvvisoCarrier().isEmpty(); }
@@ -405,6 +498,7 @@ public class ViaggioUI extends PageBean implements Serializable {
      * revisione se il Viaggio non e' cambiato, altrimenti la successiva.
      */
     public void onRichiestaTrasporto(ActionEvent ae) {
+        if (modificheNonSalvate()) return;
         long id = m_modello.idViaggio();
         stampa("Richiesta di trasporto", () -> {
             var r = CaricoUi.get().viaggi().emettiRichiestaTrasporto(CaricoUi.get().societa(), id);
@@ -620,6 +714,39 @@ public class ViaggioUI extends PageBean implements Serializable {
         public String getKg() {
             return Formati.kg(isBpm() ? b().righe().stream().map(RigaBpm::quantita).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add) : r().quantita());
         }
+        /**
+         * Quantita' caricata, cioe' quella andata (o che andra') in consegna: somma dei colli della riga o del BPM
+         * (18/12). Vuota prima del carico. Con la consegna parziale e' meno della quantita' della riga.
+         */
+        private java.math.BigDecimal caricato() {
+            var v = m_modello.viaggio();
+            if (v == null || v.stato().ordinal() < it.eone.carico.core.modello.StatoCarico.IN_CARICO.ordinal()) return null;
+            long id = b().id().orElse(-1L);
+            return v.colli().stream().filter(c -> c.idBpm() == id && (isBpm() || c.riga() == r().riga()))
+                    .map(it.eone.carico.core.modello.Collo::quantita)
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        }
+        private java.math.BigDecimal quantita() {
+            return isBpm() ? b().righe().stream().map(RigaBpm::quantita).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)
+                    : r().quantita();
+        }
+        public String getSpedito() {
+            var c = caricato();
+            return c == null ? "" : Formati.kg(c);
+        }
+        /** Arancione se si spedisce meno della riga (consegna parziale: il residuo torna nel cruscotto). */
+        public String getColoreSpedito() {
+            var c = caricato();
+            if (c == null) return getSfondo();
+            return c.compareTo(quantita()) < 0 ? "#FFCC80" : getSfondo();
+        }
+        public String getResiduo() {
+            var c = caricato();
+            if (c == null) return null;
+            var res = quantita().subtract(c);
+            return res.signum() > 0 ? "Residuo " + Formati.kg(res) + ": resta aperto sull'ordine e torna nel cruscotto"
+                    : "Spedita tutta la quantita'";
+        }
         public String getPallet() {
             if (isBpm()) return String.valueOf(b().stimaTotale().pallet());
             return r().stima().map(s -> String.valueOf(s.pallet())).orElse("");
@@ -716,8 +843,8 @@ public class ViaggioUI extends PageBean implements Serializable {
 
         public void onConferma(ActionEvent ae) { esegui(() -> m_modello.conferma(b()), "BPM confermato"); }
         public void onRiapriBpm(ActionEvent ae) { esegui(() -> m_modello.riapriComposizione(b()), "BPM riaperto"); }
-        public void onAvvia(ActionEvent ae) { esegui(() -> m_modello.avviaPreparazione(b()), "Prelievo avviato (stato 2)"); }
-        public void onPrelievo(ActionEvent ae) { esegui(() -> m_modello.prelievoEffettuato(b()), "Prelievo effettuato (stato 3)"); }
+        public void onAvvia(ActionEvent ae) { esegui(() -> m_modello.avviaPreparazione(b()), "Prelievo iniziato (stato 2)"); }
+        public void onPrelievo(ActionEvent ae) { esegui(() -> m_modello.prelievoEffettuato(b()), "Prelievo terminato (stato 3)"); }
         /** Frecce della sequenza delle tappe (la tappa 1 si scarica per prima, quindi si carica per ultima). */
         public boolean isPuoSpostare() { return isBpm() && m_modello.isTappeModificabili(); }
         public boolean isPuoSalire() { return isPuoSpostare() && m_modello.tappa(b()) > 1; }
