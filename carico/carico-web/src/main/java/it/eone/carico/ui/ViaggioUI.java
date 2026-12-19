@@ -459,6 +459,9 @@ public class ViaggioUI extends PageBean implements Serializable {
     public String getAvvisoTrasporto() { return m_modello == null || m_modello.viaggio() == null ? "" : m_modello.avvisoTrasporto(); }
     public boolean isConAvvisoTrasporto() { return !getAvvisoTrasporto().isEmpty(); }
 
+    public String getAvvisoBlocchi() { return m_modello == null || m_modello.viaggio() == null ? "" : m_modello.avvisoBlocchi(); }
+    public boolean isConAvvisoBlocchi() { return !getAvvisoBlocchi().isEmpty(); }
+
     public String getAvvisoCondizioni() { return m_modello == null || m_modello.viaggio() == null ? "" : m_modello.avvisoCondizioni(); }
     public boolean isConAvvisoCondizioni() { return !getAvvisoCondizioni().isEmpty(); }
 

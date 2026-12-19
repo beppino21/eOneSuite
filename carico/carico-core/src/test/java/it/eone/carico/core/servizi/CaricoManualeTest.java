@@ -39,6 +39,8 @@ class CaricoManualeTest {
         final java.util.Map<String, String> blocchi = new java.util.HashMap<>();
         /** Ordine la cui consegna SAP rifiuta (credito bloccato), finche' non si toglie. */
         String ordineBloccato;
+        /** Il rifiuto lascia anche il blocco leggibile sull'ordine (come quando scatta alla scrittura del vettore). */
+        boolean bloccoLeggibile;
 
         final java.util.Map<String, String> condizioni = new java.util.HashMap<>();
 
@@ -62,6 +64,7 @@ class CaricoManualeTest {
         @Override
         public String creaConsegna(List<RigaConsegna> righe) {
             if (ordineBloccato != null && righe.stream().anyMatch(r -> r.riferimento().ordine().equals(ordineBloccato))) {
+                if (bloccoLeggibile) blocchi.put(ordineBloccato, "credito non approvato");
                 throw new IllegalStateException("Consegna REJECTED: V1/154 ordine " + ordineBloccato + " bloccato per credito");
             }
             consegneCreate.add(righe);
@@ -322,8 +325,8 @@ class CaricoManualeTest {
         assertEquals(StatoCarico.DISPONIBILE, repo.trova("LAMP", id).orElseThrow().stato());
     }
 
-    @Test
-    void consegnaRifiutataPerUnaTappaSiRipremeSpedisciDopoLoSblocco() {
+    /** Viaggio con due tappe (ordini 645 e 646), caricato a mano e chiuso: pronto per la spedizione. */
+    private long viaggioDueTappeChiuso() {
         Viaggio v = preparazione.nuovoViaggio("LAMP", LocalDate.of(2026, 12, 10), "1000076", "1000076");
         preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("645", "1", "200"));
         var secondo = preparazione.aggiungiBpm(v, "1000077", "1000077");
@@ -351,6 +354,12 @@ class CaricoManualeTest {
                 letto.bpm().get(1).righe().get(0).riga(), "P400", new BigDecimal("100"), new BigDecimal("107"), "beppe");
         operazioni.chiudiCamionManuale("LAMP", id, "beppe");
 
+        return id;
+    }
+
+    @Test
+    void consegnaRifiutataPerUnaTappaSiRipremeSpedisciDopoLoSblocco() {
+        long id = viaggioDueTappeChiuso();
         sap.ordineBloccato = "646";   // il credito si e' bloccato dopo la composizione
         var e = assertThrows(IllegalStateException.class, () -> operazioni.spedisci("LAMP", id, "beppe", Registro.Origine.UI));
         assertTrue(e.getMessage().contains("646"), e.getMessage());
@@ -393,5 +402,31 @@ class CaricoManualeTest {
         sap.condizioni.put("688", "01");   // corretta sull'ordine in SAP
         gestione.rendiDisponibile("LAMP", id);
         assertEquals(StatoCarico.DISPONIBILE, repo.trova("LAMP", id).orElseThrow().stato());
+    }
+
+    @Test
+    void unOrdineGiaBloccatoFermaLaSpedizionePrimaDiToccareSapENominaLOrdine() {
+        long id = viaggioDueTappeChiuso();
+        sap.blocchi.put("646", "credito non approvato");
+
+        var e = assertThrows(TransizioneNonAmmessa.class, () -> operazioni.spedisci("LAMP", id, "beppe", Registro.Origine.UI));
+        assertTrue(e.getMessage().contains("646 (credito non approvato)") && !e.getMessage().contains("645"), e.getMessage());
+        assertTrue(sap.consegneCreate.isEmpty(), "nessuna consegna: si ferma prima di SAP");
+        assertTrue(gestione.ordiniBloccati(repo.trova("LAMP", id).orElseThrow()).containsKey("646"));
+    }
+
+    @Test
+    void unBloccoCheScattaAllaCreazioneSiNominaConLaRispostaDiSap() {
+        long id = viaggioDueTappeChiuso();
+        sap.ordineBloccato = "646";
+        sap.bloccoLeggibile = true;
+
+        var e = assertThrows(TransizioneNonAmmessa.class, () -> operazioni.spedisci("LAMP", id, "beppe", Registro.Origine.UI));
+        assertTrue(e.getMessage().contains("646 (credito non approvato)") && e.getMessage().contains("Risposta di SAP"),
+                e.getMessage());
+        assertEquals("80000301", repo.trova("LAMP", id).orElseThrow().bpm().get(0).consegna().orElseThrow(),
+                "la tappa libera ha la sua consegna");
+        assertTrue(gestione.ordiniBloccati(repo.trova("LAMP", id).orElseThrow()).keySet().equals(java.util.Set.of("646")),
+                "si guardano solo gli ordini senza consegna");
     }
 }

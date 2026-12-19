@@ -190,6 +190,11 @@ public class GestioneViaggiService {
         return out;
     }
 
+    /** Ordini ancora da consegnare bloccati in SAP (fido, blocco di consegna), per ordine con il motivo (19/12). */
+    public java.util.Map<String, String> ordiniBloccati(Viaggio v) {
+        return v == null ? java.util.Map.of() : preparazione.ordiniBloccati(v);
+    }
+
     /** Tappe con ordini di condizioni di spedizione diverse: SAP farebbe piu' consegne (18/12). */
     public java.util.List<String> tappeConCondizioniDiverse(Viaggio v) {
         return v == null ? java.util.List.of() : preparazione.tappeConCondizioniDiverse(v);

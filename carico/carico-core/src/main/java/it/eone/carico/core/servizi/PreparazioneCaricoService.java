@@ -385,22 +385,30 @@ public class PreparazioneCaricoService {
      * rifiuterebbe la consegna (16/12). Se SAP non risponde si prosegue: l'ultima parola resta alla consegna.
      */
     void richiediOrdiniLiberi(Viaggio v) {
-        java.util.Set<String> ordini = new java.util.TreeSet<>();
-        v.bpm().forEach(b -> b.righe().forEach(r -> ordini.add(r.schedulazione().ordine())));
-        if (ordini.isEmpty()) return;
-        Map<String, String> blocchi;
-        try {
-            blocchi = sap.blocchiOrdini(ordini);
-        } catch (RuntimeException e) {
-            System.getLogger(PreparazioneCaricoService.class.getName()).log(System.Logger.Level.WARNING,
-                    "Blocchi degli ordini non letti da SAP (" + e.getMessage() + "): si prosegue");
-            return;
-        }
+        Map<String, String> blocchi = ordiniBloccati(v);
         if (!blocchi.isEmpty()) {
             List<String> elenco = new ArrayList<>();
             new java.util.TreeMap<>(blocchi).forEach((o, m) -> elenco.add(o + " (" + m + ")"));
             throw new TransizioneNonAmmessa("Ordini bloccati in SAP, da sbloccare prima di caricare: "
                     + String.join(", ", elenco));
+        }
+    }
+
+    /**
+     * Ordini del Viaggio ancora senza consegna bloccati in SAP (fido non approvato, blocco di consegna), per ordine
+     * (19/12). Vuoto se nessuno o se SAP non risponde (si prosegue: l'ultima parola resta alla consegna).
+     */
+    public Map<String, String> ordiniBloccati(Viaggio v) {
+        java.util.Set<String> ordini = new java.util.TreeSet<>();
+        v.bpm().stream().filter(b -> b.consegna().isEmpty())
+                .forEach(b -> b.righe().forEach(r -> ordini.add(r.schedulazione().ordine())));
+        if (ordini.isEmpty()) return Map.of();
+        try {
+            return new java.util.TreeMap<>(sap.blocchiOrdini(ordini));
+        } catch (RuntimeException e) {
+            System.getLogger(PreparazioneCaricoService.class.getName()).log(System.Logger.Level.WARNING,
+                    "Blocchi degli ordini non letti da SAP (" + e.getMessage() + "): si prosegue");
+            return Map.of();
         }
     }
 

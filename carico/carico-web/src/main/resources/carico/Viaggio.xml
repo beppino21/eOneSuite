@@ -73,6 +73,9 @@
 <t:row id="vd_6t" rendered="#{d.ViaggioUI.conAvvisoTrasporto}" >
 <t:label id="vd_6tl" background="#FFF3E0" foreground="#E65100" text="#{d.ViaggioUI.avvisoTrasporto}" width="100%" />
 </t:row>
+<t:row id="vd_6f" rendered="#{d.ViaggioUI.conAvvisoBlocchi}" >
+<t:label id="vd_6fl" background="#FFCDD2" foreground="#B00020" font="weight:bold" text="#{d.ViaggioUI.avvisoBlocchi}" width="100%" />
+</t:row>
 <t:row id="vd_6k" rendered="#{d.ViaggioUI.conAvvisoCondizioni}" >
 <t:label id="vd_6kl" background="#FFCDD2" foreground="#B00020" font="weight:bold" text="#{d.ViaggioUI.avvisoCondizioni}" width="100%" />
 </t:row>

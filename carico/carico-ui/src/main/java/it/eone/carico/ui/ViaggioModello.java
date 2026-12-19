@@ -76,6 +76,7 @@ public class ViaggioModello implements Serializable {
     public void carica(boolean daStock) {
         avvisoTrasporto = null;
         avvisoCondizioni = null;
+        avvisoBlocchi = null;
         tappeFuoriTrasporto = 0;
         viaggio = servizio().dettaglio(societa, idViaggio);
         if (daStock) {
@@ -472,6 +473,29 @@ public class ViaggioModello implements Serializable {
     }
 
     private String avvisoCondizioni;
+    private String avvisoBlocchi;
+
+    /**
+     * Avviso se un ordine ancora da consegnare e' bloccato in SAP (19/12): il fido cambia nel tempo, e accorgersene
+     * a camion carico vuol dire consegne rifiutate. Calcolato una volta per lettura (una chiamata a SAP).
+     */
+    public String avvisoBlocchi() {
+        if (avvisoBlocchi == null) {
+            java.util.Map<String, String> b;
+            try {
+                b = viaggio() == null || viaggio().stato() == StatoCarico.SPEDITO ? java.util.Map.of()
+                        : servizio().ordiniBloccati(viaggio());
+            } catch (RuntimeException e) {
+                b = java.util.Map.of();
+            }
+            java.util.List<String> elenco = new java.util.ArrayList<>();
+            b.forEach((o, m) -> elenco.add(o + " (" + m + ")"));
+            avvisoBlocchi = elenco.isEmpty() ? "" : "Ordini bloccati in SAP: " + String.join(", ", elenco)
+                    + ". Le consegne non si creano finche' non vengono sbloccati (fido: decisioni di credito documentate"
+                    + " o limite del cliente).";
+        }
+        return avvisoBlocchi;
+    }
 
     /**
      * Avviso se una tappa ha ordini con condizioni di spedizione diverse (18/12): SAP farebbe piu' consegne. Solo

@@ -360,6 +360,8 @@ public class OperazioniCaricoService {
             throw new TransizioneNonAmmessa("Indicare il vettore del Viaggio prima di creare le consegne: "
                     + "va sulla consegna e sul DDT");
         }
+        // 19/12: il fido cambia nel tempo; prima di toccare SAP si controlla, con l'ordine bloccato nel messaggio
+        richiediOrdiniLiberi(v.bpm().stream().filter(b -> b.consegna().isEmpty()).toList(), null);
         String targa = v.datiCamion().targa();
         ConnettoreSap.Trasporto trasporto = new ConnettoreSap.Trasporto(vettore,
                 targa == null || targa.isBlank() ? null : targa.trim());
@@ -371,7 +373,15 @@ public class OperazioniCaricoService {
                 if (righe.isEmpty()) {
                     continue;   // BPM non caricato: niente consegna
                 }
-                String consegna = sap.creaConsegna(righe, trasporto);
+                String consegna;
+                try {
+                    consegna = sap.creaConsegna(righe, trasporto);
+                } catch (RuntimeException e) {
+                    // SAP dice "ordine bloccato" senza dire quale e lo riporta su tutte le righe del BPM: si rilegge
+                    // il blocco (puo' essere scattato ora, alla scrittura del vettore sull'ordine) e lo si nomina
+                    richiediOrdiniLiberi(List.of(b), e);
+                    throw e;
+                }
                 b.registraConsegna(consegna);
                 viaggi.salva(v);
                 annota(v, idBpm, "CONSEGNA_CREATA", consegna, utente, origine);
@@ -400,6 +410,34 @@ public class OperazioniCaricoService {
             }
         }
         return new EsitoSpedizione(consegne, avvisi);
+    }
+
+    /**
+     * Ordini delle tappe indicate bloccati in SAP (fido non approvato, blocco di consegna), per ordine (19/12). Vuoto
+     * se nessuno o se SAP non risponde: in quel caso decide SAP alla creazione della consegna.
+     */
+    public Map<String, String> ordiniBloccati(List<Bpm> tappe) {
+        java.util.Set<String> ordini = new java.util.TreeSet<>();
+        tappe.forEach(b -> b.righe().forEach(r -> ordini.add(r.schedulazione().ordine())));
+        if (ordini.isEmpty()) return Map.of();
+        try {
+            return new java.util.TreeMap<>(sap.blocchiOrdini(ordini));
+        } catch (RuntimeException e) {
+            System.getLogger(OperazioniCaricoService.class.getName()).log(System.Logger.Level.WARNING,
+                    "Blocchi degli ordini non letti da SAP (" + e.getMessage() + ")");
+            return Map.of();
+        }
+    }
+
+    /** Ferma la spedizione se un ordine e' bloccato, nominandolo; con {@code causa} il messaggio di SAP resta in coda. */
+    private void richiediOrdiniLiberi(List<Bpm> tappe, RuntimeException causa) {
+        Map<String, String> bloccati = ordiniBloccati(tappe);
+        if (bloccati.isEmpty()) return;
+        List<String> elenco = new ArrayList<>();
+        bloccati.forEach((o, m) -> elenco.add(o + " (" + m + ")"));
+        throw new TransizioneNonAmmessa("Consegne non create: ordini bloccati in SAP " + String.join(", ", elenco)
+                + ". Sbloccare in SAP (fido: decisioni di credito documentate o limite del cliente) e ripetere"
+                + (causa == null ? "" : ". Risposta di SAP: " + causa.getMessage()));
     }
 
     /**
