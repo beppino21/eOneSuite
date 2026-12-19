@@ -14,9 +14,7 @@
 </t:row>
 <t:rowdistance id="m_5" height="16" />
 <t:row id="m_6" >
-
-<!-- ===== Funzioni (card) ===== -->
-<t:fixgrid id="m_7" avoidrowstretching="true" dynamicheightsizing="true" height="100%" objectbinding="#{d.MenuUI.cards}" rowheight="106" sbvisibleamount="7" width="450" >
+<t:fixgrid id="m_7" avoidrowstretching="true" dynamicheightsizing="true" height="100%" objectbinding="#{d.MenuUI.cards}" rowheight="106" sbvisibleamount="7" suppressheadline="true" width="450" >
 <t:gridcol id="m_8" width="100%" >
 <t:pane id="m_9" actionListener=".{onSelect}" background=".{background}" border="#CCCCCC" invokeevent="leftclick" padding="14" width="100%" >
 <t:row id="m_10" >
@@ -36,11 +34,9 @@
 </t:gridcol>
 </t:fixgrid>
 <t:coldistance id="m_15" width="24" />
-
-<!-- ===== Sintesi delle attivita' in carico ===== -->
 <t:pane id="m_sum" actionListener="#{d.MenuUI.onOpenTasks}" border="#DDDDDD" invokeevent="leftclick" padding="16" rowalignmenty="top" width="320" >
 <t:row id="m_sum_t" >
-<t:label id="m_sum_tl" font="size:14;weight:bold;color:#1565C0" text="Attivita' in carico" />
+<t:label id="m_sum_tl" font="size:14;weight:bold;color:#1565C0" text="Attivita&#39; in carico" />
 <t:coldistance id="m_sum_tc" width="100%" />
 <t:label id="m_sum_tot" align="right!" font="size:26;weight:bold;color:#1565C0" text="#{d.MenuUI.total}" />
 </t:row>
