@@ -2,6 +2,7 @@ package it.eone.carico.connector.s4public;
 
 import it.eone.carico.core.modello.RiferimentoSchedulazione;
 import it.eone.carico.core.porte.ConnettoreSap;
+import it.eone.carico.core.porte.ConnettoreSap.DettaglioSchedulazione;
 import it.eone.connector.s4public.S4Exception;
 import it.eone.connector.s4public.S4System;
 import it.eone.connector.s4public.S4System.Entity;
@@ -62,7 +63,11 @@ public class ConnettoreSapPe implements ConnettoreSap {
     }
 
     /**
-     * Schedulazioni aperte per il cruscotto (verificato il 7/12 sul tenant di test, risposte registrate).
+     * Posizioni aperte per il cruscotto (verificato il 7/12 sul tenant di test, risposte registrate). Dal 23/12 una
+     * voce per <b>posizione d'ordine</b> (schedulazione {@link RiferimentoSchedulazione#POSIZIONE}): la consegna
+     * creata dall'API prende la quantita' indicata anche dalle schedulazioni future (verificato sulla 709/10), quindi
+     * la posizione e' l'unita' di lavoro; le schedulazioni restano come dettaglio. Data della voce = ultima
+     * schedulazione aperta; i filtri di data si applicano a questa.
      *
      * <p>Una sola lettura degli ordini non ancora consegnati del tutto, con partner, posizioni e schedulazioni;
      * i filtri di posizione (stabilimento, punto di spedizione) e di data si applicano qui, perche' l'API non
@@ -121,21 +126,14 @@ public class ConnettoreSapPe implements ConnettoreSap {
                         || (f.puntoSpedizione() != null && !f.puntoSpedizione().equals(text(i, "ShippingPoint")))) {
                     continue;
                 }
-                List<Map<String, Object>> linee = risultati(i.get("to_ScheduleLine"));
-                for (Aperta a : aperte(linee)) {
-                    LocalDate data = a.data();
-                    if ((f.dataDa() != null && (data == null || data.isBefore(f.dataDa())))
-                            || (f.dataA() != null && (data == null || data.isAfter(f.dataA())))) {
-                        continue;
-                    }
-                    out.add(new SchedulazioneAperta(
-                            new RiferimentoSchedulazione(text(o, "SalesOrder"), text(i, "SalesOrderItem"), a.numero()),
-                            text(o, "SoldToParty"), destinatario, text(i, "Material"), text(i, "SalesOrderItemText"),
-                            a.richiesta(), a.aperta(), text(i, "OrderQuantityUnit"), data, text(o, "SalesOrderType"),
-                            text(i, "ProductionPlant"), text(i, "ShippingPoint"), null, zona,
-                            text(o, "ShippingCondition"), text(o, "PurchaseOrderByCustomer"),
-                            pesoLordoPerQuantita(i, a.aperta()), blocco(bloccoTestata, linee, a.numero())));
+                SchedulazioneAperta p = posizione(o, i, destinatario, zona, bloccoTestata);
+                LocalDate data = p.dataConsegna();
+                if (p.quantitaDaCaricare().signum() <= 0
+                        || (f.dataDa() != null && (data == null || data.isBefore(f.dataDa())))
+                        || (f.dataA() != null && (data == null || data.isAfter(f.dataA())))) {
+                    continue;
                 }
+                out.add(p);
             }
         }
         return out;
@@ -169,15 +167,56 @@ public class ConnettoreSapPe implements ConnettoreSap {
         return testata == null ? b : testata + ", " + b;
     }
 
-    /** Schedulazione richiesta con la sua parte ancora aperta. */
-    record Aperta(String numero, LocalDate data, BigDecimal richiesta, BigDecimal aperta) {
+    /**
+     * Una posizione d'ordine come voce del cruscotto: quantita' = somma delle schedulazioni richieste, aperto = quello
+     * che resta dopo il consegnato, data = ultima schedulazione aperta (prima = la piu' vicina), dettaglio di tutte
+     * le schedulazioni richieste. Blocco: testata piu' quelli delle schedulazioni ancora aperte. Confermato da SAP:
+     * somma di {@code ConfdOrderQtyByMatlAvailCheck} meno il consegnato (null se SAP non lo da').
+     */
+    SchedulazioneAperta posizione(Map<String, Object> o, Map<String, Object> i, String destinatario, String zona,
+                                  String bloccoTestata) {
+        List<Map<String, Object>> linee = risultati(i.get("to_ScheduleLine"));
+        List<DettaglioSchedulazione> dettaglio = dettaglio(linee);
+        BigDecimal richiesta = BigDecimal.ZERO, aperta = BigDecimal.ZERO, consegnata = BigDecimal.ZERO;
+        LocalDate prima = null, ultima = null, ultimaRichiesta = null;
+        List<String> blocchi = new ArrayList<>();
+        if (bloccoTestata != null) blocchi.add(bloccoTestata);
+        for (DettaglioSchedulazione d : dettaglio) {
+            richiesta = richiesta.add(d.richiesta());
+            consegnata = consegnata.add(d.consegnata());
+            if (d.data() != null) ultimaRichiesta = d.data();
+            if (d.aperta().signum() > 0) {
+                aperta = aperta.add(d.aperta());
+                if (prima == null) prima = d.data();
+                if (d.data() != null) ultima = d.data();
+                String b = blocco(null, linee, d.numero());
+                if (b != null && !blocchi.contains(b)) blocchi.add(b);
+            }
+        }
+        BigDecimal confermata = null;
+        for (Map<String, Object> l : linee) {
+            BigDecimal c = S4System.decimal(l.get("ConfdOrderQtyByMatlAvailCheck"));
+            if (c != null) confermata = (confermata == null ? BigDecimal.ZERO : confermata).add(c);
+        }
+        if (confermata != null) {
+            confermata = confermata.subtract(consegnata).max(BigDecimal.ZERO);
+        }
+        LocalDate data = ultima != null ? ultima : ultimaRichiesta;
+        return new SchedulazioneAperta(
+                RiferimentoSchedulazione.posizione(text(o, "SalesOrder"), text(i, "SalesOrderItem")),
+                text(o, "SoldToParty"), destinatario, text(i, "Material"), text(i, "SalesOrderItemText"),
+                richiesta, aperta, text(i, "OrderQuantityUnit"), data, text(o, "SalesOrderType"),
+                text(i, "ProductionPlant"), text(i, "ShippingPoint"), null, zona,
+                text(o, "ShippingCondition"), text(o, "PurchaseOrderByCustomer"),
+                pesoLordoPerQuantita(i, aperta), blocchi.isEmpty() ? null : String.join(", ", blocchi),
+                prima != null ? prima : data, dettaglio, confermata);
     }
 
     /**
-     * Regola della quantita' aperta: le schedulazioni richieste (quantita' > 0) in ordine di data e numero;
-     * il consegnato totale della posizione si scala dalla piu' vecchia. Restituisce solo quelle con un resto.
+     * Tutte le schedulazioni richieste (quantita' > 0) in ordine di data e numero, con il consegnato della posizione
+     * scalato dalla piu' vecchia (regola del 7/12: SAP mette conferme e consegnato sulle righe di conferma).
      */
-    static List<Aperta> aperte(List<Map<String, Object>> schedulazioni) {
+    static List<DettaglioSchedulazione> dettaglio(List<Map<String, Object>> schedulazioni) {
         BigDecimal consegnato = BigDecimal.ZERO;
         List<Map<String, Object>> richieste = new ArrayList<>();
         for (Map<String, Object> s : schedulazioni) {
@@ -193,17 +232,28 @@ public class ConnettoreSapPe implements ConnettoreSap {
         richieste.sort(Comparator.comparing((Map<String, Object> s) -> data(s.get("RequestedDeliveryDate")),
                         Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(s -> numero(text(s, "ScheduleLine"))));
-        List<Aperta> out = new ArrayList<>();
+        List<DettaglioSchedulazione> out = new ArrayList<>();
         for (Map<String, Object> s : richieste) {
             BigDecimal q = S4System.decimal(s.get("ScheduleLineOrderQuantity"));
             BigDecimal scalato = consegnato.min(q);
             consegnato = consegnato.subtract(scalato);
-            BigDecimal resto = q.subtract(scalato);
-            if (resto.signum() > 0) {
-                out.add(new Aperta(text(s, "ScheduleLine"), data(s.get("RequestedDeliveryDate")), q, resto));
-            }
+            out.add(new DettaglioSchedulazione(text(s, "ScheduleLine"), data(s.get("RequestedDeliveryDate")), q,
+                    scalato, q.subtract(scalato)));
         }
         return out;
+    }
+
+    /** Schedulazione richiesta con la sua parte ancora aperta. */
+    record Aperta(String numero, LocalDate data, BigDecimal richiesta, BigDecimal aperta) {
+    }
+
+    /**
+     * Regola della quantita' aperta: le schedulazioni richieste (quantita' > 0) in ordine di data e numero;
+     * il consegnato totale della posizione si scala dalla piu' vecchia. Restituisce solo quelle con un resto.
+     */
+    static List<Aperta> aperte(List<Map<String, Object>> schedulazioni) {
+        return dettaglio(schedulazioni).stream().filter(d -> d.aperta().signum() > 0)
+                .map(d -> new Aperta(d.numero(), d.data(), d.richiesta(), d.aperta())).toList();
     }
 
     /**
@@ -236,7 +286,7 @@ public class ConnettoreSapPe implements ConnettoreSap {
         }
         List<String> lista = new ArrayList<>(ordini);
         // prima gli ordini (OdA del cliente, codice materiale del cliente, cliente e area di vendita) ...
-        Map<String, String[]> letti = new HashMap<>();          // chiave BPM -> {OdA, cod. materiale, cliente, area}
+        Map<String, String[]> letti = new HashMap<>();          // chiave BPM -> {OdA, cod. materiale, cliente, area, ufficio, gruppo merci}
         for (int i = 0; i < lista.size(); i += BLOCCO) {
             List<String> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
             String filtro = String.join(" or ", blocco.stream().map(o -> "SalesOrder eq " + lit(o)).toList());
@@ -245,12 +295,13 @@ public class ConnettoreSapPe implements ConnettoreSap {
                 String ordine = senzaZeri(text(o, "SalesOrder"));
                 String[] testata = {text(o, "PurchaseOrderByCustomer"), "", senzaZeri(text(o, "SoldToParty")),
                         areaVendite(text(o, "SalesOrganization"), text(o, "DistributionChannel"),
-                                text(o, "OrganizationDivision"))};
+                                text(o, "OrganizationDivision")), text(o, "SalesOffice"), ""};
                 for (Map<String, Object> it : risultati(o.get("to_Item"))) {
                     List<String> chiavi = chiaviPerNormale.get(ordine + "/" + senzaZeri(text(it, "SalesOrderItem")));
                     if (chiavi != null) {
                         String[] r = testata.clone();
                         r[1] = text(it, "MaterialByCustomer");
+                        r[5] = text(it, "MaterialGroup");
                         chiavi.forEach(k -> letti.put(k, r));
                     }
                 }
@@ -261,7 +312,7 @@ public class ConnettoreSapPe implements ConnettoreSap {
                 letti.values().stream().map(r -> r[2]).filter(c -> !c.isEmpty()).distinct().toList());
         Map<String, DatiClientePosizione> out = new HashMap<>();
         letti.forEach((k, r) -> out.put(k, new DatiClientePosizione(r[0], r[1],
-                nostroCodice.getOrDefault(r[2] + "|" + r[3], nostroCodice.getOrDefault(r[2], "")))));
+                nostroCodice.getOrDefault(r[2] + "|" + r[3], nostroCodice.getOrDefault(r[2], "")), r[4], r[5])));
         return out;
     }
 
@@ -525,7 +576,8 @@ public class ConnettoreSapPe implements ConnettoreSap {
     }
 
     /**
-     * Quantita' ancora aperte delle schedulazioni, per il controllo di allineamento del Viaggio (11/12): stessi ordini
+     * Quantita' ancora aperte delle posizioni (schedulazione "0": somma delle schedulazioni aperte) o delle singole
+     * schedulazioni, per il controllo di allineamento del Viaggio (11/12) e della chiusura (23/12): stessi ordini
      * del cruscotto ma senza il filtro sullo stato di consegna, cosi' una posizione consegnata da VL01N risulta a 0
      * invece di sparire. Posizione rifiutata o consegnata del tutto (DeliveryStatus C): 0.
      */
@@ -551,7 +603,10 @@ public class ConnettoreSapPe implements ConnettoreSap {
                     boolean chiusa = "C".equals(text(it, "DeliveryStatus")) || !text(it, "SalesDocumentRjcnReason").isEmpty();
                     Map<String, BigDecimal> aperte = new HashMap<>();
                     if (!chiusa) {
-                        aperte(risultati(it.get("to_ScheduleLine"))).forEach(a -> aperte.put(senzaZeri(a.numero()), a.aperta()));
+                        aperte(risultati(it.get("to_ScheduleLine"))).forEach(a -> {
+                            aperte.put(senzaZeri(a.numero()), a.aperta());
+                            aperte.merge(RiferimentoSchedulazione.POSIZIONE, a.aperta(), BigDecimal::add);
+                        });
                     }
                     for (RiferimentoSchedulazione r : richieste) {
                         if (senzaZeri(r.posizione()).equals(pos)) {
@@ -1201,6 +1256,10 @@ public class ConnettoreSapPe implements ConnettoreSap {
 
     // ================================================================== richiesta di trasporto (15/12)
 
+    /**
+     * Date di consegna delle schedulazioni; per una posizione (schedulazione "0") l'ultima schedulazione ancora aperta,
+     * o l'ultima richiesta se e' gia' consegnata del tutto (23/12).
+     */
     @Override
     public Map<RiferimentoSchedulazione, LocalDate> dateConsegna(java.util.Collection<RiferimentoSchedulazione> schedulazioni) {
         Map<String, RiferimentoSchedulazione> perChiave = new HashMap<>();
@@ -1209,19 +1268,68 @@ public class ConnettoreSapPe implements ConnettoreSap {
         }
         List<RiferimentoSchedulazione> lista = new ArrayList<>(perChiave.values());
         Map<RiferimentoSchedulazione, LocalDate> out = new HashMap<>();
+        Map<String, List<Map<String, Object>>> lineePosizione = new HashMap<>();
         for (int i = 0; i < lista.size(); i += BLOCCO) {
             String filtro = String.join(" or ", lista.subList(i, Math.min(lista.size(), i + BLOCCO)).stream()
                     .map(r -> "(SalesOrder eq " + lit(r.ordine()) + " and SalesOrderItem eq " + lit(r.posizione())
-                            + " and ScheduleLine eq " + lit(r.schedulazione()) + ")").toList());
+                            + (r.diPosizione() ? "" : " and ScheduleLine eq " + lit(r.schedulazione())) + ")").toList());
             for (Map<String, Object> l : s4.getCollection(SO + "A_SalesOrderScheduleLine?$format=json"
-                    + "&$select=SalesOrder,SalesOrderItem,ScheduleLine,RequestedDeliveryDate&$filter=" + enc(filtro))) {
-                RiferimentoSchedulazione r = perChiave.get(senzaZeri(text(l, "SalesOrder")) + "/"
-                        + senzaZeri(text(l, "SalesOrderItem")) + "/" + senzaZeri(text(l, "ScheduleLine")));
+                    + "&$select=SalesOrder,SalesOrderItem,ScheduleLine,RequestedDeliveryDate,ScheduleLineOrderQuantity,"
+                    + "DeliveredQtyInOrderQtyUnit&$filter=" + enc(filtro))) {
+                String pos = senzaZeri(text(l, "SalesOrder")) + "/" + senzaZeri(text(l, "SalesOrderItem"));
+                lineePosizione.computeIfAbsent(pos, k -> new ArrayList<>()).add(l);
+                RiferimentoSchedulazione r = perChiave.get(pos + "/" + senzaZeri(text(l, "ScheduleLine")));
                 LocalDate d = data(l.get("RequestedDeliveryDate"));
                 if (r != null && d != null) out.put(r, d);
             }
         }
+        for (var e : lineePosizione.entrySet()) {
+            RiferimentoSchedulazione r = perChiave.get(e.getKey() + "/" + RiferimentoSchedulazione.POSIZIONE);
+            if (r == null) continue;
+            LocalDate ultimaAperta = null, ultima = null;
+            for (DettaglioSchedulazione d : dettaglio(e.getValue())) {
+                if (d.data() == null) continue;
+                ultima = d.data();
+                if (d.aperta().signum() > 0) ultimaAperta = d.data();
+            }
+            LocalDate d = ultimaAperta != null ? ultimaAperta : ultima;
+            if (d != null) out.put(r, d);
+        }
         return out;
+    }
+
+    /**
+     * Quantita' messa in consegna da SAP per posizione d'ordine ("ordine/posizione" senza zeri): somma di tutte le
+     * posizioni della consegna, principali e sottoposizioni di partita (dopo la divisione la principale va a 0, prima
+     * ha tutto: la somma e' sempre il totale, verificato sulle risposte della 80000305).
+     */
+    @Override
+    public Map<String, BigDecimal> quantitaInConsegna(String consegna) {
+        Map<String, BigDecimal> out = new java.util.LinkedHashMap<>();
+        for (Map<String, Object> n : s4.getCollection(DLV + "A_OutbDeliveryItem?$format=json&$filter="
+                + enc("DeliveryDocument eq " + lit(consegna)))) {
+            BigDecimal q = S4System.decimal(n.get("ActualDeliveryQuantity"));
+            String rif = senzaZeri(text(n, "ReferenceSDDocument")) + "/" + senzaZeri(text(n, "ReferenceSDDocumentItem"));
+            if (q != null && !text(n, "ReferenceSDDocument").isEmpty()) {
+                out.merge(rif, q, BigDecimal::add);
+            }
+        }
+        return out;
+    }
+
+    /** La posizione con tutte le sue schedulazioni, anche se gia' consegnata (dettaglio in sola lettura, 23/12). */
+    @Override
+    public java.util.Optional<SchedulazioneAperta> posizione(RiferimentoSchedulazione rif) {
+        String ordine = senzaZeri(rif.ordine());
+        for (Map<String, Object> o : s4.getCollection(SO + "A_SalesOrder?$format=json&$filter="
+                + enc("SalesOrder eq " + lit(ordine)) + "&$expand=to_Partner,to_Item,to_Item/to_ScheduleLine")) {
+            for (Map<String, Object> i : risultati(o.get("to_Item"))) {
+                if (senzaZeri(text(i, "SalesOrderItem")).equals(senzaZeri(rif.posizione()))) {
+                    return java.util.Optional.of(posizione(o, i, destinatario(o), null, bloccoTestata(o)));
+                }
+            }
+        }
+        return java.util.Optional.empty();
     }
 
     // ================================================================== ordine di trasporto (SAP TM, 15/12)

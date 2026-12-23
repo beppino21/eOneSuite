@@ -101,6 +101,11 @@ public class CruscottoService {
         return out;
     }
 
+    /** Dettaglio in sola lettura delle schedulazioni di una posizione (23/12). */
+    public PreparazioneCaricoService.DettaglioPosizione dettaglioPosizione(RiferimentoSchedulazione rif) {
+        return preparazione.dettaglioPosizione(rif);
+    }
+
     /** Righe del cruscotto, ordinate per data di consegna e ordine. */
     public List<RigaCruscotto> righe(FiltroSchedulazioni filtro) {
         return estrai(filtro).righe();
@@ -126,20 +131,20 @@ public class CruscottoService {
         List<Impegno> impegni = viaggi.impegniAperti(filtro.societa());
         Set<RiferimentoSchedulazione> giaInBpm = new HashSet<>();
         Map<String, BigDecimal> partiteImpegnate = new HashMap<>();
-        // Schedulazioni dei Viaggi ancora nello stato iniziale: si mostrano "in coda" (11/12)
+        // Posizioni dei Viaggi ancora nello stato iniziale: si mostrano "in coda" (11/12)
         Map<RiferimentoSchedulazione, RigaCruscotto.InCoda> inCoda = new HashMap<>();
         for (Impegno i : impegni) {
-            giaInBpm.add(i.schedulazione());
+            giaInBpm.add(posizione(i.schedulazione()));
             if (i.partita() != null && i.quantita() != null) {
                 partiteImpegnate.merge(chiavePartita(i.schedulazione(), i.partita()), i.quantita(), BigDecimal::add);
             }
             if (i.inComposizione()) {
-                RigaCruscotto.InCoda c = inCoda.get(i.schedulazione());
+                RigaCruscotto.InCoda c = inCoda.get(posizione(i.schedulazione()));
                 List<String> partite = new ArrayList<>(c == null ? List.of() : c.partite());
                 if (i.partita() != null && !i.partita().isEmpty() && !partite.contains(i.partita())) {
                     partite.add(i.partita());
                 }
-                inCoda.put(i.schedulazione(), new RigaCruscotto.InCoda(i.idViaggio(), partite));
+                inCoda.put(posizione(i.schedulazione()), new RigaCruscotto.InCoda(i.idViaggio(), partite));
             }
         }
 
@@ -158,9 +163,9 @@ public class CruscottoService {
             if (s.dataConsegna() == null || s.quantitaDaCaricare() == null || s.quantitaDaCaricare().signum() <= 0) {
                 continue;
             }
-            if (giaInBpm.contains(s.riferimento())) {
+            if (giaInBpm.contains(posizione(s.riferimento()))) {
                 // in un Viaggio: si vede solo se il Viaggio e' nello stato iniziale e la data e' nella finestra
-                if (inCoda.containsKey(s.riferimento()) && (da == null || !s.dataConsegna().isBefore(da))) {
+                if (inCoda.containsKey(posizione(s.riferimento())) && (da == null || !s.dataConsegna().isBefore(da))) {
                     inCodaAperte.add(s);
                 }
                 continue;
@@ -233,7 +238,7 @@ public class CruscottoService {
                     s.quantitaDaCaricare()), it.eone.carico.core.regole.EsitoCopertura.COPERTA, java.util.Optional.empty(),
                     List.of(), s.quantitaDaCaricare());
             righe.add(new RigaCruscotto(s, c, libero, preparazione.stima(imballo, s.quantitaDaCaricare()), imballo,
-                    inCoda.get(s.riferimento())));
+                    inCoda.get(posizione(s.riferimento()))));
         }
         long tFine = System.nanoTime();
         righe.sort(Comparator.comparing((RigaCruscotto r) -> r.schedulazione().dataConsegna())
@@ -272,11 +277,11 @@ public class CruscottoService {
             throw new TransizioneNonAmmessa("Nessuna riga scelta");
         }
         Set<RiferimentoSchedulazione> giaInBpm = new HashSet<>();
-        viaggi.impegniAperti(societa).forEach(i -> giaInBpm.add(i.schedulazione()));
+        viaggi.impegniAperti(societa).forEach(i -> giaInBpm.add(posizione(i.schedulazione())));
         List<String> occupate = scelte.stream().map(r -> r.schedulazione().riferimento())
-                .filter(giaInBpm::contains).map(RiferimentoSchedulazione::toString).toList();
+                .filter(r -> giaInBpm.contains(posizione(r))).map(RiferimentoSchedulazione::toString).toList();
         if (!occupate.isEmpty()) {
-            throw new TransizioneNonAmmessa("Schedulazioni gia' in un altro Viaggio: " + String.join(", ", occupate)
+            throw new TransizioneNonAmmessa("Posizioni gia' in un altro Viaggio: " + String.join(", ", occupate)
                     + ". Aggiornare il cruscotto");
         }
         List<String> bloccate = scelte.stream().filter(r -> r.schedulazione().bloccata())
@@ -337,6 +342,15 @@ public class CruscottoService {
         if (!motivi.isEmpty()) {
             throw new TransizioneNonAmmessa(String.join("; ", motivi));
         }
+    }
+
+    /**
+     * Le righe gia' nei Viaggi si riconoscono per posizione d'ordine (23/12): una posizione in un Viaggio non si
+     * rimette in un altro, qualunque schedulazione abbia la riga salvata (anche le righe di prima del passaggio alla
+     * posizione, 645/10/1).
+     */
+    private static RiferimentoSchedulazione posizione(RiferimentoSchedulazione r) {
+        return RiferimentoSchedulazione.posizione(r.ordine(), r.posizione());
     }
 
     private static String chiavePosizione(RiferimentoSchedulazione r) {

@@ -207,6 +207,64 @@ public class PreparazioneCaricoService {
         return esiti;
     }
 
+    /** Una schedulazione nel dettaglio della posizione, con la sua copertura (null se gia' consegnata). */
+    public record RigaDettaglio(String numero, LocalDate data, BigDecimal richiesta, BigDecimal consegnata,
+                                BigDecimal aperta, EsitoCopertura copertura) {
+    }
+
+    /** Dettaglio in sola lettura di una posizione: le schedulazioni e lo stock E distribuito per data (23/12). */
+    public record DettaglioPosizione(RiferimentoSchedulazione posizione, String materiale, String descrizione,
+                                     String unitaMisura, List<RigaDettaglio> righe, BigDecimal stockE,
+                                     BigDecimal confermataSap, String nota) {
+    }
+
+    /**
+     * Le schedulazioni della posizione, con lo stock E della posizione distribuito per data come nella copertura
+     * di prima (le piu' vicine prima): mostra quale parte e' pronta e quale arrivera'. Lo stock e' quello della
+     * posizione, senza togliere gli impegni degli altri Viaggi: e' un'informazione, non una proposta di partite.
+     */
+    public DettaglioPosizione dettaglioPosizione(RiferimentoSchedulazione rif) {
+        RiferimentoSchedulazione pos = RiferimentoSchedulazione.posizione(rif.ordine(), rif.posizione());
+        var letta = sap.posizione(pos);
+        if (letta.isEmpty()) {
+            return new DettaglioPosizione(pos, null, null, null, List.of(), null, null,
+                    "Posizione " + pos + " non trovata in SAP (o connettore senza dettaglio)");
+        }
+        ConnettoreSap.SchedulazioneAperta p = letta.get();
+        List<CalcoloCopertura.PartitaStockE> stock = new ArrayList<>();
+        BigDecimal totaleStock = BigDecimal.ZERO;
+        String nota = null;
+        try {
+            for (StockPartita sp : sap.stockSuOrdine(pos.ordine(), pos.posizione())) {
+                stock.add(new CalcoloCopertura.PartitaStockE(sp.partita(), sp.quantita()));
+                totaleStock = totaleStock.add(sp.quantita());
+            }
+        } catch (RuntimeException e) {
+            nota = "Stock E non letto da SAP: copertura per schedulazione non disponibile";
+            stock = null;
+        }
+        Map<String, EsitoCopertura> esiti = new HashMap<>();
+        List<CalcoloCopertura.Schedulazione> aperte = new ArrayList<>();
+        for (var d : p.dettaglio()) {
+            if (d.aperta() != null && d.aperta().signum() > 0) {
+                aperte.add(new CalcoloCopertura.Schedulazione(new RiferimentoSchedulazione(pos.ordine(), pos.posizione(),
+                        d.numero()), d.data() == null ? LocalDate.EPOCH : d.data(), d.aperta()));
+            }
+        }
+        if (stock != null && !aperte.isEmpty()) {
+            for (CalcoloCopertura.Copertura c : copertura.copri(aperte, stock)) {
+                esiti.put(c.schedulazione().riferimento().schedulazione(), c.esito());
+            }
+        }
+        List<RigaDettaglio> righe = new ArrayList<>();
+        for (var d : p.dettaglio()) {
+            righe.add(new RigaDettaglio(d.numero(), d.data(), d.richiesta(), d.consegnata(), d.aperta(),
+                    esiti.get(new RiferimentoSchedulazione(pos.ordine(), pos.posizione(), d.numero()).schedulazione())));
+        }
+        return new DettaglioPosizione(pos, p.materiale(), p.descrizione(), p.unitaMisura(), righe,
+                stock == null ? null : totaleStock, p.quantitaConfermataSap(), nota);
+    }
+
     private static String chiave(RiferimentoSchedulazione r, String partita) {
         return r.ordine() + "|" + r.posizione() + "|" + partita;
     }
@@ -275,7 +333,7 @@ public class PreparazioneCaricoService {
                                                   String utente) {
         Objects.requireNonNull(schedulazione, "schedulazione");
         if (quantitaSchedulazione == null || quantitaSchedulazione.signum() <= 0) {
-            throw new TransizioneNonAmmessa("Quantita' della schedulazione mancante");
+            throw new TransizioneNonAmmessa("Quantita' della posizione mancante");
         }
         if (parti == null || parti.isEmpty()) {
             throw new TransizioneNonAmmessa("Indicare almeno un imballo");
@@ -297,7 +355,7 @@ public class PreparazioneCaricoService {
         }
         if (somma.compareTo(quantitaSchedulazione) != 0) {
             throw new TransizioneNonAmmessa("La somma delle parti (" + somma.stripTrailingZeros().toPlainString()
-                    + ") deve essere uguale alla quantita' della schedulazione ("
+                    + ") deve essere uguale alla quantita' della posizione ("
                     + quantitaSchedulazione.stripTrailingZeros().toPlainString() + ")");
         }
         richiediNonTrasmessa(societa, schedulazione);

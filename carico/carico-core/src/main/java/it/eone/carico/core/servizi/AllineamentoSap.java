@@ -112,7 +112,7 @@ public class AllineamentoSap {
             if (aperta == null) {
                 testi.add("Ordine " + s.ordine() + " non trovato in SAP");
             } else if (aperta.signum() <= 0) {
-                testi.add("Schedulazione non piu' aperta in SAP (consegnata, rifiutata o cancellata)");
+                testi.add("Posizione non piu' aperta in SAP (consegnata, rifiutata o cancellata)");
             } else if (r.quantita() != null && aperta.compareTo(r.quantita()) < 0) {
                 testi.add("In SAP restano da consegnare " + kg(aperta) + " invece di " + kg(r.quantita()));
             }
@@ -137,14 +137,14 @@ public class AllineamentoSap {
         }
     }
 
-    /** "Viaggio 15 non allineato con SAP, impossibile <passaggio>: 637/10/1 Consegna ... (togliere le righe ...)". */
+    /** "Viaggio 15 non allineato con SAP, impossibile <passaggio>: 637/10 Consegna ... (togliere le righe ...)". */
     public static String messaggio(Viaggio v, List<Anomalia> anomalie, String passaggio) {
         StringBuilder sb = new StringBuilder("Viaggio ").append(v.id().map(String::valueOf).orElse(""))
                 .append(" non allineato con SAP, impossibile ").append(passaggio).append(": ");
         List<String> righe = new ArrayList<>();
         for (Anomalia a : anomalie) {
             RiferimentoSchedulazione s = a.schedulazione();
-            righe.add(s.ordine() + "/" + s.posizione() + "/" + s.schedulazione() + " " + a.testo());
+            righe.add(s + " " + a.testo());
         }
         return sb.append(String.join(" | ", righe)).append(". Togliere le righe dal Viaggio (o annullarlo)").toString();
     }

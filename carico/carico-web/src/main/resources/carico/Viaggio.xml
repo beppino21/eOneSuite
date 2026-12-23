@@ -122,8 +122,8 @@
 <t:button id="vd_bgiu" actionListener=".{onGiu}" enabled=".{puoScendere}" rendered=".{puoSpostare}" text="▼" tooltip="Tappa dopo (si scarica dopo, si carica prima)" width="32" />
 </t:row>
 </t:gridcol>
-<t:gridcol id="vd_c1" text="Tappa · BPM / ordine/pos/sched" width="250" >
-<t:label id="vd_c1l" background=".{sfondo}" font=".{carattere}" text=".{chi}" width="100%" />
+<t:gridcol id="vd_c1" text="Tappa · BPM / ordine/pos" width="250" >
+<t:link id="vd_c1l" actionListener=".{onDettaglio}" background=".{sfondo}" font=".{carattere}" text=".{chi}" tooltip=".{dettaglioChi}" width="100%" />
 </t:gridcol>
 <t:gridcol id="vd_c1i" text="Destinazione" width="300" >
 <t:label id="vd_c1il" background=".{sfondo}" text=".{indirizzo}" tooltip=".{indirizzo}" width="100%" />

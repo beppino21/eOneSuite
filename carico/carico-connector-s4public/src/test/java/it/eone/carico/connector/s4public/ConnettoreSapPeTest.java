@@ -198,8 +198,8 @@ class ConnettoreSapPeTest {
     void ordineDelClienteECodiceMaterialeClientePerLeEtichette() {
         RecordedTransport t = new RecordedTransport().on("GET", "A_SalesOrder?", 200, """
                 {"d":{"results":[{"SalesOrder":"700","PurchaseOrderByCustomer":"PO-55","SoldToParty":"1000076",
-                  "SalesOrganization":"VD01","DistributionChannel":"00","OrganizationDivision":"00","to_Item":{"results":[
-                  {"SalesOrderItem":"10","MaterialByCustomer":"1PPV 017"},
+                  "SalesOrganization":"VD01","DistributionChannel":"00","OrganizationDivision":"00","SalesOffice":"002","to_Item":{"results":[
+                  {"SalesOrderItem":"10","MaterialByCustomer":"1PPV 017","MaterialGroup":"S1120"},
                   {"SalesOrderItem":"20","MaterialByCustomer":""}]}}]}}""")
                 .on("GET", "A_CustomerSalesArea", 200, """
                 {"d":{"results":[
@@ -214,6 +214,8 @@ class ConnettoreSapPeTest {
         assertEquals("1PPV 017", d.get(r.ordine() + "/" + r.posizione()).codiceMaterialeCliente());
         assertEquals("F-4711", d.get(r.ordine() + "/" + r.posizione()).nostroCodicePressoCliente(),
                 "il codice dell'area di vendita dell'ordine, non il primo trovato");
+        assertEquals("002", d.get(r.ordine() + "/" + r.posizione()).ufficioVendite(), "ufficio commerciale, per il programma compatto");
+        assertEquals("S1120", d.get(r.ordine() + "/" + r.posizione()).gruppoMerci());
         assertEquals(1, d.size());
         assertTrue(t.received().get(0).url().contains("expand=to_Item"));
         assertEquals(2, t.received().size(), "ordini e dati di vendita dei clienti: una richiesta ciascuno");
@@ -272,7 +274,7 @@ class ConnettoreSapPeTest {
     }
 
     @Test
-    void ilConsegnatoSiScalaDalleSchedulazioniPiuVecchie() {
+    void unaVocePerPosizioneConLeSchedulazioniComeDettaglio() {
         RecordedTransport t = new RecordedTransport()
                 .on("GET", "A_SalesOrder?", 200, ORDINE_APERTO)
                 .on("GET", "A_BusinessPartnerAddress", 200, ZONA_1000099);
@@ -280,21 +282,97 @@ class ConnettoreSapPeTest {
 
         List<SchedulazioneAperta> s = c.schedulazioniAperte(TUTTO);
 
-        assertEquals(2, s.size());
-        SchedulazioneAperta prima = s.get(0);
-        assertEquals("1", prima.riferimento().schedulazione());
-        assertEquals(LocalDate.parse("2026-12-04"), prima.dataConsegna());
-        assertEquals(new BigDecimal("1000.000"), prima.quantitaOrdinata());
-        assertEquals(0, new BigDecimal("300").compareTo(prima.quantitaDaCaricare()), "1000 - 700 consegnati");
-        assertEquals(0, new BigDecimal("500").compareTo(s.get(1).quantitaDaCaricare()));
-        assertEquals("1000076", prima.committente());
-        assertEquals("1000099", prima.destinatario());
-        assertEquals("ZI004", prima.zona());
-        assertNull(prima.itinerario());
-        assertEquals("SP01", prima.puntoSpedizione());
-        assertEquals("06", prima.condizioneSpedizione());
-        assertEquals("PO-4711", prima.ordineCliente());
-        assertEquals(new BigDecimal("330.000"), prima.pesoLordoSapKg(), "1650 kg lordi su 1500 ordinati, per 300 aperti");
+        assertEquals(1, s.size(), "una voce per la posizione 700/10, non una per schedulazione (23/12)");
+        SchedulazioneAperta p = s.get(0);
+        assertTrue(p.riferimento().diPosizione());
+        assertEquals("700/10", p.riferimento().toString());
+        assertEquals(LocalDate.parse("2026-12-10"), p.dataConsegna(), "data della riga = ultima schedulazione aperta");
+        assertEquals(LocalDate.parse("2026-12-04"), p.dataPrima());
+        assertTrue(p.piuDate());
+        assertEquals(0, new BigDecimal("1500").compareTo(p.quantitaOrdinata()));
+        assertEquals(0, new BigDecimal("800").compareTo(p.quantitaDaCaricare()), "1500 - 700 consegnati");
+        assertEquals(2, p.dettaglio().size(), "la riga di conferma a quantita' 0 non e' una schedulazione richiesta");
+        assertEquals("1", p.dettaglio().get(0).numero());
+        assertEquals(0, new BigDecimal("700").compareTo(p.dettaglio().get(0).consegnata()), "scalato dalla piu' vecchia");
+        assertEquals(0, new BigDecimal("300").compareTo(p.dettaglio().get(0).aperta()));
+        assertEquals(0, new BigDecimal("500").compareTo(p.dettaglio().get(1).aperta()));
+        assertEquals("1000076", p.committente());
+        assertEquals("1000099", p.destinatario());
+        assertEquals("ZI004", p.zona());
+        assertNull(p.itinerario());
+        assertEquals("SP01", p.puntoSpedizione());
+        assertEquals("06", p.condizioneSpedizione());
+        assertEquals("PO-4711", p.ordineCliente());
+        assertEquals(new BigDecimal("880.000"), p.pesoLordoSapKg(), "1650 kg lordi su 1500 ordinati, per 800 aperti");
+        assertNull(p.quantitaConfermataSap(), "senza ConfdOrderQtyByMatlAvailCheck nella risposta non si sa");
+        assertEquals(0, p.nonConfermataSap().signum());
+    }
+
+    @Test
+    void laParteNonConfermataDaSapSiVede() {
+        String conConferme = ORDINE_APERTO
+                .replace("\"ScheduleLineOrderQuantity\":\"500.000\",", "\"ScheduleLineOrderQuantity\":\"500.000\",\"ConfdOrderQtyByMatlAvailCheck\":\"0.000\",")
+                .replace("\"ScheduleLineOrderQuantity\":\"1000.000\",", "\"ScheduleLineOrderQuantity\":\"1000.000\",\"ConfdOrderQtyByMatlAvailCheck\":\"0.000\",")
+                .replace("\"ScheduleLineOrderQuantity\":\"0.000\",", "\"ScheduleLineOrderQuantity\":\"0.000\",\"ConfdOrderQtyByMatlAvailCheck\":\"1200.000\",");
+        RecordedTransport t = new RecordedTransport()
+                .on("GET", "A_SalesOrder?", 200, conConferme)
+                .on("GET", "A_BusinessPartnerAddress", 200, ZONA_1000099);
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+
+        SchedulazioneAperta p = c.schedulazioniAperte(TUTTO).get(0);
+
+        assertEquals(0, new BigDecimal("500").compareTo(p.quantitaConfermataSap()), "1200 confermati - 700 consegnati");
+        assertEquals(0, new BigDecimal("300").compareTo(p.nonConfermataSap()), "800 aperti, 500 confermati");
+    }
+
+    @Test
+    void ilBloccoDiUnaSchedulazioneApertaBloccaLaPosizione() {
+        String bloccata = ORDINE_APERTO.replace("{\"ScheduleLine\":\"1\",", "{\"ScheduleLine\":\"1\",\"DelivBlockReasonForSchedLine\":\"02\",");
+        RecordedTransport t = new RecordedTransport()
+                .on("GET", "A_SalesOrder?", 200, bloccata)
+                .on("GET", "A_BusinessPartnerAddress", 200, ZONA_1000099);
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+
+        assertEquals("blocco consegna schedulazione 02", c.schedulazioniAperte(TUTTO).get(0).blocco());
+    }
+
+    @Test
+    void quantitaApertaEDataDellaPosizioneIntera() {
+        RecordedTransport t = new RecordedTransport()
+                .on("GET", "A_SalesOrder?", 200, ORDINE_APERTO)
+                .on("GET", "A_SalesOrderScheduleLine", 200, """
+                        {"d":{"results":[
+                          {"SalesOrder":"700","SalesOrderItem":"10","ScheduleLine":"2","RequestedDeliveryDate":"/Date(1796860800000)/","ScheduleLineOrderQuantity":"500.000","DeliveredQtyInOrderQtyUnit":"700.000"},
+                          {"SalesOrder":"700","SalesOrderItem":"10","ScheduleLine":"1","RequestedDeliveryDate":"/Date(1796342400000)/","ScheduleLineOrderQuantity":"1000.000","DeliveredQtyInOrderQtyUnit":"0.000"}]}}""");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+        var pos = it.eone.carico.core.modello.RiferimentoSchedulazione.posizione("700", "10");
+
+        assertEquals(0, new BigDecimal("800").compareTo(c.quantitaAncoraAperte(List.of(pos)).get(pos)));
+        assertEquals(LocalDate.parse("2026-12-10"), c.dateConsegna(List.of(pos)).get(pos), "ultima aperta");
+        String url = java.net.URLDecoder.decode(t.received().get(1).url(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(!url.contains("ScheduleLine eq"), "per la posizione tutte le schedulazioni: " + url);
+    }
+
+    @Test
+    void quantitaInConsegnaSommaPrincipaleESottoposizioni() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_OutbDeliveryItem", 200,
+                RecordedTransport.resource("/risposte/posizioni_consegna_80000305_dopo_split_100.json"));
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+
+        var q = c.quantitaInConsegna("80000305");
+
+        assertEquals(0, new BigDecimal("1000").compareTo(q.get("645/10")), "900 sulla principale + 100 sulla partita");
+        assertTrue(t.received().get(0).url().contains("DeliveryDocument%20eq%20%2780000305%27"), t.received().get(0).url());
+    }
+
+    @Test
+    void dettaglioDellaPosizioneAncheSeConsegnata() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_SalesOrder?", 200, ORDINE_APERTO);
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+
+        var p = c.posizione(it.eone.carico.core.modello.RiferimentoSchedulazione.posizione("700", "10")).orElseThrow();
+        assertEquals(2, p.dettaglio().size());
+        assertTrue(c.posizione(it.eone.carico.core.modello.RiferimentoSchedulazione.posizione("700", "20")).isEmpty());
     }
 
     @Test

@@ -10,7 +10,7 @@
 <t:textpane id="ie_3t" foreground="#555555" text="#{d.ImballoEccezioneUI.anagrafica}" width="100%" />
 </t:row>
 <t:row id="ie_4" >
-<t:label id="ie_4l" text="Imballi per questa schedulazione (piu' righe = divisa su piu' imballi):" />
+<t:label id="ie_4l" text="Imballi per questa posizione (piu' righe = divisa su piu' imballi):" />
 </t:row>
 <t:row id="ie_5" >
 <t:fixgrid id="ie_g" avoidrowstretching="true" height="170" objectbinding="#{d.ImballoEccezioneUI.parti}" sbvisibleamount="5" width="100%" >

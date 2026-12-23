@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="dp_0" beanbinding="#{d.DettaglioPosizioneUI}" />
+<t:rowbodypane id="dp_1" padding="14" rowdistance="8" >
+<t:row id="dp_2" >
+<t:label id="dp_2l" font="weight:bold" text="#{d.DettaglioPosizioneUI.titolo}" width="100%" />
+</t:row>
+<t:row id="dp_3" >
+<t:label id="dp_3l" text="#{d.DettaglioPosizioneUI.riepilogo}" width="100%" />
+</t:row>
+<t:row id="dp_4" >
+<t:label id="dp_4l" foreground="#607D8B" text="Schedulazioni del piano di produzione, in sola lettura. Lo stock E della posizione copre prima le date piu' vicine." width="100%" />
+</t:row>
+<t:row id="dp_5" >
+<t:fixgrid id="dp_g" avoidrowstretching="true" height="100%" objectbinding="#{d.DettaglioPosizioneUI.righe}" sbvisibleamount="8" width="100%" >
+<t:gridcol id="dp_c1" text="Sched." width="60" >
+<t:label id="dp_c1l" text=".{numero}" />
+</t:gridcol>
+<t:gridcol id="dp_c2" text="Data" width="90" >
+<t:label id="dp_c2l" text=".{data}" />
+</t:gridcol>
+<t:gridcol id="dp_c3" align="right" text="Richiesta" width="90" >
+<t:label id="dp_c3l" align="right" text=".{richiesta}" width="100%" />
+</t:gridcol>
+<t:gridcol id="dp_c4" align="right" text="Consegnata" width="90" >
+<t:label id="dp_c4l" align="right" text=".{consegnata}" width="100%" />
+</t:gridcol>
+<t:gridcol id="dp_c5" align="right" text="Aperta" width="90" >
+<t:label id="dp_c5l" align="right" text=".{aperta}" width="100%" />
+</t:gridcol>
+<t:gridcol id="dp_c6" text="Copertura" width="100%" >
+<t:label id="dp_c6l" align="center" background=".{coloreCopertura}" text=".{copertura}" width="100%" />
+</t:gridcol>
+</t:fixgrid>
+</t:row>
+<t:row id="dp_6" rendered="#{d.DettaglioPosizioneUI.conNota}" >
+<t:textpane id="dp_6t" foreground="#B00020" text="#{d.DettaglioPosizioneUI.nota}" width="100%" />
+</t:row>
+<t:row id="dp_7" >
+<t:coldistance id="dp_7d" width="100%" />
+<t:button id="dp_7c" actionListener="#{d.DettaglioPosizioneUI.onChiudi}" text="Chiudi" width="100" />
+</t:row>
+</t:rowbodypane>
+
+</t:layoutdefinition>

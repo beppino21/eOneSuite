@@ -59,7 +59,7 @@ public final class ProgrammaSpedizionePdf {
     private static final Color ROSSO = new Color(0xB0, 0x00, 0x20);
 
     private static final float[] COLONNE = {78, 56, 190, 58, 36, 92, 150, 58};
-    private static final String[] TESTATE = {"ODV / Pos / Sched", "Prodotto", "Descrizione", "Kg", "Pallet", "Imballo",
+    private static final String[] TESTATE = {"ODV / Pos", "Prodotto", "Descrizione", "Kg", "Pallet", "Imballo",
             "Partite (kg)", "Copertura"};
 
     private final CartaIntestata carta;
@@ -246,7 +246,7 @@ public final class ProgrammaSpedizionePdf {
         t.addCell(fascia);
         for (RigaBuono r : tp.righe()) {
             var s = r.schedulazione();
-            t.addCell(cella(s.ordine() + " / " + s.posizione() + " / " + s.schedulazione(), fCella, Element.ALIGN_LEFT));
+            t.addCell(cella(s.ordine() + " / " + s.posizione() + (s.diPosizione() ? "" : " / " + s.schedulazione()), fCella, Element.ALIGN_LEFT));
             t.addCell(cella(r.materiale(), fCella, Element.ALIGN_LEFT));
             t.addCell(cella(r.descrizione(), fCella, Element.ALIGN_LEFT));
             t.addCell(cella(Formati.kg(r.quantita()), fCella, Element.ALIGN_RIGHT));

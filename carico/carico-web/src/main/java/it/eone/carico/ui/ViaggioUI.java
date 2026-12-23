@@ -640,7 +640,7 @@ public class ViaggioUI extends PageBean implements Serializable {
 
     public String getTestoAnnulla() { return m_modello.isConfermaAnnullamento() ? "Si', annulla il Viaggio" : "Annulla Viaggio"; }
 
-    // ------------------------------------------------------------------ righe: BPM e schedulazioni
+    // ------------------------------------------------------------------ righe: BPM e posizioni d'ordine
 
     public class Riga extends FIXGRIDItem implements Serializable {
         private static final long serialVersionUID = 1L;
@@ -658,9 +658,19 @@ public class ViaggioUI extends PageBean implements Serializable {
         public String getChi() {
             if (isBpm()) return "Tappa " + m_modello.tappa(b()) + " · BPM " + b().id().map(String::valueOf).orElse("")
                     + " – dest. " + b().destinatario();
-            var s = r().schedulazione();
-            return "   " + s.ordine() + "/" + s.posizione() + "/" + s.schedulazione();
+            return "   " + r().schedulazione();
         }
+        /** Sulle righe: popup con le schedulazioni della posizione (23/12). */
+        public void onDettaglio(ActionEvent ae) {
+            if (isBpm()) return;
+            DettaglioPosizioneUI ui = new DettaglioPosizioneUI();
+            ui.prepare(r().schedulazione(), () -> closePopup(ui));
+            openModalPopup(ui, "Schedulazioni della posizione " + r().schedulazione(), 640, 380,
+                    new ModalPopup.IModalPopupListener() {
+                        @Override public void reactOnPopupClosedByUser() { closePopup(ui); }
+                    });
+        }
+        public String getDettaglioChi() { return isBpm() ? null : "Clic per il dettaglio delle schedulazioni"; }
         public String getMateriale() { return isBpm() ? "" : r().materiale(); }
 
         /** Consegna del BPM con lo stato dell'uscita merci; vuoto sulle righe e prima della spedizione. */

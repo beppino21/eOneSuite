@@ -161,9 +161,7 @@ public class CaricoManualeUI extends PageBean implements Serializable {
         private RigaManuale d() { return riga.dati(); }
 
         public String getChi() {
-            var s = d().schedulazione();
-            return "BPM " + d().idBpm() + " dest. " + d().destinatario() + " – " + s.ordine() + "/" + s.posizione()
-                    + "/" + s.schedulazione();
+            return "BPM " + d().idBpm() + " dest. " + d().destinatario() + " – " + d().schedulazione();
         }
         public String getMateriale() { return d().materiale(); }
         public String getDescrizione() { return d().descrizione() == null ? "" : d().descrizione(); }

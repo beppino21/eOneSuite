@@ -13,9 +13,21 @@ import java.util.List;
 public interface ConnettoreSap {
 
     /**
-     * Schedulazione d'ordine di vendita aperta, candidata al carico.
+     * Una schedulazione richiesta della posizione, per il dettaglio in sola lettura (23/12).
      *
-     * @param quantitaConfermata quantita' confermata ancora da consegnare; se zero si usa {@code quantitaOrdinata}
+     * @param consegnata la parte gia' consegnata (il consegnato della posizione si scala dalle schedulazioni piu' vecchie)
+     */
+    record DettaglioSchedulazione(String numero, LocalDate data, BigDecimal richiesta, BigDecimal consegnata,
+                                  BigDecimal aperta) {
+    }
+
+    /**
+     * Posizione d'ordine di vendita aperta, candidata al carico (fino al 22/12 una singola schedulazione: il nome e'
+     * rimasto). Il riferimento ha schedulazione {@link RiferimentoSchedulazione#POSIZIONE}.
+     *
+     * @param quantitaOrdinata   quantita' richiesta della posizione (somma delle schedulazioni)
+     * @param quantitaConfermata quantita' ancora da consegnare della posizione; se zero si usa {@code quantitaOrdinata}
+     * @param dataConsegna       data dell'<b>ultima</b> schedulazione aperta: la posizione e' completa (23/12)
      * @param zona               zona di trasporto del destinatario (da chiarire con il cliente: puo' essere null)
      * @param ordineCliente      numero d'ordine del cliente (riferimento d'acquisto)
      * @param pesoLordoSapKg     peso lordo dall'anagrafica SAP, per la quantita' da caricare; null se non in kg
@@ -39,7 +51,42 @@ public interface ConnettoreSap {
             String condizioneSpedizione,
             String ordineCliente,
             BigDecimal pesoLordoSapKg,
-            String blocco) {
+            String blocco,
+            LocalDate dataPrima,
+            List<DettaglioSchedulazione> dettaglio,
+            BigDecimal quantitaConfermataSap) {
+
+        public SchedulazioneAperta {
+            dettaglio = dettaglio == null ? List.of() : List.copyOf(dettaglio);
+            if (dataPrima == null) dataPrima = dataConsegna;
+        }
+
+        /** Senza dettaglio delle schedulazioni (connettori finti, dati storici): una sola data. */
+        public SchedulazioneAperta(RiferimentoSchedulazione riferimento, String committente, String destinatario,
+                                   String materiale, String descrizione, BigDecimal quantitaOrdinata,
+                                   BigDecimal quantitaConfermata, String unitaMisura, LocalDate dataConsegna,
+                                   String tipoOrdine, String stabilimento, String puntoSpedizione, String itinerario,
+                                   String zona, String condizioneSpedizione, String ordineCliente,
+                                   BigDecimal pesoLordoSapKg, String blocco) {
+            this(riferimento, committente, destinatario, materiale, descrizione, quantitaOrdinata, quantitaConfermata,
+                    unitaMisura, dataConsegna, tipoOrdine, stabilimento, puntoSpedizione, itinerario, zona,
+                    condizioneSpedizione, ordineCliente, pesoLordoSapKg, blocco, dataConsegna, List.of(), null);
+        }
+
+        /** Vero se la posizione ha piu' schedulazioni aperte con date diverse. */
+        public boolean piuDate() {
+            return dataPrima != null && dataConsegna != null && !dataPrima.equals(dataConsegna);
+        }
+
+        /**
+         * Quanto SAP ha confermato meno di quello che resta da caricare (23/12); zero se la conferma copre o se il
+         * connettore non la conosce. La consegna via API non va oltre la quantita' confermata: va saputo prima.
+         */
+        public BigDecimal nonConfermataSap() {
+            if (quantitaConfermataSap == null) return BigDecimal.ZERO;
+            BigDecimal d = quantitaDaCaricare().subtract(quantitaConfermataSap);
+            return d.signum() > 0 ? d : BigDecimal.ZERO;
+        }
 
         /** Vero se SAP rifiuterebbe la consegna: l'ordine si sblocca in SAP prima di caricarlo. */
         public boolean bloccata() {
@@ -83,7 +130,16 @@ public interface ConnettoreSap {
     List<SchedulazioneAperta> schedulazioniAperte(FiltroSchedulazioni filtro);
 
     /**
-     * Quanto resta da consegnare in SAP di ciascuna schedulazione, letto dagli ordini qualunque sia il loro stato
+     * La posizione d'ordine con le sue schedulazioni (dettaglio in sola lettura, 23/12), anche se gia' consegnata del
+     * tutto. Vuoto se l'ordine o la posizione non ci sono, o se il connettore non lo sa leggere.
+     */
+    default java.util.Optional<SchedulazioneAperta> posizione(RiferimentoSchedulazione posizione) {
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * Quanto resta da consegnare in SAP di ciascuna posizione (schedulazione {@link RiferimentoSchedulazione#POSIZIONE})
+     * o schedulazione, letto dagli ordini qualunque sia il loro stato
      * (anche consegnati del tutto). Una schedulazione non piu' aperta (consegnata, rifiutata, ridotta a zero) vale 0;
      * una schedulazione di un ordine non trovato manca dalla mappa. Null: il connettore non sa fare il controllo
      * (allora il controllo di allineamento non si fa).
@@ -97,14 +153,21 @@ public interface ConnettoreSap {
      * Dati del cliente su una posizione d'ordine, per le etichette: suo ordine d'acquisto, suo codice materiale e il
      * codice con cui il cliente conosce noi come fornitore ("nostro conto presso il cliente", KNVV-EIKTO di R/3).
      */
-    record DatiClientePosizione(String ordineCliente, String codiceMaterialeCliente, String nostroCodicePressoCliente) {
+    record DatiClientePosizione(String ordineCliente, String codiceMaterialeCliente, String nostroCodicePressoCliente,
+                                String ufficioVendite, String gruppoMerci) {
         public DatiClientePosizione(String ordineCliente, String codiceMaterialeCliente) {
             this(ordineCliente, codiceMaterialeCliente, "");
+        }
+
+        public DatiClientePosizione(String ordineCliente, String codiceMaterialeCliente, String nostroCodicePressoCliente) {
+            this(ordineCliente, codiceMaterialeCliente, nostroCodicePressoCliente, "", "");
         }
     }
 
     /**
-     * Ordine d'acquisto del cliente (testata) e codice materiale del cliente (posizione) per le posizioni date;
+     * Ordine d'acquisto del cliente (testata) e codice materiale del cliente (posizione) per le posizioni date, con
+     * ufficio vendite (testata, {@code SalesOffice}) e gruppo merci (posizione, {@code MaterialGroup}) per il
+     * programma compatto (23/12);
      * chiave ordine + "/" + posizione come arrivano. Di base nessuno: le etichette li lasciano vuoti.
      */
     default java.util.Map<String, DatiClientePosizione> datiClienteDellePosizioni(java.util.Collection<RiferimentoSchedulazione> posizioni) {
@@ -223,6 +286,14 @@ public interface ConnettoreSap {
 
     /** Porta la data della schedulazione alla data indicata (ex VA02 manuale). */
     void spostaDataSchedulazione(RiferimentoSchedulazione riferimento, LocalDate nuovaData);
+
+    /**
+     * Quantita' di ciascuna posizione d'ordine nella consegna (chiave "ordine/posizione", senza zeri), per il
+     * confronto con quanto chiesto (23/12). Di base vuoto: il confronto non si fa.
+     */
+    default java.util.Map<String, BigDecimal> quantitaInConsegna(String consegna) {
+        return java.util.Map.of();
+    }
 
     /** Crea la consegna in uscita con riferimento agli ordini; restituisce il numero consegna. */
     String creaConsegna(List<RigaConsegna> righe);

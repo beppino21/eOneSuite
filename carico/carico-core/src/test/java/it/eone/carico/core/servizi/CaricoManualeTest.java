@@ -43,6 +43,29 @@ class CaricoManualeTest {
         boolean bloccoLeggibile;
 
         final java.util.Map<String, String> condizioni = new java.util.HashMap<>();
+        /** Aperto per posizione in SAP (23/12); null = il connettore non lo sa leggere. */
+        java.util.Map<RiferimentoSchedulazione, BigDecimal> aperte;
+        final java.util.Map<String, BigDecimal> inConsegna = new java.util.HashMap<>();
+        final java.util.Map<RiferimentoSchedulazione, SchedulazioneAperta> posizioni = new java.util.HashMap<>();
+
+        @Override
+        public java.util.Optional<SchedulazioneAperta> posizione(RiferimentoSchedulazione p) {
+            return java.util.Optional.ofNullable(posizioni.get(p));
+        }
+
+        @Override
+        public java.util.Map<RiferimentoSchedulazione, BigDecimal> quantitaAncoraAperte(
+                java.util.Collection<RiferimentoSchedulazione> schedulazioni) {
+            if (aperte == null) return null;
+            java.util.Map<RiferimentoSchedulazione, BigDecimal> out = new java.util.HashMap<>();
+            schedulazioni.forEach(r -> { if (aperte.containsKey(r)) out.put(r, aperte.get(r)); });
+            return out;
+        }
+
+        @Override
+        public java.util.Map<String, BigDecimal> quantitaInConsegna(String consegna) {
+            return inConsegna;
+        }
 
         @Override
         public java.util.Map<String, String> condizioniSpedizione(java.util.Collection<String> ordini) {
@@ -428,5 +451,105 @@ class CaricoManualeTest {
                 "la tappa libera ha la sua consegna");
         assertTrue(gestione.ordiniBloccati(repo.trova("LAMP", id).orElseThrow()).keySet().equals(java.util.Set.of("646")),
                 "si guardano solo gli ordini senza consegna");
+    }
+
+    // ------------------------------------------------------------------ gestione per posizione (23/12)
+
+    /** Viaggio disponibile con la posizione intera 645/10 (200 kg) coperta dalla partita P300. */
+    private Viaggio disponibilePerPosizione() {
+        Viaggio v = preparazione.nuovoViaggio("LAMP", LocalDate.of(2026, 12, 10), "1000076", "1000076");
+        preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("645", RiferimentoSchedulazione.POSIZIONE, "200"));
+        v.impostaVettori("22", null);
+        repo.salva(v);
+        sap.stock.add(new ConnettoreSap.StockPartita(RiferimentoSchedulazione.posizione("645", "10"), "A62915",
+                "P300", new BigDecimal("300"), "KG"));
+        gestione.aggiornaDaStock(v);
+        long idBpm = v.bpm().get(0).id().orElseThrow();
+        gestione.avviaPreparazione("LAMP", v.id().orElseThrow(), idBpm);
+        gestione.prelievoEffettuato("LAMP", v.id().orElseThrow(), idBpm);
+        gestione.rendiDisponibile("LAMP", v.id().orElseThrow());
+        return v;
+    }
+
+    @Test
+    void nonSiChiudeIlCamionSeSiCaricaPiuDiQuantoResteInOrdine() {
+        sap.aperte = new java.util.HashMap<>(java.util.Map.of(RiferimentoSchedulazione.posizione("645", "10"),
+                new BigDecimal("200")));
+        Viaggio v = disponibilePerPosizione();
+        long id = v.id().orElseThrow();
+        long idBpm = v.bpm().get(0).id().orElseThrow();
+        int riga = v.bpm().get(0).righe().get(0).riga();
+        operazioni.avviaCaricoManuale("LAMP", id, "beppe");
+        operazioni.confermaRigaManuale("LAMP", id, idBpm, riga, "P300", new BigDecimal("250"), new BigDecimal("265"), "beppe");
+
+        var e = assertThrows(TransizioneNonAmmessa.class, () -> operazioni.chiudiCamionManuale("LAMP", id, "beppe"));
+        assertTrue(e.getMessage().contains("645/10: caricati 250, in ordine restano 200"), e.getMessage());
+        assertEquals(StatoCarico.IN_CARICO, repo.trova("LAMP", id).orElseThrow().stato());
+
+        // il backoffice adegua l'ordine alla quantita' caricata
+        sap.aperte.put(RiferimentoSchedulazione.posizione("645", "10"), new BigDecimal("250"));
+        operazioni.chiudiCamionManuale("LAMP", id, "beppe");
+        assertEquals(StatoCarico.CHIUSO, repo.trova("LAMP", id).orElseThrow().stato());
+    }
+
+    @Test
+    void ancheLaChiusuraDalMagazzinoSiFermaSullEccesso() {
+        sap.aperte = new java.util.HashMap<>(java.util.Map.of(RiferimentoSchedulazione.posizione("645", "10"),
+                new BigDecimal("200")));
+        Viaggio v = disponibilePerPosizione();
+        long id = v.id().orElseThrow();
+        long idBpm = v.bpm().get(0).id().orElseThrow();
+        int riga = v.bpm().get(0).righe().get(0).riga();
+        operazioni.iniziaCarico("LAMP", id);
+        operazioni.registraCollo("LAMP", id, new Collo("RFID1", idBpm, riga, "P300", new BigDecimal("120"),
+                new BigDecimal("128"), Instant.now()));
+        operazioni.registraCollo("LAMP", id, new Collo("RFID2", idBpm, riga, "P300", new BigDecimal("120"),
+                new BigDecimal("128"), Instant.now()));
+
+        var e = assertThrows(TransizioneNonAmmessa.class, () -> operazioni.chiudiCamion("LAMP", id));
+        assertTrue(e.getMessage().contains("caricati 240, in ordine restano 200"), e.getMessage());
+    }
+
+    @Test
+    void seSapMetteInConsegnaMenoDelCaricatoSiAvvisa() {
+        sap.aperte = new java.util.HashMap<>(java.util.Map.of(RiferimentoSchedulazione.posizione("645", "10"),
+                new BigDecimal("200")));
+        Viaggio v = disponibilePerPosizione();
+        long id = v.id().orElseThrow();
+        long idBpm = v.bpm().get(0).id().orElseThrow();
+        int riga = v.bpm().get(0).righe().get(0).riga();
+        operazioni.avviaCaricoManuale("LAMP", id, "beppe");
+        operazioni.confermaRigaManuale("LAMP", id, idBpm, riga, "P300", new BigDecimal("200"), new BigDecimal("213"), "beppe");
+        operazioni.chiudiCamionManuale("LAMP", id, "beppe");
+        sap.inConsegna.put("645/10", new BigDecimal("150"));
+
+        var esito = operazioni.spedisci("LAMP", id, "beppe", Registro.Origine.UI);
+        assertEquals(1, esito.consegne().size());
+        assertTrue(esito.avvisi().stream().anyMatch(a -> a.contains("posizione 645/10: SAP ha messo 150 invece dei 200")),
+                esito.avvisi().toString());
+    }
+
+    @Test
+    void ilDettaglioDistribuisceLoStockDellaPosizioneSulleSchedulazioniPerData() {
+        var dettaglio = java.util.List.of(
+                new ConnettoreSap.DettaglioSchedulazione("1", LocalDate.of(2026, 12, 16), new BigDecimal("1100"),
+                        BigDecimal.ZERO, new BigDecimal("1100")),
+                new ConnettoreSap.DettaglioSchedulazione("2", LocalDate.of(2027, 1, 1), new BigDecimal("900"),
+                        BigDecimal.ZERO, new BigDecimal("900")));
+        var pos = new SchedulazioneAperta(RiferimentoSchedulazione.posizione("709", "10"), "1000056", "1000056",
+                "A62915", "1120 FT 662", new BigDecimal("2000"), new BigDecimal("2000"), "KG", LocalDate.of(2027, 1, 1),
+                "OR", "PL01", "SP01", null, "ZI008", "06", "SSS7", null, null, LocalDate.of(2026, 12, 16), dettaglio,
+                new BigDecimal("2000"));
+        sap.posizioni.put(RiferimentoSchedulazione.posizione("709", "10"), pos);
+        sap.stock.add(new ConnettoreSap.StockPartita(RiferimentoSchedulazione.posizione("709", "10"), "A62915",
+                "A01", new BigDecimal("1500"), "KG"));
+
+        var d = gestione.dettaglioPosizione(RiferimentoSchedulazione.posizione("709", "10"));
+        assertEquals(2, d.righe().size());
+        assertEquals(it.eone.carico.core.regole.EsitoCopertura.COPERTA, d.righe().get(0).copertura(), "la piu' vicina");
+        assertEquals(it.eone.carico.core.regole.EsitoCopertura.PARZIALE, d.righe().get(1).copertura(), "restano 400 su 900");
+        assertEquals(0, new BigDecimal("1500").compareTo(d.stockE()));
+        assertTrue(pos.piuDate());
+        assertEquals("709/10", pos.riferimento().toString());
     }
 }

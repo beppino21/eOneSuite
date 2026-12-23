@@ -141,6 +141,7 @@ public class OperazioniCaricoService {
     /** Stato 6: chiusura camion. I pesi effettivi dei colli andranno sulla consegna (stato 7). */
     public Viaggio chiudiCamion(String societa, long idViaggio) {
         Viaggio v = caricaPerFcs(societa, idViaggio);
+        richiediCaricoNonOltreOrdine(v);
         MacchinaStati.chiudiCamion(v);
         viaggi.salva(v);
         annota(v, null, "CAMION_CHIUSO", v.colli().size() + " colli", UTENTE_FCS, Origine.WMS);
@@ -326,12 +327,64 @@ public class OperazioniCaricoService {
     public Viaggio chiudiCamionManuale(String societa, long idViaggio, String utente) {
         Viaggio v = carica(societa, idViaggio);
         richiediManuale(v, StatoCarico.IN_CARICO, "chiusura camion");
+        richiediCaricoNonOltreOrdine(v);
         MacchinaStati.chiudiCamion(v);
         viaggi.salva(v);
         long dichiarati = v.colli().stream().filter(Collo::pesoDichiarato).count();
         annota(v, null, "CAMION_CHIUSO", v.colli().size() + " colli, di cui " + dichiarati + " con peso dichiarato",
                 utente, Origine.UI);
         return v;
+    }
+
+    /**
+     * Posizioni del Viaggio caricate oltre quanto resta da consegnare in SAP (23/12), con il testo per l'operatore.
+     * La consegna via API non va oltre l'aperto della posizione e lo taglia in silenzio (verificato il 23/12 sul
+     * tenant di test): il DDT avrebbe meno merce del camion. Vuoto se tutto torna o se il connettore non sa leggere
+     * l'aperto (allora decide SAP alla consegna).
+     */
+    public List<String> posizioniOltreOrdine(Viaggio v) {
+        Map<RiferimentoSchedulazione, BigDecimal> caricato = new LinkedHashMap<>();
+        for (Bpm b : v.bpm()) {
+            if (b.consegna().isPresent()) continue;   // gia' consegnato: e' storia
+            long idBpm = b.id().orElse(-1L);
+            for (RigaBpm r : b.righe()) {
+                BigDecimal q = somma(v.colli().stream().filter(k -> k.idBpm() == idBpm && k.riga() == r.riga())
+                        .map(Collo::quantita).toList());
+                if (q.signum() > 0) {
+                    caricato.merge(RiferimentoSchedulazione.posizione(r.schedulazione().ordine(),
+                            r.schedulazione().posizione()), q, BigDecimal::add);
+                }
+            }
+        }
+        if (caricato.isEmpty()) return List.of();
+        Map<RiferimentoSchedulazione, BigDecimal> aperte;
+        try {
+            aperte = sap.quantitaAncoraAperte(caricato.keySet());
+        } catch (RuntimeException e) {
+            System.getLogger(OperazioniCaricoService.class.getName()).log(System.Logger.Level.WARNING,
+                    "Aperto delle posizioni non letto da SAP (" + e.getMessage() + "): controllo del carico non fatto");
+            return List.of();
+        }
+        if (aperte == null) return List.of();
+        List<String> out = new ArrayList<>();
+        caricato.forEach((rif, q) -> {
+            BigDecimal aperta = aperte.get(rif);
+            if (aperta != null && q.compareTo(aperta) > 0) {
+                out.add(rif + ": caricati " + q.stripTrailingZeros().toPlainString() + ", in ordine restano "
+                        + aperta.stripTrailingZeros().toPlainString());
+            }
+        });
+        return out;
+    }
+
+    /** La chiusura del camion si ferma se si carica piu' di quanto resta in ordine: prima si corregge l'ordine. */
+    private void richiediCaricoNonOltreOrdine(Viaggio v) {
+        List<String> oltre = posizioniOltreOrdine(v);
+        if (!oltre.isEmpty()) {
+            throw new TransizioneNonAmmessa("Camion non chiudibile: caricato piu' di quanto resta in ordine ("
+                    + String.join("; ", oltre) + "). Adeguare in SAP la quantita' dell'ordine a quella caricata"
+                    + " (o correggere il carico), poi ripetere la chiusura");
+        }
     }
 
     // ===================================================================== spedizione (API e UI)
@@ -366,6 +419,7 @@ public class OperazioniCaricoService {
         ConnettoreSap.Trasporto trasporto = new ConnettoreSap.Trasporto(vettore,
                 targa == null || targa.isBlank() ? null : targa.trim());
         List<String> consegne = new ArrayList<>();
+        List<String> differenze = new ArrayList<>();
         for (Bpm b : v.bpm()) {
             long idBpm = b.id().orElseThrow();
             if (b.consegna().isEmpty()) {
@@ -385,6 +439,7 @@ public class OperazioniCaricoService {
                 b.registraConsegna(consegna);
                 viaggi.salva(v);
                 annota(v, idBpm, "CONSEGNA_CREATA", consegna, utente, origine);
+                differenze.addAll(differenzeInConsegna(consegna, righe));
             }
             consegne.add(b.consegna().get());
         }
@@ -392,7 +447,7 @@ public class OperazioniCaricoService {
         viaggi.salva(v);
         annota(v, null, "SPEDITO", String.join(", ", consegne), utente, origine);
 
-        List<String> avvisi = new ArrayList<>();
+        List<String> avvisi = new ArrayList<>(differenze);
         if (uscitaMerciAutomatica) {
             for (Bpm b : v.bpm()) {
                 if (b.consegna().isEmpty() || b.uscitaMerci()) {
@@ -438,6 +493,38 @@ public class OperazioniCaricoService {
         throw new TransizioneNonAmmessa("Consegne non create: ordini bloccati in SAP " + String.join(", ", elenco)
                 + ". Sbloccare in SAP (fido: decisioni di credito documentate o limite del cliente) e ripetere"
                 + (causa == null ? "" : ". Risposta di SAP: " + causa.getMessage()));
+    }
+
+    /**
+     * Confronto tra quanto chiesto e quanto SAP ha messo nella consegna, per posizione (23/12): una rete di sicurezza
+     * nel caso SAP tagli la quantita' (oltre l'aperto, quantita' non confermata). Vuoto se coincide o se il
+     * connettore non sa leggere la consegna.
+     */
+    private List<String> differenzeInConsegna(String consegna, List<RigaConsegna> righe) {
+        Map<String, BigDecimal> inConsegna;
+        try {
+            inConsegna = sap.quantitaInConsegna(consegna);
+        } catch (RuntimeException e) {
+            System.getLogger(OperazioniCaricoService.class.getName()).log(System.Logger.Level.WARNING,
+                    "Quantita' della consegna " + consegna + " non lette (" + e.getMessage() + ")");
+            return List.of();
+        }
+        if (inConsegna == null || inConsegna.isEmpty()) return List.of();
+        Map<String, BigDecimal> chiesto = new LinkedHashMap<>();
+        for (RigaConsegna r : righe) {
+            BigDecimal q = somma(r.partite().stream().map(QuantitaPartita::quantita).toList());
+            chiesto.merge(r.riferimento().ordine() + "/" + r.riferimento().posizione(), q, BigDecimal::add);
+        }
+        List<String> out = new ArrayList<>();
+        chiesto.forEach((pos, q) -> {
+            BigDecimal c = inConsegna.getOrDefault(pos, BigDecimal.ZERO);
+            if (c.compareTo(q) != 0) {
+                out.add("Consegna " + consegna + ", posizione " + pos + ": SAP ha messo " + c.stripTrailingZeros()
+                        .toPlainString() + " invece dei " + q.stripTrailingZeros().toPlainString()
+                        + " caricati: verificare in SAP prima dell'uscita merci");
+            }
+        });
+        return out;
     }
 
     /**

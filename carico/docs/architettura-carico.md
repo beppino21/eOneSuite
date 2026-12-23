@@ -38,6 +38,63 @@ tragitto** e per la liquidazione al vettore. Il trasporto varrà anche per le co
 **trasferimento** e di **conto lavoro**: il cliente le considera prioritarie, ma dipendono da modifiche
 organizzative ancora da concordare (tempi previsti: mesi). Per ora il modulo copre le **vendite**.
 
+## Gestione per posizione d'ordine (23/12)
+
+> Questa sezione prevale su quanto scritto più sotto a proposito di "riga = schedulazione": le sezioni storiche
+> restano per il percorso delle decisioni.
+
+Alla dimostrazione del 22/12 Lamplast ha chiarito che le posizioni si trattano **a livello di posizione**: le
+schedulazioni sono le date del piano di produzione, non unità di spedizione. Decisioni P1–P9 nel documento di
+progetto *Carico – Gestione per posizione* (Claude Projects, Suite e-One).
+
+**Comportamento SAP verificato sul tenant di test (2608, posizione 709/10, 23/12)** – da ripetere a ogni upgrade
+con la collezione Postman *Prova_posizione_schedulazioni_future*:
+
+| Prova | Esito |
+|---|---|
+| POST `A_OutbDeliveryHeader` con la posizione e una quantità pari all'aperto | Consegna dell'intera posizione, **schedulazioni future comprese** |
+| Quantità inferiore (500 su 2000) | Consegna di 500: la quantità indicata è rispettata |
+| Quantità superiore (3000 su 2000) | Consegna di 2000: SAP **taglia all'aperto in silenzio**, senza errore |
+| VL01N sulla stessa posizione | Prende solo le schedulazioni scadute alla data di selezione: comportamento diverso dall'API |
+| Quantità aperta non confermata dalla disponibilità | Da verificare |
+
+**Come lavora il modulo:**
+
+- **Unità di lavoro = posizione.** Il connettore restituisce una voce per posizione: quantità = somma delle
+  schedulazioni richieste, aperto = quanto resta dopo il consegnato, data = **ultima schedulazione aperta** (la
+  prima si mostra accanto: "prima → ultima"). I filtri di data del cruscotto si applicano all'ultima.
+- **Nessuna modifica di schema** (resta la 0.8): nel database e nel modello la riga punta a
+  `RiferimentoSchedulazione` con schedulazione `'0'` (`RiferimentoSchedulazione.posizione(o, p)`), la stessa
+  convenzione già usata per lo stock E. Si legge "709/10". Dati di prova azzerati con `carico_reset_dati.sql`.
+- **Dettaglio schedulazioni** in sola lettura (clic sulla data nel cruscotto, sulla riga nel Viaggio): data,
+  richiesta, consegnata, aperta e copertura con lo stock E della posizione, prima le date più vicine.
+- **Colori** come prima, per posizione: verde coperta, arancio in parte, rosso scoperta. La parte non confermata
+  da SAP (`ConfdOrderQtyByMatlAvailCheck`) resta residuo da consegnare e si segnala sulla colonna Kg.
+- **Prelievo solo a posizione completa** (P5): già garantito da `MacchinaStati.avviaPreparazione`. Una spedizione
+  parziale la decide il backoffice dividendo la posizione in SAP; l'allineamento con SAP del Viaggio segnala la
+  quantità ridotta.
+- **Caricato oltre l'ordine** (P8): la chiusura del camion (pagina e API del magazzino) si ferma se per una posizione
+  si è caricato più di quanto resta aperto in SAP, con il messaggio "Adeguare in SAP la quantità dell'ordine…".
+  Se SAP non risponde il controllo non blocca. La tolleranza la stanno chiarendo i funzionali con il cliente.
+- **Dopo la consegna** si confronta il messo in consegna da SAP (principale + sottoposizioni di partita) con il
+  caricato: le differenze compaiono negli avvisi della spedizione.
+
+### Programma spedizione: completo e compatto (23/12)
+
+- **Selezione dei Viaggi** (entrambe le stampe): data di carico del Viaggio tra "dal" e "al" compresi, esclusi gli
+  spediti e i Viaggi senza data; ordine per data, ora di carico (vuota = ora predefinita del file) e numero. Le date
+  delle posizioni non c'entrano.
+- **Stampa compatta** (bottone "Stampa compatta" accanto a "Stampa programma", nella pagina Programma spedizione e
+  in Gestione Viaggi): una tabella sola sul modello del foglio Lamplast, fino alla colonna Famiglia. Una riga per
+  posizione; con più partite la posizione e sotto una riga per partita (lotto, linea, quantità). Viaggi a sfondo
+  alterno (zebrato).
+- **Colonne:** ordine, posizione, committente (codice e nome), località, provincia (`Region` del destinatario: per
+  l'Italia la provincia, per l'estero di solito vuota) e paese del destinatario, ordine d'acquisto del cliente,
+  ufficio vendite (`SalesOffice` dell'ordine, 001/002), materiale, descrizione, quantità, UM, lotto, linea (terzo
+  carattere del lotto), imballo e pallet come nel buono, data e ora di carico, nome del vettore, famiglia (primo
+  carattere del gruppo merci, `MaterialGroup` della posizione).
+- Fuori: le righe senza ordine (trasferimenti, materie prime) e le colonne dopo Famiglia.
+
 ## Architettura
 
 ```
@@ -505,6 +562,7 @@ il dialogo di stampa del browser.
 
 | Data | Decisione | Motivo |
 |---|---|---|
+| 23 dic 2026 | **Gestione per posizione d'ordine** nel modulo standard: una riga per posizione (schedulazione `'0'`, nessuna modifica di schema), data = ultima schedulazione, dettaglio schedulazioni in sola lettura, chiusura del camion bloccata se si carica oltre l'aperto, confronto dopo la consegna | Il cliente lavora per posizione; l'API di consegna prende anche le schedulazioni future e taglia l'eccesso in silenzio (verificato sulla 709/10) |
 | 10 dic 2026 | **Estrazione del cruscotto**: tipi d'ordine e finestra di date da configurazione, paginazione OData, ordini bloccati segnalati e non componibili, imballo S/G. Il trasferimento a stock E (412) resta manuale in SAP | Il cruscotto deve mostrare il lavoro dei prossimi giorni senza perdere i ritardi; un taglio silenzioso delle righe è il peggiore degli errori. Il 412 introduce questioni organizzative e autorizzative: in R/3 si faceva a mano da MIGO |
 | 9 dic 2026 | **Uscita merci al backoffice**: la spedizione crea solo le consegne; l'uscita merci si registra in SAP con le transazioni standard e l'app la legge (lista di lavoro, link alla consegna configurabile). Automatica solo come opzione | L'uscita merci è un movimento contabile e fiscale: la decide chi controlla i documenti, non il piazzale. In R/3 lo stato 7 era manuale. Registrarla subito dopo la creazione è anche il passo più fragile (80000313) |
 | 9 dic 2026 | **Continuità operativa**: carico manuale dall'ufficio (conduzione FCS/MANUALE, una per volta; pesi dichiarati proposti dalla stima e registrati con l'utente; abilitazione da configurazione), spedizione ripetibile con consegna annotata sul BPM, API `spedizione` per FCS, magazzino della consegna = magazzino dello stock E della partita. Schema 0.2 | FCS può fermarsi e il camion deve partire; due conduttori insieme sullo stesso Viaggio non si sa chi ha caricato cosa. Il materiale si appronta in un'unica area: la partita sta dove sta il suo stock |

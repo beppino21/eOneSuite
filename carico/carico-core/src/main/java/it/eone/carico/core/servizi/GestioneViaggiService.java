@@ -74,13 +74,32 @@ public class GestioneViaggiService {
         if (dal == null || al == null || al.isBefore(dal)) {
             throw new TransizioneNonAmmessa("Periodo del programma: indicare dal e al, con al non prima di dal");
         }
+        return documenti().programma(viaggiDelProgramma(societa, dal, al), dal, al, v -> avanzamento(v).testo(),
+                this::finestraCarico);
+    }
+
+    /** Programma compatto (23/12): stessi Viaggi del programma, in una tabella sola. */
+    public it.eone.carico.core.stampe.DocumentiCarico.ProgrammaCompatto programmaCompatto(String societa,
+                                                                                          LocalDate dal, LocalDate al) {
+        return documenti().programmaCompatto(viaggiDelProgramma(societa, dal, al), dal, al,
+                v -> v.oraCarico().orElse(oraPredefinita));
+    }
+
+    /**
+     * I Viaggi del programma: data di carico nel periodo (estremi compresi), non spediti, per data, ora e numero.
+     * I Viaggi senza data di carico non ci sono.
+     */
+    private List<Viaggio> viaggiDelProgramma(String societa, LocalDate dal, LocalDate al) {
+        if (dal == null || al == null || al.isBefore(dal)) {
+            throw new TransizioneNonAmmessa("Periodo del programma: indicare dal e al, con al non prima di dal");
+        }
         List<Viaggio> viaggi = new ArrayList<>(elenco(new FiltroViaggi(societa, dal, al, null, null, null)).stream()
                 .filter(v -> v.stato() != StatoCarico.SPEDITO).toList());
         java.time.LocalTime nessuna = java.time.LocalTime.MAX;
         viaggi.sort(Comparator.comparing((Viaggio v) -> v.dataCarico().orElse(LocalDate.MAX))
                 .thenComparing(v -> v.oraCarico().orElse(oraPredefinita == null ? nessuna : oraPredefinita))
                 .thenComparing(v -> v.id().orElse(Long.MAX_VALUE)));
-        return documenti().programma(viaggi, dal, al, v -> avanzamento(v).testo(), this::finestraCarico);
+        return viaggi;
     }
 
     /** Numeri dei Viaggi per stato e liste di lavoro del backoffice, per il riquadro del menu (17/12). */
@@ -193,6 +212,11 @@ public class GestioneViaggiService {
     /** Ordini ancora da consegnare bloccati in SAP (fido, blocco di consegna), per ordine con il motivo (19/12). */
     public java.util.Map<String, String> ordiniBloccati(Viaggio v) {
         return v == null ? java.util.Map.of() : preparazione.ordiniBloccati(v);
+    }
+
+    /** Dettaglio in sola lettura delle schedulazioni di una posizione (23/12). */
+    public PreparazioneCaricoService.DettaglioPosizione dettaglioPosizione(it.eone.carico.core.modello.RiferimentoSchedulazione rif) {
+        return preparazione.dettaglioPosizione(rif);
     }
 
     /** Tappe con ordini di condizioni di spedizione diverse: SAP farebbe piu' consegne (18/12). */

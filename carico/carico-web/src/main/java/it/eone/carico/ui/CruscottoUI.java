@@ -244,6 +244,16 @@ public class CruscottoUI extends PageBean implements Serializable {
         });
     }
 
+    // ------------------------------------------------------------------ dettaglio della posizione (23/12)
+
+    private void apriDettaglio(it.eone.carico.core.modello.RiferimentoSchedulazione rif) {
+        DettaglioPosizioneUI ui = new DettaglioPosizioneUI();
+        ui.prepare(rif, () -> closePopup(ui));
+        openModalPopup(ui, "Schedulazioni della posizione " + rif, 640, 380, new ModalPopup.IModalPopupListener() {
+            @Override public void reactOnPopupClosedByUser() { closePopup(ui); }
+        });
+    }
+
     // ------------------------------------------------------------------ binding pagina
 
     public Griglia getGriglia() { return m_griglia; }
@@ -318,7 +328,12 @@ public class CruscottoUI extends PageBean implements Serializable {
         public String getCarattere() { return isGruppo() ? "weight:bold" : null; }
 
         public String getConsegna() {
-            if (!isGruppo()) return Formati.data(r().schedulazione().dataConsegna());
+            if (!isGruppo()) {
+                var s = r().schedulazione();
+                // 23/12: la riga e' la posizione; con piu' schedulazioni "prima → ultima" (la data della riga e' l'ultima)
+                return s.piuDate() ? Formati.data(s.dataPrima()) + " → " + Formati.data(s.dataConsegna())
+                        : Formati.data(s.dataConsegna());
+            }
             return g().chiave() + " (" + g().daCaricare().size() + ")";
         }
 
@@ -333,8 +348,25 @@ public class CruscottoUI extends PageBean implements Serializable {
         }
         public String getOrdine() {
             if (isGruppo()) return "";
-            var rif = r().schedulazione().riferimento();
-            return rif.ordine() + "/" + rif.posizione() + "/" + rif.schedulazione();
+            return r().schedulazione().riferimento().toString();
+        }
+        /** Clic sulla data: popup con le schedulazioni della posizione (23/12). */
+        public void onDettaglio(ActionEvent ae) {
+            if (!isGruppo()) apriDettaglio(r().schedulazione().riferimento());
+        }
+        public String getDettaglioConsegna() {
+            if (isGruppo()) return null;
+            var s = r().schedulazione();
+            return (s.piuDate() ? s.dettaglio().size() + " schedulazioni: la data della riga e' l'ultima. " : "")
+                    + "Clic per il dettaglio delle schedulazioni";
+        }
+        /** Quantita' aperta non confermata da SAP: resta residuo da consegnare, si avvisa (23/12). */
+        public String getAvvisoKg() {
+            if (isGruppo() || r().schedulazione().nonConfermataSap().signum() == 0) return null;
+            return "Di cui " + Formati.kg(r().schedulazione().nonConfermataSap()) + " kg non confermati da SAP";
+        }
+        public String getColoreKg() {
+            return isGruppo() || r().schedulazione().nonConfermataSap().signum() == 0 ? getSfondo() : "#FFF3E0";
         }
         public String getOrdineCliente() { return isGruppo() ? "" : testo(r().schedulazione().ordineCliente()); }
         public String getCommittente() { return isGruppo() ? "" : testo(r().schedulazione().committente()); }
@@ -406,7 +438,7 @@ public class CruscottoUI extends PageBean implements Serializable {
         public String getDettaglioGiaSpedito() {
             if (isGruppo() || r().schedulazione().giaConsegnata().signum() == 0) return null;
             var s = r().schedulazione();
-            return "Residuo di una consegna parziale: schedulazione da " + Formati.kg(s.quantitaOrdinata()) + " kg, gia' consegnati "
+            return "Residuo di una consegna parziale: posizione da " + Formati.kg(s.quantitaOrdinata()) + " kg, gia' consegnati "
                     + Formati.kg(s.giaConsegnata()) + " kg, restano " + Formati.kg(s.quantitaDaCaricare()) + " kg";
         }
         public String getStockLibero() { return isGruppo() ? "" : Formati.kg(r().stockLibero()); }

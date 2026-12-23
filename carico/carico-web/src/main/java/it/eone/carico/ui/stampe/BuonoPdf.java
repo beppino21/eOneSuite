@@ -128,7 +128,7 @@ public final class BuonoPdf {
     }
 
     private static final float[] COLONNE = {70, 52, 170, 72, 92, 34, 38, 60, 64, 28};
-    private static final String[] TESTATE = {"ODV / Pos / Sched", "Prodotto", "Descrizione", "Lotto", "Imballo",
+    private static final String[] TESTATE = {"ODV / Pos", "Prodotto", "Descrizione", "Lotto", "Imballo",
             "Colli", "Pallet", "Qtà da sped.", "Qtà caricata", "UM"};
 
     private PdfPTable tappa(Tappa tp, int tappe) {
@@ -182,7 +182,7 @@ public final class BuonoPdf {
     /** Una riga per partita (come il modulo di R/3): imballo e colli sulla prima, pallet per partita. */
     private void righe(PdfPTable t, RigaBuono r) {
         var s = r.schedulazione();
-        String odv = s.ordine() + " / " + s.posizione() + " / " + s.schedulazione();
+        String odv = s.ordine() + " / " + s.posizione() + (s.diPosizione() ? "" : " / " + s.schedulazione());
         List<PartitaBpm> partite = r.partite().isEmpty()
                 ? List.of(new PartitaBpm("—", r.quantita(), false))
                 : r.partite();
