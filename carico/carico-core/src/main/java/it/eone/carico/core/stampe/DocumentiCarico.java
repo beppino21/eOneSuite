@@ -299,6 +299,110 @@ public class DocumentiCarico {
         return new ProgrammaSpedizione(dal, al, java.time.LocalDateTime.now().withNano(0), out);
     }
 
+    // ------------------------------------------------------------------ programma compatto (23/12)
+
+    /**
+     * Programma spedizione "compatto" (23/12): lo stesso periodo e gli stessi Viaggi del programma, in una tabella
+     * sola come il foglio Excel che Lamplast usava, fino alla colonna Famiglia. Una riga per posizione d'ordine; con
+     * piu' partite, le partite sotto la posizione.
+     */
+    public record ProgrammaCompatto(LocalDate dal, LocalDate al, java.time.LocalDateTime stampatoIl,
+                                    List<ViaggioCompatto> viaggi) {
+        public ProgrammaCompatto {
+            viaggi = List.copyOf(viaggi);
+        }
+    }
+
+    /** Un Viaggio del programma compatto: data e ora di carico, nome del vettore, righe in ordine di tappa. */
+    public record ViaggioCompatto(long idViaggio, LocalDate dataCarico, java.time.LocalTime oraCarico, String vettore,
+                                  List<RigaCompatta> righe) {
+        public ViaggioCompatto {
+            righe = List.copyOf(righe);
+        }
+    }
+
+    /**
+     * Una posizione nel programma compatto. Localita', provincia (Region di SAP: per l'Italia la provincia, per
+     * l'estero quella che c'e', spesso vuota) e paese sono del destinatario merci; committente con codice e nome.
+     */
+    public record RigaCompatta(String ordine, String posizione, String committente, String nomeCommittente,
+                               String localita, String provincia, String paese, String ordineCliente,
+                               String ufficioVendite, String materiale, String descrizione, BigDecimal quantita,
+                               String unitaMisura, List<PartitaCompatta> partite, EsitoImballo imballo, int pallet,
+                               String famiglia) {
+        public RigaCompatta {
+            partite = List.copyOf(partite);
+        }
+    }
+
+    /** Partita della posizione: la linea e' il terzo carattere del lotto. */
+    public record PartitaCompatta(String partita, String linea, BigDecimal quantita) {
+    }
+
+    /** Terzo carattere della partita (la linea di produzione Lamplast), vuoto se piu' corta. */
+    public static String linea(String partita) {
+        return partita == null || partita.trim().length() < 3 ? "" : partita.trim().substring(2, 3);
+    }
+
+    /** Primo carattere del gruppo merci (la famiglia), vuoto se manca. */
+    public static String famiglia(String gruppoMerci) {
+        return gruppoMerci == null || gruppoMerci.isBlank() ? "" : gruppoMerci.trim().substring(0, 1);
+    }
+
+    /** I Viaggi gia' scelti e ordinati dal chiamante; una lettura in SAP per indirizzi e una per i dati degli ordini. */
+    public ProgrammaCompatto programmaCompatto(List<Viaggio> viaggi, LocalDate dal, LocalDate al,
+                                               Function<Viaggio, java.time.LocalTime> ora) {
+        Set<String> codici = new HashSet<>();
+        List<RiferimentoSchedulazione> posizioni = new ArrayList<>();
+        for (Viaggio v : viaggi) {
+            for (Bpm b : v.bpm()) {
+                codici.add(b.destinatario());
+                codici.add(b.committente());
+                b.righe().forEach(r -> posizioni.add(r.schedulazione()));
+            }
+        }
+        codici.remove(null);
+        Map<String, IndirizzoSpedizione> indirizzi;
+        try {
+            indirizzi = codici.isEmpty() ? Map.of() : sap.indirizzi(codici);
+        } catch (RuntimeException e) {
+            indirizzi = Map.of();   // si stampa con i soli codici
+        }
+        Map<String, DatiClientePosizione> clienti;
+        try {
+            clienti = posizioni.isEmpty() ? Map.of() : sap.datiClienteDellePosizioni(posizioni);
+        } catch (RuntimeException e) {
+            clienti = Map.of();     // senza ordine cliente, ufficio e famiglia
+        }
+        List<ViaggioCompatto> out = new ArrayList<>();
+        for (Viaggio v : viaggi) {
+            if (v.id().isEmpty() || v.bpm().isEmpty()) {
+                continue;
+            }
+            List<RigaCompatta> righe = new ArrayList<>();
+            for (Bpm b : v.bpm()) {
+                IndirizzoSpedizione dest = indirizzi.get(b.destinatario());
+                IndirizzoSpedizione comm = indirizzi.get(b.committente());
+                for (RigaBpm r : b.righe()) {
+                    RiferimentoSchedulazione s = r.schedulazione();
+                    DatiClientePosizione dc = clienti.getOrDefault(s.ordine() + "/" + s.posizione(),
+                            new DatiClientePosizione("", ""));
+                    List<PartitaCompatta> partite = r.partite().stream()
+                            .map(p -> new PartitaCompatta(p.partita(), linea(p.partita()), p.quantita())).toList();
+                    righe.add(new RigaCompatta(s.ordine(), s.posizione(), vuoto(b.committente()), vuoto(nome(comm)),
+                            dest == null ? "" : vuoto(dest.citta()), dest == null ? "" : vuoto(dest.provincia()),
+                            dest == null ? "" : vuoto(dest.paese()), vuoto(dc.ordineCliente()), vuoto(dc.ufficioVendite()),
+                            r.materiale(), vuoto(r.descrizione()), r.quantita(), r.unitaMisura(), partite,
+                            r.imballo().orElse(null), r.stima().map(StimaCarico::pallet).orElse(0),
+                            famiglia(dc.gruppoMerci())));
+                }
+            }
+            out.add(new ViaggioCompatto(v.id().orElseThrow(), v.dataCarico().orElse(null), ora.apply(v),
+                    vettore(v.societa(), v.vettore().orElse(null)), righe));
+        }
+        return new ProgrammaCompatto(dal, al, java.time.LocalDateTime.now().withNano(0), out);
+    }
+
     /** Testata, tappe e righe del Viaggio come nel buono, senza controlli di copertura. */
     private Buono datiViaggio(Viaggio v) {
         long id = v.id().orElseThrow();

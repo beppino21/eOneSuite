@@ -77,6 +77,29 @@ public class ProgrammaSpedizioneUI extends PageBean implements Serializable {
         });
     }
 
+    /** Programma compatto (23/12): una tabella sola, una riga per posizione. */
+    public void onStampaCompatta(ActionEvent ae) {
+        byte[] pdf = pdfCompatto(m_dal, m_al);
+        if (pdf == null) return;
+        AnteprimaPdfUI ui = new AnteprimaPdfUI();
+        ui.prepare(pdf, () -> closePopup(ui));
+        openModalPopup(ui, "Compatto – " + titolo(m_dal, m_al), 1100, 780, new ModalPopup.IModalPopupListener() {
+            @Override public void reactOnPopupClosedByUser() { closePopup(ui); }
+        });
+    }
+
+    /** PDF del programma compatto, o null con il motivo nella barra di stato (anche per la Gestione Viaggi). */
+    static byte[] pdfCompatto(LocalDate dal, LocalDate al) {
+        CaricoUi.Installazione i = CaricoUi.get();
+        try {
+            var p = i.viaggi().programmaCompatto(i.societa(), dal, al);
+            return new it.eone.carico.ui.stampe.ProgrammaCompattoPdf(new it.eone.carico.ui.stampe.CartaIntestata()).crea(p);
+        } catch (RuntimeException e) {
+            Statusbar.outputError("Programma compatto non stampato: " + e.getMessage());
+            return null;
+        }
+    }
+
     /** PDF del programma, o null con il motivo nella barra di stato (anche per la Gestione Viaggi). */
     static byte[] pdf(LocalDate dal, LocalDate al) {
         CaricoUi.Installazione i = CaricoUi.get();

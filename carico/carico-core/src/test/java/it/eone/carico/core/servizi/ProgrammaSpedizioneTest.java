@@ -28,6 +28,10 @@ class ProgrammaSpedizioneTest {
 
     private final RepositoryInMemoria repo = new RepositoryInMemoria();
     private final SapFinto sap = new SapFinto() {
+        @Override public Map<String, it.eone.carico.core.porte.ConnettoreSap.DatiClientePosizione> datiClienteDellePosizioni(
+                Collection<RiferimentoSchedulazione> posizioni) {
+            return Map.of("701/10", new it.eone.carico.core.porte.ConnettoreSap.DatiClientePosizione("PO-9", "", "", "002", "S1120"));
+        }
         @Override public Map<String, IndirizzoSpedizione> indirizzi(Collection<String> codici) {
             return Map.of("1000076", new IndirizzoSpedizione("1000076", "Rossi Spa", "Via Roma 1", "42015", "Correggio", "RE", "IT"),
                     "22", new IndirizzoSpedizione("22", "Trasporti Bianchi Srl", "Via Emilia 5", "42100", "Reggio Emilia", "RE", "IT"));
@@ -89,5 +93,37 @@ class ProgrammaSpedizioneTest {
         org.junit.jupiter.api.Assertions.assertEquals(p[0], p[1], "da domani a domani");
         g.usaGiorniProgramma(null);
         org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDate.of(2026, 12, 25), g.periodoProgrammaProposto(oggi)[1]);
+    }
+
+    @Test
+    void ilProgrammaCompattoHaUnaRigaPerPosizioneConLePartiteSotto() {
+        LocalDate domani = LocalDate.of(2026, 12, 18);
+        Viaggio v = viaggio(domani, "701", LocalTime.of(14, 0));
+        var riga = v.bpm().get(0).righe().get(0);
+        riga.partite().add(new it.eone.carico.core.modello.PartitaBpm("M7H61211", new BigDecimal("600"), true));
+        riga.partite().add(new it.eone.carico.core.modello.PartitaBpm("M7H60914", new BigDecimal("300"), true));
+        repo.salva(v);
+        viaggio(domani.plusDays(1), "702", null);
+        viaggi.usaFinestraCarico(LocalTime.of(10, 0), 2);
+
+        var p = viaggi.programmaCompatto("LAMP", domani, domani.plusDays(6));
+
+        assertEquals(2, p.viaggi().size());
+        var primo = p.viaggi().get(0);
+        assertEquals(LocalTime.of(14, 0), primo.oraCarico());
+        assertEquals(LocalTime.of(10, 0), p.viaggi().get(1).oraCarico(), "ora predefinita del file");
+        assertEquals("22", primo.vettore(), "senza anagrafica vettori resta il codice; con l'anagrafica il nome");
+        var r = primo.righe().get(0);
+        assertEquals("701", r.ordine());
+        assertEquals("Rossi Spa", r.nomeCommittente());
+        assertEquals("Correggio", r.localita());
+        assertEquals("RE", r.provincia());
+        assertEquals("PO-9", r.ordineCliente());
+        assertEquals("002", r.ufficioVendite());
+        assertEquals("S", r.famiglia(), "primo carattere del gruppo merci");
+        assertEquals(2, r.partite().size());
+        assertEquals("H", r.partite().get(0).linea(), "terzo carattere del lotto");
+        assertEquals("", p.viaggi().get(1).righe().get(0).famiglia(), "ordine senza dati: vuoto");
+        assertEquals("", it.eone.carico.core.stampe.DocumentiCarico.linea("M7"));
     }
 }

@@ -20,6 +20,8 @@
 </t:row>
 <t:row id="ps_6" >
 <t:button id="ps_6s" actionListener="#{d.ProgrammaSpedizioneUI.onStampa}" font="weight:bold" text="Stampa programma" width="180" />
+<t:coldistance id="ps_6c" width="8" />
+<t:button id="ps_6k" actionListener="#{d.ProgrammaSpedizioneUI.onStampaCompatta}" text="Stampa compatta" tooltip="Una tabella sola, una riga per posizione con le partite sotto, Viaggi a sfondo alterno" width="160" />
 </t:row>
 </t:rowbodypane>
 

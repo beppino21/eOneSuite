@@ -58,6 +58,18 @@ public class ViaggiUI extends PageBean implements Serializable {
                 });
     }
 
+    /** Programma compatto (23/12): stesso periodo, una tabella sola. */
+    public void onProgrammaCompatto(ActionEvent ae) {
+        byte[] pdf = ProgrammaSpedizioneUI.pdfCompatto(m_programmaDal, m_programmaAl);
+        if (pdf == null) return;
+        AnteprimaPdfUI ui = new AnteprimaPdfUI();
+        ui.prepare(pdf, () -> closePopup(ui));
+        openModalPopup(ui, "Compatto – " + ProgrammaSpedizioneUI.titolo(m_programmaDal, m_programmaAl), 1100, 780,
+                new org.eclnt.jsfserver.defaultscreens.ModalPopup.IModalPopupListener() {
+                    @Override public void reactOnPopupClosedByUser() { closePopup(ui); }
+                });
+    }
+
     @Override public String getPageName() { return "/carico/Viaggi.xml"; }
     @Override public String getRootExpressionUsedInPage() { return "#{d.ViaggiUI}"; }
 

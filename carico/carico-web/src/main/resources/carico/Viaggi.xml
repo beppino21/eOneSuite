@@ -23,6 +23,7 @@
 <t:calendarfield id="vl_2pd" format="date" formatmask="dd/MM/yyyy" labeltext="dal" timezone="LOCAL" value="#{d.ViaggiUI.programmaDal}" width="110" />
 <t:calendarfield id="vl_2pa" format="date" formatmask="dd/MM/yyyy" labeltext="al" timezone="LOCAL" value="#{d.ViaggiUI.programmaAl}" width="110" />
 <t:button id="vl_2pb" actionListener="#{d.ViaggiUI.onProgramma}" text="Stampa programma" tooltip="Viaggi da spedire nel periodo, per giorno di carico, con tappe e righe: PDF da distribuire" width="140" />
+<t:button id="vl_2pk" actionListener="#{d.ViaggiUI.onProgrammaCompatto}" text="Stampa compatta" tooltip="Una tabella sola, una riga per posizione con le partite sotto, Viaggi a sfondo alterno" width="130" />
 </t:rowheader>
 <t:rowdistance id="vl_3" height="8" />
 

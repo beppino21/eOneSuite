@@ -91,30 +91,26 @@ class CruscottoServiceTest {
         assertEquals(EsitoCopertura.SCOPERTA, righe.get(0).esito());
     }
 
+    /**
+     * Dal 23/12 l'unita' e' la posizione: se una schedulazione della posizione e' gia' in un Viaggio, tutta la
+     * posizione e' "in coda" (prima la schedulazione 2 restava componibile, con lo stock al netto del BPM).
+     */
     @Test
-    void escludeLeSchedulazioniGiaInUnViaggioETogliendoLeLoroPartiteDalloStock() {
+    void unaPosizioneGiaInUnViaggioStaInCodaConTutteLeSueRighe() {
         sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
         sap.aperte.add(sched("645", "2", "1000076", "2026-12-15", "500"));
         stockE("645", "TEST001", "1100");
         stockE("645", "TEST002", "600");
-        // la schedulazione 1 e' gia' in un Viaggio aperto, con TEST002 per 400 kg (scelta dell'operatore)
         Viaggio v = preparazione.nuovoViaggio(SOC, LocalDate.parse("2026-12-10"), "1000076", "1000076");
         RigaBpm r = preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("645", "1", "1000076", "2026-12-10", "1000"));
         r.partite().add(new PartitaBpm("TEST002", new BigDecimal("400"), true));
         repo.salva(v);
 
         List<RigaCruscotto> tutte = cruscotto.righe(TUTTO);
-        List<RigaCruscotto> righe = tutte.stream().filter(x -> !x.isInCoda()).toList();
 
-        assertEquals(1, righe.size());
-        assertEquals("2", righe.get(0).schedulazione().riferimento().schedulazione());
-        // TEST001 intera (1100) copre i 500: resta la minima che copre, TEST002 ha solo 200 liberi
-        assertEquals("TEST001", righe.get(0).copertura().proposta().orElseThrow().partita());
-        assertEquals(new BigDecimal("1300"), righe.get(0).copertura().disponibile());
-
-        // il Viaggio e' solo creato: la schedulazione 1 resta visibile "in coda", con la partita del BPM
-        RigaCruscotto coda = tutte.stream().filter(RigaCruscotto::isInCoda).findFirst().orElseThrow();
-        assertEquals("1", coda.schedulazione().riferimento().schedulazione());
+        assertEquals(2, tutte.size());
+        assertTrue(tutte.stream().allMatch(RigaCruscotto::isInCoda), "la posizione 645/10 e' nel Viaggio");
+        RigaCruscotto coda = tutte.get(0);
         assertEquals(v.id().orElseThrow().longValue(), coda.inCoda().idViaggio());
         assertEquals(List.of("TEST002"), coda.inCoda().partite());
     }
@@ -157,6 +153,24 @@ class CruscottoServiceTest {
         List<RigaCruscotto> inCoda = cruscotto.righe(TUTTO);
 
         assertThrows(TransizioneNonAmmessa.class, () -> cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), inCoda));
+        assertEquals(1, repo.dati.size());
+    }
+
+    /** Viaggio salvato prima del 23/12 (riga 645/10/1), SAP ora restituisce la posizione 645/10: resta in coda. */
+    @Test
+    void unaPosizioneGiaInUnViaggioDiPrimaNonSiRicompone() {
+        sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
+        cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), cruscotto.righe(TUTTO));
+        sap.aperte.clear();
+        sap.aperte.add(sched("645", RiferimentoSchedulazione.POSIZIONE, "1000076", "2026-12-10", "1000"));
+
+        List<RigaCruscotto> righe = cruscotto.righe(TUTTO);
+
+        assertEquals(1, righe.size());
+        assertTrue(righe.get(0).isInCoda(), "riconosciuta per posizione, non per schedulazione");
+        var e = assertThrows(TransizioneNonAmmessa.class,
+                () -> cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), righe));
+        assertTrue(e.getMessage().contains("645/10"), e.getMessage());
         assertEquals(1, repo.dati.size());
     }
 
