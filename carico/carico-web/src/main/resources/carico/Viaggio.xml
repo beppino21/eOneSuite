@@ -62,10 +62,10 @@
 </t:row>
 <t:row id="vd_6" coldistance="6" >
 <t:calendarfield id="vd_6d" flush="true" enabled="#{d.ViaggioUI.testataModificabile}" format="date" formatmask="dd/MM/yyyy" labeltext="Data carico" timezone="LOCAL" value="#{d.ViaggioUI.testata.dataCarico}" width="110" />
-<t:field id="vd_6o" flush="true" align="center" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Ora" placeholder="#{d.ViaggioUI.oraPredefinita}" text="#{d.ViaggioUI.testata.oraCarico}" tooltip="Ora presunta di carico (es. 08:00). Vuota = quella predefinita. Si salva con &quot;Salva trasporto&quot;" width="60" />
-<t:field id="vd_6w" flush="true" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Finestra ore" placeholder="#{d.ViaggioUI.orePredefinite}" text="#{d.ViaggioUI.testata.oreFinestra}" tooltip="#{d.ViaggioUI.finestraCalcolata}" width="70" />
+<t:field id="vd_6o" flush="true" align="center" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Ora carico" placeholder="#{d.ViaggioUI.oraPredefinita}" text="#{d.ViaggioUI.testata.oraCarico}" tooltip="Ora presunta di carico (es. 08:00). Vuota = quella proposta: del vettore, se la sua anagrafica la indica, altrimenti del file. Si salva con &quot;Salva trasporto&quot;" width="80" />
+<t:field id="vd_6w" flush="true" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Finestra ore" placeholder="#{d.ViaggioUI.orePredefinite}" text="#{d.ViaggioUI.testata.oreFinestra}" tooltip="#{d.ViaggioUI.finestraCalcolata}" width="90" />
 <t:combobox id="vd_6v" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Vettore" validvaluesbinding="#{d.ViaggioUI.vettoriVvb}" value="#{d.ViaggioUI.testata.vettore}" width="240" />
-<t:combobox id="vd_6v2" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Vettore 2 (subappalto)" validvaluesbinding="#{d.ViaggioUI.vettori2Vvb}" value="#{d.ViaggioUI.testata.vettore2}" width="240" />
+<!-- 26/12: vettore 2 (subappalto) tolto dalla pagina; resta nel database e nei Viaggi che lo hanno -->
 <t:combobox id="vd_6m" enabled="#{d.ViaggioUI.testataModificabile}" flush="true" labeltext="Mezzo" validvaluesbinding="#{d.ViaggioUI.mezziVvb}" value="#{d.ViaggioUI.testata.mezzo}" width="220" />
 <t:field id="vd_6p" flush="true" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Portata kg" text="#{d.ViaggioUI.testata.portataKg}" width="80" />
 <t:field id="vd_6pp" flush="true" align="right" enabled="#{d.ViaggioUI.testataModificabile}" labeltext="Posti pallet" text="#{d.ViaggioUI.testata.postiPallet}" width="60" />
@@ -179,8 +179,8 @@
 <t:row id="vd_c11r" coldistance="4" >
 <t:button id="vd_bc" actionListener=".{onConferma}" rendered=".{puoConfermare}" text="Conferma (C)" width="100" />
 <t:button id="vd_bb" actionListener=".{onRiapriBpm}" rendered=".{puoRiaprire}" text="Riapri (B)" width="90" />
-<t:button id="vd_ba" actionListener=".{onAvvia}" rendered=".{puoAvviare}" text="Prelievo iniziato (2)" tooltip="Il magazzino ha ricevuto il buono e inizia il prelievo" width="140" />
-<t:button id="vd_bp" actionListener=".{onPrelievo}" rendered=".{puoPrelievo}" text="Prelievo terminato (3)" tooltip="I pallet sono in zona uscita merci" width="150" />
+<t:button id="vd_ba" actionListener=".{onAvvia}" rendered=".{puoAvviare}" text="Inizio prelievo" tooltip="Il magazzino ha ricevuto il buono e inizia il prelievo (la tappa passa a 2 Prelievo iniziato)" width="120" />
+<t:button id="vd_bp" actionListener=".{onPrelievo}" rendered=".{puoPrelievo}" text="Fine prelievo" tooltip="I pallet sono in zona uscita merci (la tappa passa a 3 Prelievo terminato)" width="120" />
 <t:button id="vd_br" actionListener=".{onRetrocedi}" rendered=".{puoRetrocedere}" text="Retrocedi" width="90" />
 <t:button id="vd_bt" actionListener=".{onTogli}" rendered=".{puoTogliere}" text="Togli" width="60" />
 <t:button id="vd_bet" actionListener=".{onEtichetteBpm}" enabled=".{etichetteStampabili}" rendered=".{bpm}" text="Etichette" tooltip="Etichette pallet di questo BPM (con la merce in stock)" width="80" />

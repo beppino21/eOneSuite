@@ -77,10 +77,23 @@ public class VettoriService {
         return z;
     }
 
+    /**
+     * Fornitori con il ruolo Carrier in SAP (26/12), anche gia' vettori, filtrati per codice o parte del nome (senza
+     * testo: tutti). Il filtro e' sul codice senza zeri e sul nome, senza maiuscole.
+     */
+    public List<Fornitore> cercaCarrier(String testo) {
+        String t = testo == null ? "" : testo.trim().toLowerCase(java.util.Locale.ROOT);
+        String tz = senzaZeri(t);
+        return sap.fornitoriConRuoloCarrier().stream().filter(f -> t.isEmpty()
+                || senzaZeri(f.codice()).toLowerCase(java.util.Locale.ROOT).contains(tz)
+                || (f.nome() != null && f.nome().toLowerCase(java.util.Locale.ROOT).contains(t))).toList();
+    }
+
     /** Fornitori di SAP per codice o parte del nome, per sceglierli. */
     public List<Fornitore> cercaInSap(String testo) {
         if (testo == null || testo.isBlank()) {
-            throw new TransizioneNonAmmessa("Scrivere il codice o una parte del nome del fornitore");
+            throw new TransizioneNonAmmessa("Per cercare tra tutti i fornitori scrivere il codice o una parte del nome"
+                    + " (sono migliaia); tra i Carrier si puo' cercare anche senza");
         }
         return sap.cercaFornitori(testo.trim());
     }
@@ -93,21 +106,33 @@ public class VettoriService {
         }
         Fornitore f = sap.fornitore(codice)
                 .orElseThrow(() -> new TransizioneNonAmmessa("Fornitore " + codice + " non trovato in SAP"));
-        String nota = vettori.trova(societa, f.codice()).map(AnagraficaVettore::nota).orElse(null);
-        AnagraficaVettore v = new AnagraficaVettore(f.codice(), taglia(f.nome(), 80), nota, true);
+        AnagraficaVettore v = vettori.trova(societa, f.codice())
+                .map(gia -> gia.con(taglia(f.nome(), 80), gia.nota(), true))
+                .orElse(new AnagraficaVettore(f.codice(), taglia(f.nome(), 80), null, true));
         vettori.salva(societa, v);
         return v;
     }
 
-    /** Cambia nota e stato attivo (il nome viene da SAP). */
+    /** Cambia nota e stato attivo (il nome viene da SAP); la finestra proposta resta com'e'. */
     public AnagraficaVettore aggiorna(String societa, String fornitore, String nota, boolean attivo) {
+        AnagraficaVettore v = trova(societa, fornitore)
+                .orElseThrow(() -> new TransizioneNonAmmessa("Vettore " + fornitore + " non abilitato"));
+        return aggiorna(societa, fornitore, nota, attivo, v.oraCarico(), v.oreFinestra());
+    }
+
+    /**
+     * Cambia nota, stato attivo e finestra di carico proposta (26/12): ora e ampiezza vuote = quelle del file. Sono
+     * proposte: un Viaggio con valori propri tiene i suoi.
+     */
+    public AnagraficaVettore aggiorna(String societa, String fornitore, String nota, boolean attivo,
+                                      java.time.LocalTime oraCarico, Integer oreFinestra) {
         AnagraficaVettore v = trova(societa, fornitore)
                 .orElseThrow(() -> new TransizioneNonAmmessa("Vettore " + fornitore + " non abilitato"));
         String n = nota == null || nota.isBlank() ? null : nota.trim();
         if (n != null && n.length() > 120) {
             throw new TransizioneNonAmmessa("Nota troppo lunga (al massimo 120 caratteri)");
         }
-        AnagraficaVettore nuovo = new AnagraficaVettore(v.fornitore(), v.nome(), n, attivo);
+        AnagraficaVettore nuovo = new AnagraficaVettore(v.fornitore(), v.nome(), n, attivo, oraCarico, oreFinestra);
         vettori.salva(societa, nuovo);
         return nuovo;
     }

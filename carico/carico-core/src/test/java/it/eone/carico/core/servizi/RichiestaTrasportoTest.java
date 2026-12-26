@@ -129,4 +129,36 @@ class RichiestaTrasportoTest {
         viaggi.usaFinestraCarico(null, null);
         assertEquals("", viaggi.finestraCarico(v), "senza ora: da concordare");
     }
+
+    @Test
+    void laFinestraDelVettoreSiProponeMaIlViaggioVince() {
+        Viaggio v = viaggio();   // vettore "22"
+        viaggi.usaFinestraCarico(java.time.LocalTime.of(8, 0), 2);
+        var archivio = it.eone.carico.core.persistenza.VettoriRepository.inMemoria();
+        viaggi.usaVettori(archivio);
+        archivio.salva("LAMP", new it.eone.carico.core.modello.AnagraficaVettore("22", "Spidy Mondo", null, true,
+                java.time.LocalTime.of(14, 0), null));
+
+        assertEquals(java.time.LocalTime.of(14, 0), viaggi.oraCaricoProposta(v), "ora del vettore");
+        assertEquals(2, viaggi.oreFinestraProposte(v), "ampiezza vuota nel vettore: quella del file");
+        assertEquals("14:00-16:00", viaggi.finestraCarico(v));
+
+        archivio.salva("LAMP", new it.eone.carico.core.modello.AnagraficaVettore("22", "Spidy Mondo", null, true, null, 4));
+        assertEquals("8:00-12:00", viaggi.finestraCarico(v), "ora del file, ampiezza del vettore");
+
+        v.impostaFinestraCarico(java.time.LocalTime.of(6, 30), null);
+        assertEquals("6:30-10:30", viaggi.finestraCarico(v), "l'ora editata nel Viaggio vince, l'ampiezza resta del vettore");
+        v.impostaFinestraCarico(java.time.LocalTime.of(6, 30), 1);
+        assertEquals("6:30-7:30", viaggi.finestraCarico(v));
+
+        v.impostaFinestraCarico(null, null);
+        v.impostaVettori("1000123", null);   // vettore senza anagrafica: valgono quelle del file
+        assertEquals("8:00-10:00", viaggi.finestraCarico(v));
+
+        // la proposta per riempire la testata quando si sceglie il vettore
+        assertEquals(new GestioneViaggiService.FinestraProposta(java.time.LocalTime.of(8, 0), 4),
+                viaggi.finestraProposta("LAMP", "22"));
+        assertEquals(new GestioneViaggiService.FinestraProposta(java.time.LocalTime.of(8, 0), 2),
+                viaggi.finestraProposta("LAMP", ""));
+    }
 }

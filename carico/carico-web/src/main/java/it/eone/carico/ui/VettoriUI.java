@@ -55,26 +55,24 @@ public class VettoriUI extends PageBean implements Serializable {
 
     public void onMenu(ActionEvent ae) { if (m_listener != null) m_listener.tornaAlMenu(); }
 
+    /** Ricerca tra tutti i fornitori di SAP (anche senza ruolo Carrier): serve il testo. */
     public void onCerca(ActionEvent ae) {
+        cerca(() -> m_modello.cerca(), "Nessun fornitore trovato in SAP");
+    }
+
+    /** Ricerca tra i Carrier di SAP (26/12): senza testo li elenca tutti. */
+    public void onCercaCarrier(ActionEvent ae) {
+        cerca(() -> m_modello.cercaCarrier(), "Nessun fornitore con ruolo Carrier trovato in SAP");
+    }
+
+    private void cerca(Runnable ricerca, String nessuno) {
         try {
-            m_modello.cerca();
-            if (m_modello.trovati().isEmpty()) Statusbar.outputError("Nessun fornitore trovato in SAP");
+            ricerca.run();
+            if (m_modello.trovati().isEmpty()) Statusbar.outputError(nessuno);
         } catch (TransizioneNonAmmessa e) {
             Statusbar.outputError(e.getMessage());
         } catch (RuntimeException e) {
             Statusbar.outputError("Ricerca in SAP non riuscita: " + e.getMessage());
-        }
-        mostra();
-    }
-
-    /** Proposta di importazione: i Carrier di SAP che non sono ancora vettori (18/12). */
-    public void onProponiCarrier(ActionEvent ae) {
-        try {
-            m_modello.proponiCarrier();
-            if (m_modello.trovati().isEmpty()) Statusbar.outputSuccess("Tutti i Carrier di SAP sono gia' tra i vettori");
-            else Statusbar.outputSuccess(m_modello.trovati().size() + " fornitori con ruolo Carrier in SAP non ancora vettori");
-        } catch (RuntimeException e) {
-            Statusbar.outputError("Lettura dei Carrier da SAP non riuscita: " + e.getMessage());
         }
         mostra();
     }
@@ -87,8 +85,17 @@ public class VettoriUI extends PageBean implements Serializable {
     public String getTestoAbilitaTutti() { return "Abilita tutti (" + m_modello.daAbilitare().size() + ")"; }
     public String getTitoloTrovati() {
         if (m_modello.trovati().isEmpty()) return "";
-        return m_modello.isProposta() ? "Carrier di SAP non ancora vettori" : "Fornitori trovati in SAP";
+        int n = m_modello.trovati().size();
+        return (m_modello.isTraCarrier() ? "Carrier di SAP" : "Fornitori di SAP") + " trovati: " + n
+                + (!m_modello.isTraCarrier() && n >= 50 ? " (i primi 50: restringere la ricerca)" : "");
     }
+
+    /** Valori del file, mostrati nei campi vuoti della finestra del vettore. */
+    public String getOraDelFile() {
+        return CaricoUi.get().viaggi().oraCaricoPredefinita()
+                .map(o -> o.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))).orElse("es. 08:00");
+    }
+    public String getOreDelFile() { return String.valueOf(CaricoUi.get().viaggi().oreFinestraPredefinite()); }
     public String getNumeroVettori() {
         long attivi = m_modello.elenco().stream().filter(AnagraficaVettore::attivo).count();
         return m_modello.elenco().size() + " vettori, " + attivi + " attivi";
@@ -139,6 +146,17 @@ public class VettoriUI extends PageBean implements Serializable {
         public String getCarrier() { return m_modello.carrier(v.fornitore()); }
         public String getColoreCarrier() { return "No".equals(getCarrier()) ? "#E65100" : getColore(); }
         public String getColore() { return v.attivo() ? null : "#9E9E9E"; }
+        /** La finestra del vettore; dove manca, quella del file in grigio (26/12). */
+        public String getOraCarico() {
+            return v.oraCarico() != null ? v.oraCarico().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                    : CaricoUi.get().viaggi().oraCaricoPredefinita()
+                            .map(o -> o.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))).orElse("");
+        }
+        public String getColoreOra() { return v.oraCarico() == null ? "#9E9E9E" : getColore(); }
+        public String getOreFinestra() {
+            return String.valueOf(v.oreFinestra() != null ? v.oreFinestra() : CaricoUi.get().viaggi().oreFinestraPredefinite());
+        }
+        public String getColoreOre() { return v.oreFinestra() == null ? "#9E9E9E" : getColore(); }
         @Override public void onRowSelect() { m_modello.modifica(v); }
     }
 

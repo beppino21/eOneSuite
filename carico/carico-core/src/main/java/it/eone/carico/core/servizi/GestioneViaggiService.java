@@ -1,5 +1,7 @@
 package it.eone.carico.core.servizi;
 
+import it.eone.carico.core.modello.AnagraficaVettore;
+
 import it.eone.carico.core.modello.Bpm;
 import it.eone.carico.core.modello.DatiCamion;
 import it.eone.carico.core.modello.MacchinaStati;
@@ -82,7 +84,7 @@ public class GestioneViaggiService {
     public it.eone.carico.core.stampe.DocumentiCarico.ProgrammaCompatto programmaCompatto(String societa,
                                                                                           LocalDate dal, LocalDate al) {
         return documenti().programmaCompatto(viaggiDelProgramma(societa, dal, al), dal, al,
-                v -> v.oraCarico().orElse(oraPredefinita));
+                this::oraCarico);
     }
 
     /**
@@ -97,7 +99,7 @@ public class GestioneViaggiService {
                 .filter(v -> v.stato() != StatoCarico.SPEDITO).toList());
         java.time.LocalTime nessuna = java.time.LocalTime.MAX;
         viaggi.sort(Comparator.comparing((Viaggio v) -> v.dataCarico().orElse(LocalDate.MAX))
-                .thenComparing(v -> v.oraCarico().orElse(oraPredefinita == null ? nessuna : oraPredefinita))
+                .thenComparing(v -> { java.time.LocalTime o = oraCarico(v); return o == null ? nessuna : o; })
                 .thenComparing(v -> v.id().orElse(Long.MAX_VALUE)));
         return viaggi;
     }
@@ -274,10 +276,56 @@ public class GestioneViaggiService {
     public java.util.Optional<java.time.LocalTime> oraCaricoPredefinita() { return java.util.Optional.ofNullable(oraPredefinita); }
     public int oreFinestraPredefinite() { return orePredefinite == null ? ORE_FINESTRA_DI_BASE : orePredefinite; }
 
-    /** La finestra del Viaggio per il vettore, con i valori predefiniti dove mancano: "8:00-10:00"; vuota senza ora. */
+    /**
+     * Ora di carico proposta per il Viaggio quando non ne indica una sua (26/12): quella del vettore, se l'anagrafica
+     * la indica, altrimenti quella del file. Null se nessuno la indica.
+     */
+    public java.time.LocalTime oraCaricoProposta(Viaggio v) {
+        return vettoreDi(v).map(AnagraficaVettore::oraCarico).orElse(oraPredefinita);
+    }
+
+    /** Ampiezza della finestra proposta: del vettore, poi del file, poi {@link #ORE_FINESTRA_DI_BASE} (26/12). */
+    public int oreFinestraProposte(Viaggio v) {
+        return vettoreDi(v).map(AnagraficaVettore::oreFinestra).orElse(oreFinestraPredefinite());
+    }
+
+    /** Il vettore principale del Viaggio, se e' nell'anagrafica; vuoto se non c'e' o non si legge. */
+    private java.util.Optional<AnagraficaVettore> vettoreDi(Viaggio v) {
+        return v.vettore().flatMap(c -> vettore(v.societa(), c));
+    }
+
+    private java.util.Optional<AnagraficaVettore> vettore(String societa, String codice) {
+        VettoriService vs = vettori;
+        if (vs == null || codice == null || codice.isBlank()) return java.util.Optional.empty();
+        try {
+            return vs.trova(societa, codice.trim());
+        } catch (RuntimeException e) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    /** Ora e ampiezza proposte da un vettore: le sue dove le indica, altrimenti quelle del file. */
+    public record FinestraProposta(java.time.LocalTime ora, int ore) {
+    }
+
+    /** La finestra che il vettore indicato propone (26/12), per riempire la testata quando lo si sceglie. */
+    public FinestraProposta finestraProposta(String societa, String codiceVettore) {
+        var a = vettore(societa, codiceVettore);
+        return new FinestraProposta(a.map(AnagraficaVettore::oraCarico).orElse(oraPredefinita),
+                a.map(AnagraficaVettore::oreFinestra).orElse(oreFinestraPredefinite()));
+    }
+
+    /** Ora di carico del Viaggio: la sua, altrimenti quella proposta (vettore, file); null se nessuno la indica. */
+    public java.time.LocalTime oraCarico(Viaggio v) {
+        return v.oraCarico().orElseGet(() -> oraCaricoProposta(v));
+    }
+
+    /**
+     * La finestra del Viaggio per il vettore: valori del Viaggio, altrimenti quelli proposti (vettore, poi file),
+     * ciascuno per conto suo: "8:00-10:00"; vuota senza ora.
+     */
     public String finestraCarico(Viaggio v) {
-        java.time.LocalTime ora = v.oraCarico().orElse(oraPredefinita);
-        return Viaggio.testoFinestra(ora, v.oreFinestra().orElse(oreFinestraPredefinite()));
+        return Viaggio.testoFinestra(oraCarico(v), v.oreFinestra().orElseGet(() -> oreFinestraProposte(v)));
     }
 
     /**

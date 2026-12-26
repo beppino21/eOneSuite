@@ -543,13 +543,18 @@ public class ViaggioUI extends PageBean implements Serializable {
         return v != null && CaricoUi.get().viaggi().richiestaDaRimandare(v).isPresent() ? "#FFF3E0" : null;
     }
 
+    /** Nel campo vuoto: l'ora proposta per questo Viaggio (del vettore, se l'anagrafica la indica, poi del file). */
     public String getOraPredefinita() {
-        return CaricoUi.get().viaggi().oraCaricoPredefinita()
-                .map(o -> o.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))).orElse("es. 08:00");
+        var viaggi = CaricoUi.get().viaggi();
+        java.time.LocalTime o = m_modello.viaggio() == null ? viaggi.oraCaricoPredefinita().orElse(null)
+                : viaggi.oraCaricoProposta(m_modello.viaggio());
+        return o == null ? "es. 08:00" : o.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
     }
 
     public String getOrePredefinite() {
-        return String.valueOf(CaricoUi.get().viaggi().oreFinestraPredefinite());
+        var viaggi = CaricoUi.get().viaggi();
+        return String.valueOf(m_modello.viaggio() == null ? viaggi.oreFinestraPredefinite()
+                : viaggi.oreFinestraProposte(m_modello.viaggio()));
     }
 
     /** "Finestra 8:00-10:00" calcolata, accanto ai due campi. */

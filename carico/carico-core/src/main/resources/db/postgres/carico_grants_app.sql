@@ -49,7 +49,7 @@ GRANT UPDATE (descrizione, portata_kg, posti_pallet, volume_m3, mezzo_tm, attivo
 
 -- Vettori (0.4): fornitori di SAP abilitati dall'applicazione.
 GRANT INSERT, DELETE ON carico_core.vettore TO carico_app;
-GRANT UPDATE (nome, nota, attivo, modificato_il) ON carico_core.vettore TO carico_app;
+GRANT UPDATE (nome, nota, attivo, ora_carico, ore_finestra, modificato_il) ON carico_core.vettore TO carico_app;
 
 -- Registro: solo aggiunte
 GRANT INSERT ON carico_core.registro TO carico_app;

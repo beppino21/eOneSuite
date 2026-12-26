@@ -303,6 +303,12 @@ class JdbcViaggioRepositoryPostgresTest {
         assertEquals("nota", v.nota());
         assertTrue(!v.attivo());
         assertEquals(1, archivio.elenco(societa).size());
+        assertNull(v.oraCarico());
+        archivio.salva(societa, new it.eone.carico.core.modello.AnagraficaVettore("1000123", "Trasporti Rossi Srl", "nota",
+                true, java.time.LocalTime.of(14, 30), 3));   // finestra proposta (0.9)
+        v = archivio.trova(societa, "1000123").orElseThrow();
+        assertEquals(java.time.LocalTime.of(14, 30), v.oraCarico());
+        assertEquals(Integer.valueOf(3), v.oreFinestra());
         assertTrue(archivio.elimina(societa, "1000123"));
         assertTrue(archivio.elenco(societa).isEmpty());
     }

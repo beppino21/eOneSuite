@@ -24,6 +24,9 @@ public class VettoriModello implements Serializable {
     private AnagraficaVettore scelto;
     private String nota = "";
     private boolean attivo = true;
+    /** Finestra di carico proposta per i Viaggi del vettore (26/12), come testo della pagina: vuoti = quelli del file. */
+    private String oraCarico = "";
+    private String oreFinestra = "";
 
     public VettoriModello(VettoriService servizio, String societa) {
         this.servizio = Objects.requireNonNull(servizio);
@@ -52,23 +55,24 @@ public class VettoriModello implements Serializable {
     public List<AnagraficaVettore> elenco() { return elenco; }
     public List<Fornitore> trovati() { return trovati; }
 
-    /** Vero se l'elenco "trovati" e' la proposta di importazione dei Carrier (18/12), non una ricerca. */
-    private boolean proposta;
+    /** Vero se l'elenco "trovati" viene dalla ricerca tra i Carrier di SAP (26/12), falso se tra tutti i fornitori. */
+    private boolean traCarrier;
 
+    /** Ricerca tra tutti i fornitori di SAP: il testo e' obbligatorio (sono migliaia). */
     public void cerca() {
         trovati = servizio.cercaInSap(ricerca);
-        proposta = false;
+        traCarrier = false;
         rileggiCarrier();
     }
 
-    /** Mostra i fornitori con ruolo Carrier in SAP non ancora vettori. */
-    public void proponiCarrier() {
-        trovati = servizio.carrierDaImportare(societa);
-        proposta = true;
+    /** Ricerca tra i fornitori con ruolo Carrier in SAP, anche gia' vettori; il testo e' facoltativo (26/12). */
+    public void cercaCarrier() {
+        trovati = servizio.cercaCarrier(ricerca);
+        traCarrier = true;
         rileggiCarrier();
     }
 
-    public boolean isProposta() { return proposta; }
+    public boolean isTraCarrier() { return traCarrier; }
 
     /** Fornitori della lista non ancora abilitati. */
     public List<Fornitore> daAbilitare() {
@@ -98,11 +102,38 @@ public class VettoriModello implements Serializable {
         scelto = v;
         nota = v.nota() == null ? "" : v.nota();
         attivo = v.attivo();
+        oraCarico = v.oraCarico() == null ? "" : v.oraCarico().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        oreFinestra = v.oreFinestra() == null ? "" : String.valueOf(v.oreFinestra());
+    }
+
+    /** "8.30", "8:30", "830" o "8" -> 08:30 / 08:00; vuoto -> null. */
+    static java.time.LocalTime ora(String testo) {
+        String t = testo == null ? "" : testo.trim().replace('.', ':');
+        if (t.isEmpty()) return null;
+        try {
+            if (!t.contains(":")) {
+                t = t.length() <= 2 ? t + ":00" : t.substring(0, t.length() - 2) + ":" + t.substring(t.length() - 2);
+            }
+            String[] p = t.split(":");
+            return java.time.LocalTime.of(Integer.parseInt(p[0]), Integer.parseInt(p[1]));
+        } catch (RuntimeException e) {
+            throw new it.eone.carico.core.modello.TransizioneNonAmmessa("Ora di carico non valida: " + testo + " (es. 08:00)");
+        }
+    }
+
+    static Integer ore(String testo) {
+        String t = testo == null ? "" : testo.trim();
+        if (t.isEmpty()) return null;
+        try {
+            return Integer.valueOf(t);
+        } catch (NumberFormatException e) {
+            throw new it.eone.carico.core.modello.TransizioneNonAmmessa("Ampiezza della finestra: un numero di ore da 1 a 24");
+        }
     }
 
     public AnagraficaVettore salva() {
         if (scelto == null) throw new it.eone.carico.core.modello.TransizioneNonAmmessa("Scegliere un vettore nell'elenco");
-        AnagraficaVettore v = servizio.aggiorna(societa, scelto.fornitore(), nota, attivo);
+        AnagraficaVettore v = servizio.aggiorna(societa, scelto.fornitore(), nota, attivo, ora(oraCarico), ore(oreFinestra));
         carica();
         modifica(v);
         return v;
@@ -112,7 +143,7 @@ public class VettoriModello implements Serializable {
     public AnagraficaVettore aggiornaNome() {
         if (scelto == null) throw new it.eone.carico.core.modello.TransizioneNonAmmessa("Scegliere un vettore nell'elenco");
         AnagraficaVettore v = servizio.abilita(societa, scelto.fornitore());
-        v = servizio.aggiorna(societa, v.fornitore(), nota, attivo);
+        v = servizio.aggiorna(societa, v.fornitore(), nota, attivo, ora(oraCarico), ore(oreFinestra));
         carica();
         modifica(v);
         return v;
@@ -123,6 +154,8 @@ public class VettoriModello implements Serializable {
         scelto = null;
         nota = "";
         attivo = true;
+        oraCarico = "";
+        oreFinestra = "";
         carica();
         return fatto;
     }
@@ -134,4 +167,8 @@ public class VettoriModello implements Serializable {
     public void setNota(String v) { nota = v == null ? "" : v; }
     public boolean isAttivo() { return attivo; }
     public void setAttivo(boolean v) { attivo = v; }
+    public String getOraCarico() { return oraCarico; }
+    public void setOraCarico(String v) { oraCarico = v == null ? "" : v; }
+    public String getOreFinestra() { return oreFinestra; }
+    public void setOreFinestra(String v) { oreFinestra = v == null ? "" : v; }
 }

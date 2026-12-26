@@ -68,4 +68,26 @@ class VettoriServiceTest {
         assertTrue(servizio.carrierDaImportare("LAMP").isEmpty());
         assertEquals(0, servizio.importa("LAMP", proposta), "gia' presenti: nessun doppione");
     }
+
+    @Test
+    void cercaTraICarrierAncheSenzaTestoEPerCodiceONome() {
+        assertEquals(3, servizio.cercaCarrier("").size(), "senza testo: tutti i Carrier");
+        assertEquals(List.of("1000200"), servizio.cercaCarrier("bianchi").stream().map(Fornitore::codice).toList());
+        assertEquals(List.of("1000300"), servizio.cercaCarrier("300").stream().map(Fornitore::codice).toList());
+        servizio.abilita("LAMP", "1000123");
+        assertEquals(3, servizio.cercaCarrier(null).size(), "anche quelli gia' vettori: la pagina li segna");
+    }
+
+    @Test
+    void laFinestraPropostaSiSalvaERestaQuandoSiRiabilitaOSiCambiaLaNota() {
+        servizio.abilita("LAMP", "1000123");
+        servizio.aggiorna("LAMP", "1000123", "nota", true, java.time.LocalTime.of(14, 0), 3);
+        servizio.aggiorna("LAMP", "1000123", "altra nota", false);
+        var v = servizio.abilita("LAMP", "1000123");
+        assertEquals(java.time.LocalTime.of(14, 0), v.oraCarico());
+        assertEquals(Integer.valueOf(3), v.oreFinestra());
+        assertEquals("altra nota", v.nota());
+        assertThrows(TransizioneNonAmmessa.class,
+                () -> servizio.aggiorna("LAMP", "1000123", null, true, null, 25));
+    }
 }

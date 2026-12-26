@@ -84,6 +84,25 @@ con la collezione Postman *Prova_posizione_schedulazioni_future*:
 - **Dopo la consegna** si confronta il messo in consegna da SAP (principale + sottoposizioni di partita) con il
   caricato: le differenze compaiono negli avvisi della spedizione.
 
+### Vettori: ricerca e finestra di carico proposta (26/12)
+
+- **Ricerca in testata** della pagina Vettori: un campo "Codice o parte del nome" e due pulsanti. "Cerca tra i
+  Carrier" elenca i fornitori con ruolo Carrier (CRM010) in SAP, anche già vettori (segnati), filtrati sul testo se
+  c'è. "Cerca tra tutti i fornitori" include i trasporti non contrattualizzati (senza ruolo Carrier): il testo è
+  obbligatorio, perché i fornitori sono migliaia, e SAP restituisce i primi 50. Un vettore senza Carrier si usa nei
+  Viaggi ma non nell'ordine di trasporto.
+- **Finestra proposta per vettore** (schema 0.9, `vettore.ora_carico`, `ore_finestra`): ora e ampiezza che un
+  Viaggio prende quando non ha valori propri. Catena, campo per campo: valore del Viaggio → valore del vettore
+  principale → file (`carico.trasporto.oraCarico`, `ampiezzaFinestraOre`) → 2 ore. Il Viaggio editato tiene i suoi;
+  cambiando vettore, un Viaggio non editato segue il nuovo vettore. Scegliendo il vettore nella testata del Viaggio,
+  ora e ampiezza si riempiono con la sua proposta (le sue, altrimenti quelle del file) dove sono vuote o ancora
+  uguali alla proposta del vettore di prima; un valore scritto a mano resta. Nell'elenco dei vettori le due colonne
+  mostrano in grigio i valori del file quando il vettore non ne ha.
+- **Vettore 2 (subappalto)** tolto dalla pagina del Viaggio (26/12): resta nel database e nei Viaggi che lo hanno. Il
+  subappalto, se capita, si scrive nelle note per il vettore.
+- Pulsanti delle tappe: "Inizio prelievo" e "Fine prelievo" (gli stati restano "2 Prelievo iniziato" e "3 Prelievo
+  terminato").
+
 ### Programma spedizione: completo e compatto (23/12)
 
 - **Selezione dei Viaggi** (entrambe le stampe): data di carico del Viaggio tra "dal" e "al" compresi, esclusi gli
@@ -356,8 +375,9 @@ un suo errore diventa un avviso, la spedizione resta. Motivo, oltre al controllo
 `PostGoodsIssue` subito dopo la creazione è fallito con `LE_SHP_ODATA_API_OD/026` (consegna 80000313),
 probabilmente perché la consegna era ancora in elaborazione (FU di TM).
 
-Schema 0.8 (17/12): `carico_schema_v0.8.sql` per i database nuovi; per quelli esistenti le migrazioni in ordine
-(`0.1_to_0.2`, `0.2_to_0.3`, `0.3_to_0.4`, `0.4_to_0.5`, `0.5_to_0.6`, `0.6_to_0.7`, `0.7_to_0.8`, da dove si e'), poi `carico_grants_app.sql`.
+Schema 0.9 (26/12): `carico_schema_v0.9.sql` per i database nuovi; per quelli esistenti le migrazioni in ordine
+(`0.1_to_0.2`, `0.2_to_0.3`, `0.3_to_0.4`, `0.4_to_0.5`, `0.5_to_0.6`, `0.6_to_0.7`, `0.7_to_0.8`, `0.8_to_0.9`, da
+dove si e'), poi `carico_grants_app.sql`.
 
 Da provare sul tenant: la sequenza completa da applicazione con più partite e con due ordini nello stesso BPM;
 la consegna non ancora provata con posizioni senza partita.
