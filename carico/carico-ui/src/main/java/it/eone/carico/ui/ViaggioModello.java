@@ -428,7 +428,34 @@ public class ViaggioModello implements Serializable {
     public LocalDate getDataCarico() { return dataCarico; }
     public void setDataCarico(LocalDate v) { dataCarico = v; }
     public String getVettore() { return vettore; }
-    public void setVettore(String v) { vettore = v; }
+    /**
+     * Vettore scelto (26/12): ora e ampiezza della finestra si riempiono con quelle che il vettore propone (le sue,
+     * altrimenti quelle del file), ma solo dove sono vuote o ancora uguali alla proposta del vettore di prima. Un
+     * valore scritto a mano resta.
+     */
+    public void setVettore(String v) {
+        String nuovo = v == null ? "" : v.trim();
+        String prima = vettore == null ? "" : vettore.trim();
+        vettore = v;
+        if (nuovo.equals(prima) || viaggio == null) return;
+        try {
+            var vecchia = servizio().finestraProposta(societa, prima);
+            var proposta = servizio().finestraProposta(societa, nuovo);
+            if (vuotoOUguale(oraCarico, testoOra(vecchia.ora()))) oraCarico = testoOra(proposta.ora());
+            if (vuotoOUguale(oreFinestra, String.valueOf(vecchia.ore()))) oreFinestra = String.valueOf(proposta.ore());
+        } catch (RuntimeException e) {
+            // senza proposta restano i valori scritti: si possono sempre inserire a mano
+        }
+    }
+
+    private static boolean vuotoOUguale(String campo, String proposta) {
+        String c = campo == null ? "" : campo.trim();
+        return c.isEmpty() || c.equals(proposta);
+    }
+
+    private static String testoOra(java.time.LocalTime o) {
+        return o == null ? "" : o.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+    }
     public String getVettore2() { return vettore2; }
     public void setVettore2(String v) { vettore2 = v; }
     public String getMezzo() { return mezzo; }
