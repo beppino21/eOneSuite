@@ -129,6 +129,8 @@ public class CruscottoModello implements Serializable {
     private boolean crescente = true;
     /** Filtro sulle righe gia' lette (non rilegge SAP): parole separate da spazi, tutte presenti. */
     private String filtroTesto;
+    /** Solo le righe con consegne fuori flusso (24/12), per sistemarle in SAP. */
+    private boolean soloFuoriFlusso;
     private List<RigaCruscotto> righe = List.of();
     private final Set<RiferimentoSchedulazione> selezione = new LinkedHashSet<>();
 
@@ -246,10 +248,11 @@ public class CruscottoModello implements Serializable {
     public List<RigaCruscotto> visibili() {
         String[] parole = filtroTesto == null || filtroTesto.isBlank() ? new String[0]
                 : filtroTesto.trim().toLowerCase(java.util.Locale.ROOT).split("\\s+");
+        List<RigaCruscotto> base = soloFuoriFlusso ? righe.stream().filter(RigaCruscotto::isFuoriFlusso).toList() : righe;
         if (parole.length == 0) {
-            return righe;
+            return base;
         }
-        return righe.stream().filter(r -> {
+        return base.stream().filter(r -> {
             String t = testoRicerca(r) + nomeDestinatario(r.schedulazione().destinatario()).toLowerCase(java.util.Locale.ROOT);
             for (String p : parole) {
                 if (!t.contains(p)) return false;
@@ -262,10 +265,11 @@ public class CruscottoModello implements Serializable {
         SchedulazioneAperta s = r.schedulazione();
         var rif = s.riferimento();
         StringBuilder b = new StringBuilder();
-        for (String x : new String[]{rif.ordine() + "/" + rif.posizione() + "/" + rif.schedulazione(), s.ordineCliente(),
+        for (String x : new String[]{rif.toString(), s.ordineCliente(),
                 s.committente(), s.destinatario(), s.zona(), s.materiale(), s.descrizione(), s.blocco(),
                 r.isInCoda() ? "viaggio " + r.inCoda().idViaggio() : null,
-                s.giaConsegnata().signum() > 0 ? "parziale" : null}) {
+                s.giaConsegnata().signum() > 0 ? "parziale" : null,
+                r.isFuoriFlusso() ? "fuori flusso " + String.join(" ", r.fuoriFlusso()) : null}) {
             if (x != null) b.append(x).append(' ');
         }
         return b.toString().toLowerCase(java.util.Locale.ROOT);
@@ -286,6 +290,20 @@ public class CruscottoModello implements Serializable {
     public Colonna ordinamento() { return ordinamento; }
     public String getFiltroTesto() { return filtroTesto; }
     public void setFiltroTesto(String v) { filtroTesto = v == null || v.isBlank() ? null : v.trim(); }
+    public boolean isSoloFuoriFlusso() { return soloFuoriFlusso; }
+    public void setSoloFuoriFlusso(boolean v) { soloFuoriFlusso = v; }
+
+    /** Righe con consegne aperte create in SAP fuori dal flusso (24/12). */
+    public long righeFuoriFlusso() {
+        return righe.stream().filter(RigaCruscotto::isFuoriFlusso).count();
+    }
+
+    public String avvisoFuoriFlusso() {
+        long n = righeFuoriFlusso();
+        if (n == 0) return "";
+        return n + (n == 1 ? " posizione ha" : " posizioni hanno") + " consegne aperte create in SAP fuori dal flusso:"
+                + " non si possono mettere in un Viaggio finche' non si registra l'uscita merci o si cancella la consegna";
+    }
 
     private List<Gruppo> gruppi(List<RigaCruscotto> righe) {
         return switch (raggruppamento) {
@@ -305,7 +323,7 @@ public class CruscottoModello implements Serializable {
 
     /** Le righe in coda non si selezionano: sono gia' in un Viaggio. */
     public void seleziona(RigaCruscotto r, boolean si) {
-        if (si && r.isInCoda()) {
+        if (si && !r.isSelezionabile()) {
             return;
         }
         if (si) {
@@ -317,12 +335,13 @@ public class CruscottoModello implements Serializable {
 
     /** Il gruppo e' selezionato se lo sono tutte le sue righe da caricare (quelle in coda non contano). */
     public boolean isGruppoSelezionato(Gruppo g) {
-        return !g.daCaricare().isEmpty() && g.daCaricare().stream().allMatch(this::isSelezionata);
+        List<RigaCruscotto> sceglibili = g.daCaricare().stream().filter(RigaCruscotto::isSelezionabile).toList();
+        return !sceglibili.isEmpty() && sceglibili.stream().allMatch(this::isSelezionata);
     }
 
     /** Un gruppo fatto solo di righe in coda non si seleziona. */
     public boolean isGruppoSelezionabile(Gruppo g) {
-        return !g.daCaricare().isEmpty();
+        return g.daCaricare().stream().anyMatch(RigaCruscotto::isSelezionabile);
     }
 
     /** Il bottone del gruppo: se il gruppo e' tutto selezionato lo deseleziona, altrimenti lo seleziona tutto. */

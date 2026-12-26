@@ -76,6 +76,11 @@ con la collezione Postman *Prova_posizione_schedulazioni_future*:
 - **Caricato oltre l'ordine** (P8): la chiusura del camion (pagina e API del magazzino) si ferma se per una posizione
   si è caricato più di quanto resta aperto in SAP, con il messaggio "Adeguare in SAP la quantità dell'ordine…".
   Se SAP non risponde il controllo non blocca. La tolleranza la stanno chiarendo i funzionali con il cliente.
+- **Consegne fuori flusso nel cruscotto** (24/12): se su una posizione c'è una consegna **aperta** (senza uscita
+  merci) che nessun BPM del modulo ha creato, la cella Ordine/pos è viola chiaro con il numero della consegna nel
+  tooltip, in testata compare il conteggio e la riga non si seleziona; "Componi Viaggio" la rifiuta. Le consegne
+  chiuse non si segnalano (la loro quantità è già tolta dall'aperto). Casella "Solo fuori flusso" per trovarle.
+  Se SAP non risponde il controllo si salta: lo ripete l'allineamento del Viaggio.
 - **Dopo la consegna** si confronta il messo in consegna da SAP (principale + sottoposizioni di partita) con il
   caricato: le differenze compaiono negli avvisi della spedizione.
 
@@ -88,7 +93,7 @@ con la collezione Postman *Prova_posizione_schedulazioni_future*:
   in Gestione Viaggi): una tabella sola sul modello del foglio Lamplast, fino alla colonna Famiglia. Una riga per
   posizione; con più partite la posizione e sotto una riga per partita (lotto, linea, quantità). Viaggi a sfondo
   alterno (zebrato).
-- **Colonne:** ordine, posizione, committente (codice e nome), località, provincia (`Region` del destinatario: per
+- **Colonne:** numero del Viaggio, ordine, posizione, committente (codice e nome), località, provincia (`Region` del destinatario: per
   l'Italia la provincia, per l'estero di solito vuota) e paese del destinatario, ordine d'acquisto del cliente,
   ufficio vendite (`SalesOffice` dell'ordine, 001/002), materiale, descrizione, quantità, UM, lotto, linea (terzo
   carattere del lotto), imballo e pallet come nel buono, data e ora di carico, nome del vettore, famiglia (primo

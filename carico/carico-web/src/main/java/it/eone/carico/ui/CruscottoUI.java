@@ -30,6 +30,7 @@ public class CruscottoUI extends PageBean implements Serializable {
     private static final long serialVersionUID = 1L;
     private static final String EVIDENZA = "#BBDEFB";
     /** Righe gia' in un Viaggio solo creato: sfondo della riga e, piu' carico, della copertura. */
+    private static final String FUORI_FLUSSO = "#E1BEE7";
     private static final String IN_CODA = "#FFF3E0";
     private static final String IN_CODA_FORTE = "#FFCC80";
 
@@ -179,6 +180,13 @@ public class CruscottoUI extends PageBean implements Serializable {
     public void onTogliFiltro(ActionEvent ae) { m_modello.setFiltroTesto(null); mostra(); m_stato = stato(); }
     public boolean isConFiltro() { return m_modello.getFiltroTesto() != null; }
 
+    // consegne fuori flusso (24/12): avviso in testata e filtro
+    public String getAvvisoFuoriFlusso() { return m_modello.avvisoFuoriFlusso(); }
+    public boolean isConFuoriFlusso() { return m_modello.righeFuoriFlusso() > 0; }
+    public boolean isSoloFuoriFlusso() { return m_modello.isSoloFuoriFlusso(); }
+    public void setSoloFuoriFlusso(boolean v) { m_modello.setSoloFuoriFlusso(v); }
+    public void onSoloFuoriFlusso(ActionEvent ae) { mostra(); m_stato = stato(); }
+
     public boolean isConUltimoViaggio() { return m_ultimoViaggio != null; }
     public String getTestoUltimoViaggio() { return m_ultimoViaggio == null ? "" : "Apri Viaggio " + m_ultimoViaggio; }
     public void onApriUltimoViaggio(ActionEvent ae) { apriViaggio(m_ultimoViaggio); }
@@ -315,7 +323,7 @@ public class CruscottoUI extends PageBean implements Serializable {
 
         /** Le righe in coda e i gruppi fatti solo di righe in coda non hanno la spunta attiva. */
         public boolean isSelezionabile() {
-            return isGruppo() ? m_modello.isGruppoSelezionabile(g()) : !r().isInCoda();
+            return isGruppo() ? m_modello.isGruppoSelezionabile(g()) : r().isSelezionabile();
         }
 
         public boolean isInCoda() { return !isGruppo() && r().isInCoda(); }
@@ -326,6 +334,15 @@ public class CruscottoUI extends PageBean implements Serializable {
             return isSelezionata() ? "#E3F2FD" : null;
         }
         public String getCarattere() { return isGruppo() ? "weight:bold" : null; }
+        /** Cella Ordine/pos: viola chiaro se la posizione ha consegne fuori flusso (24/12). */
+        public String getColoreOrdine() {
+            return !isGruppo() && r().isFuoriFlusso() ? FUORI_FLUSSO : getSfondo();
+        }
+        public String getAvvisoOrdine() {
+            if (isGruppo() || !r().isFuoriFlusso()) return null;
+            return (r().fuoriFlusso().size() == 1 ? "Consegna " : "Consegne ") + String.join(", ", r().fuoriFlusso())
+                    + " aperta in SAP, creata fuori dal flusso: registrare l'uscita merci o cancellarla, poi aggiornare";
+        }
 
         public String getConsegna() {
             if (!isGruppo()) {
@@ -354,11 +371,13 @@ public class CruscottoUI extends PageBean implements Serializable {
         public void onDettaglio(ActionEvent ae) {
             if (!isGruppo()) apriDettaglio(r().schedulazione().riferimento());
         }
+        /** Link al dettaglio solo con piu' schedulazioni (24/12): con una sola la data dice gia' tutto. */
+        public boolean isConDettaglio() { return !isGruppo() && r().schedulazione().piuDate(); }
+        public boolean isSenzaDettaglio() { return !isConDettaglio(); }
         public String getDettaglioConsegna() {
-            if (isGruppo()) return null;
-            var s = r().schedulazione();
-            return (s.piuDate() ? s.dettaglio().size() + " schedulazioni: la data della riga e' l'ultima. " : "")
-                    + "Clic per il dettaglio delle schedulazioni";
+            if (!isConDettaglio()) return null;
+            return r().schedulazione().dettaglio().size() + " schedulazioni: la data della riga e' l'ultima."
+                    + " Clic per il dettaglio";
         }
         /** Quantita' aperta non confermata da SAP: resta residuo da consegnare, si avvisa (23/12). */
         public String getAvvisoKg() {

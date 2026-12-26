@@ -19,7 +19,28 @@ import java.util.Optional;
  * le completi prima del carico.</p>
  */
 public record RigaCruscotto(SchedulazioneAperta schedulazione, Copertura copertura, BigDecimal stockLibero,
-                            Optional<StimaCarico> stima, EsitoImballo imballo, InCoda inCoda) {
+                            Optional<StimaCarico> stima, EsitoImballo imballo, InCoda inCoda,
+                            java.util.List<String> fuoriFlusso) {
+
+    /** Con l'eventuale coda, senza consegne fuori flusso. */
+    public RigaCruscotto(SchedulazioneAperta schedulazione, Copertura copertura, BigDecimal stockLibero,
+                         Optional<StimaCarico> stima, EsitoImballo imballo, InCoda inCoda) {
+        this(schedulazione, copertura, stockLibero, stima, imballo, inCoda, java.util.List.of());
+    }
+
+    /**
+     * Sulla posizione c'e' una consegna aperta (senza uscita merci) che nessun BPM del modulo ha creato (24/12): si
+     * evidenzia e non si mette in un Viaggio, che si fermerebbe comunque all'allineamento con SAP. Prima va chiusa
+     * o cancellata in SAP.
+     */
+    public boolean isFuoriFlusso() {
+        return !fuoriFlusso.isEmpty();
+    }
+
+    /** Si puo' scegliere per un Viaggio: non e' gia' in un Viaggio e non ha consegne fuori flusso. */
+    public boolean isSelezionabile() {
+        return !isInCoda() && !isFuoriFlusso();
+    }
 
     /**
      * La schedulazione e' gia' in un Viaggio ancora nello stato iniziale: si mostra "in coda", non si seleziona
@@ -58,6 +79,7 @@ public record RigaCruscotto(SchedulazioneAperta schedulazione, Copertura copertu
         Objects.requireNonNull(copertura, "copertura");
         stockLibero = stockLibero == null ? BigDecimal.ZERO : stockLibero;
         stima = stima == null ? Optional.empty() : stima;
+        fuoriFlusso = fuoriFlusso == null ? java.util.List.of() : java.util.List.copyOf(fuoriFlusso);
     }
 
     public EsitoCopertura esito() {

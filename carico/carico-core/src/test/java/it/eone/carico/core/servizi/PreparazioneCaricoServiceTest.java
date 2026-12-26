@@ -12,6 +12,7 @@ import it.eone.carico.core.modello.Viaggio;
 import it.eone.carico.core.persistenza.ViaggioRepository;
 import it.eone.carico.core.persistenza.ViaggioRepository.Impegno;
 import it.eone.carico.core.porte.ConnettoreSap;
+import it.eone.carico.core.porte.ConnettoreSap.ConsegnaDiPosizione;
 import it.eone.carico.core.porte.RegoleCompatibilita;
 import it.eone.carico.core.porte.RisolutoreImballi;
 import it.eone.carico.core.regole.CalcoloStima;
@@ -100,6 +101,13 @@ class PreparazioneCaricoServiceTest {
         final List<StockPartita> stock = new ArrayList<>();
         final List<SchedulazioneAperta> aperte = new ArrayList<>();
         final Map<String, BigDecimal> libero = new HashMap<>();
+        /** Consegne di SAP sulle posizioni (24/12, consegne fuori flusso nel cruscotto). */
+        final List<ConsegnaDiPosizione> consegne = new ArrayList<>();
+
+        @Override
+        public List<ConsegnaDiPosizione> consegneDellePosizioni(java.util.Collection<RiferimentoSchedulazione> posizioni) {
+            return consegne;
+        }
 
         @Override
         public List<SchedulazioneAperta> schedulazioniAperte(FiltroSchedulazioni filtro) {

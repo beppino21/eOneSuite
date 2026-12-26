@@ -652,6 +652,7 @@ public class ViaggioUI extends PageBean implements Serializable {
         private RigaBpm r() { return voce.riga(); }
 
         public boolean isBpm() { return voce.isBpm(); }
+        public boolean isRiga() { return !voce.isBpm(); }
         public String getSfondo() { return isBpm() ? "#ECEFF1" : null; }
         public String getCarattere() { return isBpm() ? "weight:bold" : null; }
 

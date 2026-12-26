@@ -178,6 +178,11 @@ public class CruscottoService {
             perPosizione.computeIfAbsent(chiavePosizione(s.riferimento()), k -> new ArrayList<>()).add(s);
         }
 
+        av.passo("Consegne fuori flusso: " + perPosizione.size() + " posizioni...", 25);
+        Map<String, List<String>> fuoriFlusso = fuoriFlusso(filtro.societa(),
+                perPosizione.values().stream().map(g -> g.get(0).riferimento()).toList());
+        long tConsegne = System.nanoTime();
+
         av.passo("Stock sugli ordini (stock E): " + perPosizione.size() + " posizioni...", 35);
         Map<String, List<StockPartita>> stockE = sap.stockSuOrdini(
                 perPosizione.values().stream().map(g -> g.get(0).riferimento()).toList());
@@ -225,7 +230,8 @@ public class CruscottoService {
                         : stockLibero.getOrDefault(s.materiale() + "|" + (s.stabilimento() == null ? "" : s.stabilimento()),
                         BigDecimal.ZERO);
                 EsitoImballo imballo = imballoDi(s, filtro.societa(), imballi, eccezioni);
-                righe.add(new RigaCruscotto(s, c, libero, preparazione.stima(imballo, s.quantitaDaCaricare()), imballo));
+                righe.add(new RigaCruscotto(s, c, libero, preparazione.stima(imballo, s.quantitaDaCaricare()), imballo,
+                        null, fuoriFlusso.getOrDefault(senzaZeri(pos.ordine()) + "/" + senzaZeri(pos.posizione()), List.of())));
             }
         }
         for (SchedulazioneAperta s : inCodaAperte) {
@@ -247,10 +253,50 @@ public class CruscottoService {
                 .thenComparing(r -> r.schedulazione().riferimento().schedulazione()));
         System.getLogger(CruscottoService.class.getName()).log(System.Logger.Level.INFO,
                 "Cruscotto: " + righe.size() + " righe (" + inCodaAperte.size() + " in coda), " + totale + " posizioni, " + imballi.size() + " imballi in "
-                        + ms(t0, tFine) + " ms (ordini " + ms(t0, tOrdini) + ", stock E " + ms(tOrdini, tStockE)
+                        + ms(t0, tFine) + " ms (ordini " + ms(t0, tOrdini) + ", consegne " + ms(tOrdini, tConsegne)
+                        + ", stock E " + ms(tConsegne, tStockE)
                         + ", stock libero " + ms(tStockE, tLibero) + ", imballi e coperture " + ms(tLibero, tFine) + ")");
         av.passo("Fatto: " + righe.size() + " righe", 100);
         return new Estrazione(righe, arretrate, piuVecchia);
+    }
+
+    /**
+     * Consegne aperte (senza uscita merci) sulle posizioni che nessun BPM del modulo ha creato, per posizione
+     * "ordine/pos" senza zeri (24/12). Le consegne chiuse sono storia: la loro quantita' e' gia' tolta dall'aperto.
+     * Se SAP non risponde non si segnala niente: il cruscotto resta usabile e l'allineamento del Viaggio ricontrolla.
+     */
+    private Map<String, List<String>> fuoriFlusso(String societa, List<RiferimentoSchedulazione> posizioni) {
+        Map<String, List<String>> out = new HashMap<>();
+        if (posizioni.isEmpty()) {
+            return out;
+        }
+        try {
+            List<ConnettoreSap.ConsegnaDiPosizione> aperte = sap.consegneDellePosizioni(posizioni).stream()
+                    .filter(c -> !c.uscitaMerciRegistrata()).toList();
+            if (aperte.isEmpty()) {
+                return out;
+            }
+            Set<String> delFlusso = viaggi.consegneDelFlusso(societa,
+                    aperte.stream().map(ConnettoreSap.ConsegnaDiPosizione::consegna).distinct().toList());
+            for (ConnettoreSap.ConsegnaDiPosizione c : aperte) {
+                if (!delFlusso.contains(c.consegna())) {
+                    List<String> l = out.computeIfAbsent(senzaZeri(c.ordine()) + "/" + senzaZeri(c.posizione()),
+                            k -> new ArrayList<>());
+                    if (!l.contains(c.consegna())) l.add(c.consegna());
+                }
+            }
+        } catch (RuntimeException e) {
+            System.getLogger(CruscottoService.class.getName()).log(System.Logger.Level.WARNING,
+                    "Cruscotto: consegne fuori flusso non lette da SAP (" + e.getMessage() + ")");
+            return Map.of();
+        }
+        return out;
+    }
+
+    private static String senzaZeri(String s) {
+        if (s == null) return "";
+        String t = s.replaceFirst("^0+(?=.)", "");
+        return t;
     }
 
     /** Imballo della riga: l'eccezione della schedulazione, altrimenti l'anagrafica (una volta per destinatario e materiale). */
@@ -283,6 +329,14 @@ public class CruscottoService {
         if (!occupate.isEmpty()) {
             throw new TransizioneNonAmmessa("Posizioni gia' in un altro Viaggio: " + String.join(", ", occupate)
                     + ". Aggiornare il cruscotto");
+        }
+        List<String> fuori = scelte.stream().filter(RigaCruscotto::isFuoriFlusso)
+                .map(r -> r.schedulazione().riferimento() + " (" + String.join(", ", r.fuoriFlusso()) + ")").toList();
+        if (!fuori.isEmpty()) {
+            // il Viaggio si fermerebbe al primo passaggio di stato (allineamento con SAP): meglio adesso (24/12)
+            throw new TransizioneNonAmmessa("Posizioni con consegne aperte create in SAP fuori dal flusso: "
+                    + String.join(", ", fuori) + ". Registrare l'uscita merci o cancellare la consegna in SAP, poi"
+                    + " aggiornare il cruscotto");
         }
         List<String> bloccate = scelte.stream().filter(r -> r.schedulazione().bloccata())
                 .map(r -> r.schedulazione().riferimento() + " (" + r.schedulazione().blocco() + ")").toList();

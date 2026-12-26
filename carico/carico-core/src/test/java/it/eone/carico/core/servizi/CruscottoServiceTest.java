@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -172,6 +173,40 @@ class CruscottoServiceTest {
                 () -> cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), righe));
         assertTrue(e.getMessage().contains("645/10"), e.getMessage());
         assertEquals(1, repo.dati.size());
+    }
+
+    @Test
+    void unaConsegnaApertaFuoriFlussoSiEvidenziaEBloccaLaComposizione() {
+        sap.aperte.add(sched("645", RiferimentoSchedulazione.POSIZIONE, "1000076", "2026-12-10", "1000"));
+        sap.aperte.add(sched("646", RiferimentoSchedulazione.POSIZIONE, "1000076", "2026-12-10", "500"));
+        sap.consegne.add(new ConnettoreSap.ConsegnaDiPosizione("80000412", "645", "10", LocalDate.parse("2026-12-20"), false));
+        sap.consegne.add(new ConnettoreSap.ConsegnaDiPosizione("80000300", "646", "10", LocalDate.parse("2026-12-01"), true));
+
+        List<RigaCruscotto> righe = cruscotto.righe(TUTTO);
+
+        RigaCruscotto r645 = righe.stream().filter(r -> r.schedulazione().riferimento().ordine().equals("645")).findFirst().orElseThrow();
+        RigaCruscotto r646 = righe.stream().filter(r -> r.schedulazione().riferimento().ordine().equals("646")).findFirst().orElseThrow();
+        assertEquals(List.of("80000412"), r645.fuoriFlusso());
+        assertFalse(r645.isSelezionabile());
+        assertFalse(r646.isFuoriFlusso(), "consegna chiusa: storia, gia' tolta dall'aperto");
+        var e = assertThrows(TransizioneNonAmmessa.class,
+                () -> cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), List.of(r645, r646)));
+        assertTrue(e.getMessage().contains("645/10 (80000412)"), e.getMessage());
+        assertTrue(repo.dati.isEmpty());
+        cruscotto.componiViaggio(SOC, LocalDate.parse("2026-12-10"), List.of(r646));
+    }
+
+    @Test
+    void laConsegnaDiUnViaggioDelModuloNonEFuoriFlusso() {
+        sap.aperte.add(sched("645", RiferimentoSchedulazione.POSIZIONE, "1000076", "2026-12-10", "1000"));
+        sap.consegne.add(new ConnettoreSap.ConsegnaDiPosizione("80000777", "645", "10", LocalDate.parse("2026-12-20"), false));
+        // la consegna e' di un BPM del modulo (un Viaggio su un altro ordine, per tenere 645 nel cruscotto)
+        Viaggio v = preparazione.nuovoViaggio(SOC, LocalDate.parse("2026-12-10"), "1000076", "1000076");
+        preparazione.aggiungiSchedulazione(v, v.bpm().get(0), sched("999", RiferimentoSchedulazione.POSIZIONE, "1000076", "2026-12-10", "10"));
+        v.bpm().get(0).ripristinaConsegna("80000777", true);
+        repo.salva(v);
+
+        assertFalse(cruscotto.righe(TUTTO).get(0).isFuoriFlusso());
     }
 
     @Test
