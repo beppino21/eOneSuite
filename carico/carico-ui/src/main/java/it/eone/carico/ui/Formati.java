@@ -32,8 +32,8 @@ public final class Formati {
     }
 
     /**
-     * Imballo con la sua origine: "ZIMB01 (S)" specifico per il cliente, "(G)" generale per il materiale;
-     * vuoto se manca.
+     * Imballo con la sua origine: "ZIMB01 (S)" specifico per il cliente, "(G)" generale per il materiale, "(C)"
+     * cliente + gruppo merci, "(F)" gruppo merci (famiglia); vuoto se manca.
      */
     public static String imballo(it.eone.carico.core.modello.EsitoImballo esito) {
         if (esito instanceof it.eone.carico.core.modello.EsitoImballo.Eccezione e) {
@@ -43,7 +43,7 @@ public final class Formati {
             return m.motivo().startsWith("Imballo di eccezione") ? "Da rivedere (E)" : "";
         }
         if (!(esito instanceof it.eone.carico.core.modello.EsitoImballo.Risolto r)) return "";
-        return r.imballo().codice() + (r.origine() == it.eone.carico.core.modello.EsitoImballo.Origine.SPECIFICO ? " (S)" : " (G)");
+        return r.imballo().codice() + " (" + r.origine().sigla() + ")";
     }
 
     /**
@@ -65,9 +65,14 @@ public final class Formati {
         }
         if (esito instanceof it.eone.carico.core.modello.EsitoImballo.Risolto r) {
             var i = r.imballo();
-            return i.codice() + " – " + kg(i.quantitaPerImballo()) + " per collo, " + i.imballiPerPallet() + " colli per bancale"
-                    + (r.origine() == it.eone.carico.core.modello.EsitoImballo.Origine.SPECIFICO
-                    ? " (specifico per il cliente)" : " (generale per il materiale)");
+            return i.codice() + " – " + kg(i.quantitaPerImballo()) + " per collo, "
+                    + (i.sfuso() ? "colli sfusi senza bancale" : i.imballiPerPallet() + " colli per bancale")
+                    + switch (r.origine()) {
+                        case SPECIFICO -> " (specifico per il cliente)";
+                        case GENERALE -> " (generale per il materiale)";
+                        case CLIENTE_GRUPPO -> " (per il cliente e il gruppo merci)";
+                        case GRUPPO -> " (per il gruppo merci)";
+                    };
         }
         return "";
     }

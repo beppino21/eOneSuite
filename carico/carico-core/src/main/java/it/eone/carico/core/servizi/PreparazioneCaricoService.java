@@ -114,6 +114,15 @@ public class PreparazioneCaricoService {
         return stima(imballo(societa, destinatario, materiale), quantitaKg);
     }
 
+    /** Prepara la risoluzione degli imballi di molte righe insieme (vedi {@link RisolutoreImballi#prepara}). */
+    public void preparaImballi(java.util.Collection<String> materiali) {
+        try {
+            imballi.prepara(materiali);
+        } catch (RuntimeException e) {
+            // e' solo un'ottimizzazione: la risoluzione riga per riga resta valida
+        }
+    }
+
     /** Imballo per cliente e materiale (con la sua origine: specifico o generale); null senza materiale. */
     public EsitoImballo imballo(String societa, String destinatario, String materiale) {
         return materiale == null ? null : imballi.risolvi(societa, destinatario, materiale);
@@ -141,7 +150,42 @@ public class PreparazioneCaricoService {
         EsitoImballo esito = eccezioni.trova(bpm.societa(), r.schedulazione())
                 .map(e -> applicaEccezione(e, r.quantita()))
                 .orElseGet(() -> imballi.risolvi(bpm.societa(), bpm.destinatario(), r.materiale()));
+        esito = controllaUnita(esito, r.unitaMisura());
         r.impostaImballo(esito, stima(esito, r.quantita()).orElse(null));
+    }
+
+    // ------------------------------------------------------------------ unita' di misura (28/12)
+
+    /** Unita' in cui la quantita' della riga e' gia' peso in kg (di base solo KG). */
+    private java.util.Set<String> unitaPeso = java.util.Set.of("KG");
+
+    /**
+     * Unita' di misura accettate come kg di prodotto (voce {@code carico.unita.peso}). La stima del carico
+     * (colli, pallet, lordo) usa la quantita' della riga come peso netto: con altre unita' non c'e' ancora una
+     * conversione, e la riga risulta senza imballo invece di avere un peso sbagliato.
+     */
+    public void usaUnitaPeso(java.util.Collection<String> unita) {
+        if (unita == null || unita.isEmpty()) return;
+        this.unitaPeso = unita.stream().map(u -> u.trim().toUpperCase(java.util.Locale.ROOT))
+                .filter(u -> !u.isEmpty()).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    public java.util.Set<String> unitaPeso() {
+        return unitaPeso;
+    }
+
+    /**
+     * Un imballo trovato vale solo se la quantita' e' in kg: altrimenti "Mancante" con il motivo, come per le
+     * tare non note. Nessun peso inventato (500 PZ non sono 500 kg). Senza unita' (dato assente) si lascia com'e'.
+     */
+    public EsitoImballo controllaUnita(EsitoImballo esito, String unitaMisura) {
+        if (esito == null || esito instanceof EsitoImballo.Mancante || unitaMisura == null || unitaMisura.isBlank()) {
+            return esito;
+        }
+        String um = unitaMisura.trim().toUpperCase(java.util.Locale.ROOT);
+        if (unitaPeso.contains(um)) return esito;
+        return new EsitoImballo.Mancante("quantita' in " + um + ": peso non calcolabile, il carico stima in kg ("
+                + String.join(", ", new java.util.TreeSet<>(unitaPeso)) + ")");
     }
 
     /**

@@ -11,9 +11,29 @@ public sealed interface EsitoImballo {
     /** Origine dell'imballo trovato. */
     enum Origine {
         /** Specifico per Cliente + Materiale. */
-        SPECIFICO,
+        SPECIFICO("S"),
         /** Generale per il solo Materiale. */
-        GENERALE
+        GENERALE("G"),
+        /** Cliente + gruppo merci (anagrafica comune, 28/12). */
+        CLIENTE_GRUPPO("C"),
+        /** Solo gruppo merci, cioe' la famiglia (anagrafica comune, 28/12). */
+        GRUPPO("F");
+
+        private final String sigla;
+
+        Origine(String sigla) {
+            this.sigla = sigla;
+        }
+
+        /** Lettera salvata nel database e mostrata accanto al codice: S, G, C, F. */
+        public String sigla() {
+            return sigla;
+        }
+
+        public static Origine daSigla(String s) {
+            for (Origine o : values()) if (o.sigla.equals(s)) return o;
+            return GENERALE;
+        }
     }
 
     record Risolto(Imballo imballo, Origine origine) implements EsitoImballo {

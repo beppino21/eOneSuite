@@ -468,4 +468,17 @@ class ConnettoreSapPeTest {
                 risposta.get(0), risposta.get(1), risposta.get(2))).stream()
                 .map(m -> (String) m.get("TransportationOrderStop")).toList());
     }
+
+    @Test
+    void gruppoMerciDallAnagraficaDelMateriale() {
+        RecordedTransport t = new RecordedTransport().on("GET", "A_Product", 200, """
+                {"d":{"results":[{"Product":"A62915","ProductGroup":"PLAST"},{"Product":"A065881","ProductGroup":""}]}}""");
+        ConnettoreSapPe c = new ConnettoreSapPe(new S4System("TEST", "https://x", t), "PL01");
+
+        var g = c.gruppiMerci(List.of("A62915", "A065881", " A62915 "));
+
+        assertEquals(java.util.Map.of("A62915", "PLAST"), g, "senza gruppo il materiale manca");
+        String url = java.net.URLDecoder.decode(t.received().get(0).url(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(url.contains("API_PRODUCT_SRV/A_Product") && url.contains("Product eq 'A62915' or Product eq 'A065881'"), url);
+    }
 }

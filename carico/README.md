@@ -48,10 +48,26 @@ Gli script sono in `carico-core/src/main/resources/db/postgres` e si eseguono co
 # 1. una volta, da superutente (le password dalle variabili d'ambiente, mai nel file)
 psql -d eone -U postgres -v owner_pwd="$CARICO_OWNER_PASSWD" -v app_pwd="$CARICO_APP_PASSWD" -f carico_roles.sql
 # 2. schema completo, come proprietario
-psql -d eone -U carico_owner -f carico_schema_v0.9.sql
+psql -d eone -U carico_owner -f carico_schema_v0.10.sql
 # 3. permessi dell'applicazione (anche dopo ogni migrazione)
 psql -d eone -U carico_owner -f carico_grants_app.sql
 ```
+
+Dal 28/12 il carico usa anche l'anagrafica imballi comune (`platform/eone-anagrafiche`, schema
+`eone_anagrafiche`, proprietario `eone_owner`). Gli script sono in
+`platform/eone-anagrafiche/src/main/resources/db/postgres`:
+
+```
+# 1. una volta, da superutente
+psql -d eone -U postgres -v owner_pwd="$EONE_OWNER_PASSWD" -f eone_anagrafiche_roles.sql
+# 2. schema, come proprietario (pgAdmin va bene)
+psql -d eone -U eone_owner -f eone_anagrafiche_schema_v0.1.sql
+# 3. permessi alle applicazioni (carico_app e, quando ci sara', vendite_app; rieseguibile)
+psql -d eone -U eone_owner -f eone_anagrafiche_grants_app.sql
+```
+
+Per Lamplast non servono: la webapp non usa queste tabelle (gli imballi restano ZIMBAL_3) e parte anche senza lo
+schema; la libreria e' nel WAR solo perche' sta in carico-core.
 
 Database esistenti, come `carico_owner` e in ordine (si possono rieseguire; non contengono `\set`, vanno bene
 anche da pgAdmin), poi di nuovo `carico_grants_app.sql`:

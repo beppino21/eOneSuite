@@ -42,6 +42,7 @@ public class ConnettoreSapPe implements ConnettoreSap {
     static final String STOCK = "/sap/opu/odata/sap/API_MATERIAL_STOCK_SRV/";
     private static final System.Logger LOG = System.getLogger(ConnettoreSapPe.class.getName());
     static final String DLV = "/sap/opu/odata/sap/API_OUTBOUND_DELIVERY_SRV;v=0002/";
+    static final String PRODOTTI = "/sap/opu/odata/sap/API_PRODUCT_SRV/";
     static final String BP = "/sap/opu/odata/sap/API_BUSINESS_PARTNER/";
 
     private final S4System s4;
@@ -1312,6 +1313,29 @@ public class ConnettoreSapPe implements ConnettoreSap {
             String rif = senzaZeri(text(n, "ReferenceSDDocument")) + "/" + senzaZeri(text(n, "ReferenceSDDocumentItem"));
             if (q != null && !text(n, "ReferenceSDDocument").isEmpty()) {
                 out.merge(rif, q, BigDecimal::add);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Gruppo merci dall'anagrafica del materiale ({@code API_PRODUCT_SRV}, {@code A_Product.ProductGroup}), a blocchi,
+     * per le regole imballo per famiglia (S20). Serve la comunicazione dei prodotti (SAP_COM_0009) in lettura.
+     */
+    @Override
+    public Map<String, String> gruppiMerci(java.util.Collection<String> materiali) {
+        List<String> lista = materiali.stream().filter(m -> m != null && !m.isBlank()).map(String::trim).distinct().toList();
+        Map<String, String> out = new HashMap<>();
+        for (int i = 0; i < lista.size(); i += BLOCCO) {
+            List<String> blocco = lista.subList(i, Math.min(lista.size(), i + BLOCCO));
+            String filtro = String.join(" or ", blocco.stream().map(m -> "Product eq " + lit(m)).toList());
+            for (Map<String, Object> p : s4.getCollection(PRODOTTI + "A_Product?$format=json&$select=Product,ProductGroup"
+                    + "&$filter=" + enc(filtro))) {
+                String g = text(p, "ProductGroup");
+                if (!g.isEmpty()) {
+                    String prodotto = text(p, "Product");
+                    blocco.stream().filter(m -> m.equalsIgnoreCase(prodotto)).forEach(m -> out.put(m, g));
+                }
             }
         }
         return out;

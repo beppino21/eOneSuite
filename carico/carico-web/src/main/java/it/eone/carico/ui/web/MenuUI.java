@@ -15,7 +15,7 @@ public class MenuUI extends PageBean implements Serializable {
     private static final long serialVersionUID = 1L;
 
     public static final String CRUSCOTTO = "CRUSCOTTO", VIAGGI = "VIAGGI", MEZZI = "MEZZI", VETTORI = "VETTORI",
-            PROGRAMMA = "PROGRAMMA";
+            PROGRAMMA = "PROGRAMMA", IMBALLI = "IMBALLI";
 
     public interface IListener extends Serializable {
         void reactOnMenuChoice(String scelta);
@@ -47,6 +47,10 @@ public class MenuUI extends PageBean implements Serializable {
                 "Anagrafica dei mezzi: portata, posti pallet, volume e mezzo di TM, per la scelta nel Viaggio"));
         m_cards.getItems().add(new Card(VETTORI, "Vettori",
                 "Fornitori di SAP abilitati come vettori, per la scelta nel Viaggio"));
+        if (it.eone.carico.ui.CaricoUi.imballi() != null) {   // solo con l'anagrafica imballi comune (S20)
+            m_cards.getItems().add(new Card(IMBALLI, "Imballi",
+                    "Colli, supporti e regole per cliente, materiale o gruppo merci, con la prova della risoluzione"));
+        }
         leggiRiepilogo();
     }
 

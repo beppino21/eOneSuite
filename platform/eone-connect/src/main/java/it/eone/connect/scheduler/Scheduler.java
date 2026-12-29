@@ -126,9 +126,11 @@ public final class Scheduler implements AutoCloseable {
         for (JobDefinition def : store.due(opt.clock().instant(), registry.keys())) {
             if (!runningHere.add(def.code())) continue;
             try {
-                workers.submit(() -> {
+                workers.execute(() -> {                              // execute, non submit: niente Future che inghiotte gli errori
                     try {
                         execute(def.code());
+                    } catch (Throwable t) {
+                        failed(def.code(), t);
                     } finally {
                         runningHere.remove(def.code());
                     }
@@ -152,8 +154,18 @@ public final class Scheduler implements AutoCloseable {
                 unlock(lock, code);
             }
         } catch (SQLException e) {
-            LOG.log(System.Logger.Level.WARNING, "Job " + code + ": " + e.getMessage(), e);
+            failed(code, e);
         }
+    }
+
+    /**
+     * Errore fuori dall'esecuzione del job (lock, presa in carico, storico): non c'e' una riga di job_run
+     * in cui scriverlo, quindi deve almeno comparire nel log e nella console, con la causa completa.
+     */
+    private void failed(String code, Throwable t) {
+        LOG.log(System.Logger.Level.WARNING, "Job " + code + " non eseguito: " + t, t);
+        System.err.println("[Scheduler] Job " + code + " non eseguito su " + opt.node() + ": " + t);
+        t.printStackTrace();
     }
 
     private record Claim(long runId, JobDefinition def) {}

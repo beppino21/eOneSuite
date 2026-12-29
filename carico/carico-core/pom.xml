@@ -21,6 +21,12 @@
   </properties>
 
   <dependencies>
+    <!-- anagrafiche comuni (imballi, S20): mvn install di platform/eone-anagrafiche prima, o build dalla radice -->
+    <dependency>
+      <groupId>it.eone</groupId>
+      <artifactId>eone-anagrafiche</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+    </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>

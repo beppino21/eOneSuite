@@ -100,6 +100,30 @@ public final class CaricoUi {
         installazione = Objects.requireNonNull(i);
     }
 
+    /** Anagrafica imballi comune (S20), con la lettura del gruppo merci dall'ERP; vedi {@link #installaImballi}. */
+    public record Imballi(it.eone.anagrafiche.imballi.ImballiService servizio,
+                          java.util.function.Function<String, String> gruppoMerci) {
+        public Imballi {
+            Objects.requireNonNull(servizio, "servizio");
+            gruppoMerci = gruppoMerci == null ? m -> null : gruppoMerci;
+        }
+    }
+
+    private static volatile Imballi imballi;
+
+    /**
+     * Le pagine Imballi esistono solo dove gli imballi stanno nell'anagrafica comune (webapp standard). Una webapp
+     * con gli imballi nell'ERP (Lamplast) non chiama questo metodo e le pagine non compaiono.
+     */
+    public static void installaImballi(Imballi i) {
+        imballi = i;
+    }
+
+    /** Null dove l'anagrafica imballi comune non si usa. */
+    public static Imballi imballi() {
+        return imballi;
+    }
+
     public static Installazione get() {
         Installazione i = installazione;
         if (i == null) {

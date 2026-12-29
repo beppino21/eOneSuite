@@ -15,8 +15,12 @@ le pagine che hanno sostituito.
 ## Avvio sul PC di sviluppo
 
 1. **Database** (una volta): con psql, come superutente, gli script di
-   `carico/carico-core/src/main/resources/db/postgres`, in ordine `carico_roles.sql`, `carico_schema_v0.9.sql`,
+   `carico/carico-core/src/main/resources/db/postgres`, in ordine `carico_roles.sql`, `carico_schema_v0.10.sql`,
    `carico_grants_app.sql` (istruzioni in testa a ogni file; le password come variabili psql, mai nel file).
+   Poi l'anagrafica imballi comune, da `platform/eone-anagrafiche/src/main/resources/db/postgres`:
+   `eone_anagrafiche_roles.sql` (superutente), `eone_anagrafiche_schema_v0.1.sql`, `eone_anagrafiche_grants_app.sql`
+   (come `eone_owner`). La comunicazione SAP deve consentire `API_PRODUCT_SRV` (scenario SAP_COM_0009): il gruppo
+   merci del materiale si legge da li'. Nel menu compare "Imballi" per mantenere colli, supporti e regole.
 2. **Configurazione**: copiare `carico-web.properties.esempio` in `C:\eone\carico\carico-web.properties`
    (come `C:\eone\ewf\config.properties` di eWF) e adattarlo. Per cominciare basta l'ingresso senza login (`accesso.sviluppo=...`).
 3. **Segreti**, in `<Tomcat>\bin\setenv.bat` (mai nel file properties):

@@ -101,6 +101,13 @@ class JdbcViaggioRepositoryPostgresTest {
         r3.impostaImballo(new EsitoImballo.Risolto(senzaTaraPallet, EsitoImballo.Origine.GENERALE),
                 new StimaCarico(4, 1, new BigDecimal("100.000"), Optional.empty()));
         b2.righe().add(r3);
+        // colli sfusi da una regola per gruppo merci dell'anagrafica comune (0.10)
+        RigaBpm r4 = new RigaBpm(2, new RiferimentoSchedulazione("631", "000010", "0"), "A99999",
+                "Granulo PE", new BigDecimal("50"), "KG");
+        r4.impostaImballo(new EsitoImballo.Risolto(new Imballo("SAC25", new BigDecimal("25"), 0, null,
+                        new BigDecimal("0.150"), BigDecimal.ZERO, "SAC25"), EsitoImballo.Origine.GRUPPO),
+                new StimaCarico(2, 0, new BigDecimal("50.000"), Optional.of(new BigDecimal("50.300"))));
+        b2.righe().add(r4);
 
         v.bpm().add(b1);
         v.bpm().add(b2);
@@ -165,6 +172,11 @@ class JdbcViaggioRepositoryPostgresTest {
         assertEquals(EsitoImballo.Origine.GENERALE, ris3.origine());
         assertNull(ris3.imballo().taraPalletKg());
         assertTrue(r3.stima().orElseThrow().pesoLordoKg().isEmpty(), "tara pallet non nota: lordo assente");
+
+        RigaBpm r4 = l.bpm().get(1).righe().get(1);
+        EsitoImballo.Risolto ris4 = assertInstanceOf(EsitoImballo.Risolto.class, r4.imballo().orElseThrow());
+        assertEquals(EsitoImballo.Origine.GRUPPO, ris4.origine());
+        assertTrue(ris4.imballo().sfuso());
     }
 
     @Test
@@ -240,12 +252,12 @@ class JdbcViaggioRepositoryPostgresTest {
 
         List<ViaggioRepository.Impegno> impegni = repo.impegniAperti(societa);
 
-        // riga 625/10/1 con due partite, 625/20/1 e 630/10/2 senza partite: 4 righe, solo dal Viaggio aperto
-        assertEquals(4, impegni.size());
+        // riga 625/10/1 con due partite, 625/20/1, 630/10/2 e 631/10 senza partite: 5 righe, solo dal Viaggio aperto
+        assertEquals(5, impegni.size());
         assertTrue(impegni.stream().allMatch(i -> i.idViaggio() == aperto.id().get()));
         assertEquals(0, new BigDecimal("1500").compareTo(impegni.stream()
                 .filter(i -> "L2611A".equals(i.partita())).findFirst().orElseThrow().quantita()));
-        assertEquals(2, impegni.stream().filter(i -> i.partita() == null).count());
+        assertEquals(3, impegni.stream().filter(i -> i.partita() == null).count());
         assertTrue(repo.impegniAperti("NESSUNA").isEmpty());
         assertTrue(impegni.stream().allMatch(ViaggioRepository.Impegno::inComposizione), "Viaggio solo creato: righe in coda");
 

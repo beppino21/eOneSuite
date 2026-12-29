@@ -20,13 +20,13 @@ public class CalcoloStima {
 
     public StimaCarico stima(Imballo imballo, BigDecimal quantitaKg) {
         int imballi = arrotondaSu(quantitaKg.divide(imballo.quantitaPerImballo(), 6, RoundingMode.HALF_UP));
-        int pallet = (imballi + imballo.imballiPerPallet() - 1) / imballo.imballiPerPallet();
+        int pallet = imballo.sfuso() ? 0 : (imballi + imballo.imballiPerPallet() - 1) / imballo.imballiPerPallet();
         BigDecimal netto = quantitaKg.setScale(SCALA, RoundingMode.HALF_UP);
 
         Optional<BigDecimal> lordo = Optional.empty();
         if (imballo.tareNote()) {
             BigDecimal tare = imballo.taraImballoKg().multiply(BigDecimal.valueOf(imballi))
-                    .add(imballo.taraPalletKg().multiply(BigDecimal.valueOf(pallet)));
+                    .add(pallet == 0 ? BigDecimal.ZERO : imballo.taraPalletKg().multiply(BigDecimal.valueOf(pallet)));
             lordo = Optional.of(netto.add(tare).setScale(SCALA, RoundingMode.HALF_UP));
         }
         return new StimaCarico(imballi, pallet, netto, lordo);

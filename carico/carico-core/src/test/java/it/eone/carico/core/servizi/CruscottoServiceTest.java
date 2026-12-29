@@ -49,6 +49,23 @@ class CruscottoServiceTest {
     }
 
     @Test
+    void rigaNonInKgSenzaPesoInventato() {
+        // stesso materiale con imballo noto, ma ordinato a pezzi: 500 PZ non sono 500 kg
+        sap.aperte.add(new SchedulazioneAperta(new RiferimentoSchedulazione("700", "10", "1"), "1000076", "1000076",
+                "A62915", "1120 FT 662", new BigDecimal("500"), new BigDecimal("500"), "PZ", LocalDate.parse("2026-12-10"),
+                "ZOC", "PL01", "SP01", "ZE3", "Z1", "06", "PO-700", null, null));
+
+        RigaCruscotto r = cruscotto.righe(TUTTO).get(0);
+
+        var m = org.junit.jupiter.api.Assertions.assertInstanceOf(it.eone.carico.core.modello.EsitoImballo.Mancante.class, r.imballo());
+        assertTrue(m.motivo().startsWith("quantita' in PZ"), m.motivo());
+        assertTrue(r.pesoLordoStimatoKg().isEmpty());
+
+        preparazione.usaUnitaPeso(List.of("kg", "PZ"));   // configurato: PZ accettato come kg (solo per la prova)
+        org.junit.jupiter.api.Assertions.assertInstanceOf(it.eone.carico.core.modello.EsitoImballo.Risolto.class, cruscotto.righe(TUTTO).get(0).imballo());
+    }
+
+    @Test
     void copreLeSchedulazioniConLoStockEEMostraLoStockLibero() {
         sap.aperte.add(sched("645", "2", "1000076", "2026-12-15", "500"));
         sap.aperte.add(sched("645", "1", "1000076", "2026-12-10", "1000"));
@@ -309,6 +326,8 @@ class CruscottoServiceTest {
                 b.tipoOrdine(), b.stabilimento(), b.puntoSpedizione(), b.itinerario(), b.zona(),
                 b.condizioneSpedizione(), b.ordineCliente(), b.pesoLordoSapKg(), "credito non approvato"));
         List<RigaCruscotto> righe = cruscotto.righe(daIl("2026-12-01"));
+        assertTrue(righe.get(0).isBloccata());
+        assertFalse(righe.get(0).isSelezionabile(), "29/12: l'ordine bloccato non si seleziona nel cruscotto");
 
         TransizioneNonAmmessa ex = assertThrows(TransizioneNonAmmessa.class,
                 () -> cruscotto.componiViaggio("LAMP", LocalDate.parse("2026-12-10"), righe));

@@ -37,9 +37,17 @@ public record RigaCruscotto(SchedulazioneAperta schedulazione, Copertura copertu
         return !fuoriFlusso.isEmpty();
     }
 
-    /** Si puo' scegliere per un Viaggio: non e' gia' in un Viaggio e non ha consegne fuori flusso. */
+    /**
+     * Si puo' scegliere per un Viaggio: non e' gia' in un Viaggio, non ha consegne fuori flusso e l'ordine non e'
+     * bloccato in SAP (credito non approvato, blocco di consegna; 29/12).
+     */
     public boolean isSelezionabile() {
-        return !isInCoda() && !isFuoriFlusso();
+        return !isInCoda() && !isFuoriFlusso() && !isBloccata();
+    }
+
+    /** L'ordine e' bloccato in SAP: SAP non creerebbe la consegna (29/12). */
+    public boolean isBloccata() {
+        return schedulazione.bloccata();
     }
 
     /**

@@ -21,6 +21,9 @@ public class AvvioCaricoWeb extends AvvioWebCarico {
     @Override
     protected Servizi assembla(ConfigurazioneWeb config, DataSource dataSource, ServletContext ctx) {
         ModuloCaricoStandard m = new ModuloCaricoStandard(config, dataSource, System::getenv);
+        // imballi dall'anagrafica comune (S20): qui compaiono anche le pagine per mantenerla
+        it.eone.carico.ui.CaricoUi.installaImballi(new it.eone.carico.ui.CaricoUi.Imballi(m.imballi(), m::gruppoMerci));
+        ctx.log("Anagrafica imballi comune (eone_anagrafiche): attiva, pagina Imballi nel menu");
         return new Servizi(m.cruscotto(), m.viaggi(), m.operazioni());
     }
 }

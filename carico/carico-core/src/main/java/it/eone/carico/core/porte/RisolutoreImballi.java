@@ -13,6 +13,13 @@ public interface RisolutoreImballi {
 
     EsitoImballo risolvi(String societa, String cliente, String materiale);
 
+    /**
+     * Avviso che stanno per arrivare questi materiali (cruscotto: tutte le righe insieme), per leggere in un colpo
+     * quello che serve dall'ERP (es. il gruppo merci) invece che riga per riga. Di base niente.
+     */
+    default void prepara(java.util.Collection<String> materiali) {
+    }
+
     /** Colli selezionabili per un imballo di eccezione (Lamplast: ZIMBAL_1). Di base nessuno. */
     default java.util.List<String> colli() {
         return java.util.List.of();

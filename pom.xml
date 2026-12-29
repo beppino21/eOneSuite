@@ -18,6 +18,7 @@
     <modules>
         <!-- piattaforma -->
         <module>platform/eone-connect</module>
+        <module>platform/eone-anagrafiche</module>
         <module>platform/eone-connector-s4public</module>
         <module>platform/eone-web</module>
         

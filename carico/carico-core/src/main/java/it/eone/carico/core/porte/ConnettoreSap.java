@@ -130,6 +130,14 @@ public interface ConnettoreSap {
     List<SchedulazioneAperta> schedulazioniAperte(FiltroSchedulazioni filtro);
 
     /**
+     * Gruppo merci dei materiali (anagrafica del materiale), per cercare le regole imballo per famiglia (S20). Chiave:
+     * codice del materiale come passato; i materiali che SAP non conosce mancano. Di base nessuno.
+     */
+    default java.util.Map<String, String> gruppiMerci(java.util.Collection<String> materiali) {
+        return java.util.Map.of();
+    }
+
+    /**
      * La posizione d'ordine con le sue schedulazioni (dettaglio in sola lettura, 23/12), anche se gia' consegnata del
      * tutto. Vuoto se l'ordine o la posizione non ci sono, o se il connettore non lo sa leggere.
      */

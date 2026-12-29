@@ -221,6 +221,27 @@ Peso stimato e peso effettivo restano due dati distinti:
 - il **peso stimato** viene dagli imballi, in pianificazione. Serve alla composizione del carico e al costo stimato;
 - il **peso effettivo** viene dai colli FCS, al carico. Serve a consegna, DDT e costo effettivo.
 
+## Imballi: anagrafica comune nella webapp standard (28/12, S20)
+
+La webapp standard non ha piu' imballi vuoti: li prende dall'anagrafica comune della piattaforma
+(`platform/eone-anagrafiche`, schema `eone_anagrafiche`), condivisa con il futuro modulo Vendite. Il modello e il
+perche' sono in `Imballi_Anagrafica_comune.md` (documento di progetto); qui solo il collegamento al carico.
+
+- **Adattatore** `RisolutoreImballiStandard` (carico-core), implementa la porta `RisolutoreImballi`: chiede
+  all'anagrafica la regola per societa', cliente, materiale e gruppo merci, nell'ordine cliente+materiale →
+  materiale → cliente+gruppo merci → gruppo merci. Nessun ripiego: senza regola la riga e' "Imballo non definito".
+- **Gruppo merci** dall'ERP: `ConnettoreSap.gruppiMerci(materiali)`, su S/4 Public da `API_PRODUCT_SRV`
+  (`A_Product`, `ProductGroup`), letto a blocchi. L'adattatore lo tiene 30 minuti; il cruscotto lo prepara per
+  tutti i materiali prima di calcolare le righe (`preparaImballi`). Se l'ERP non risponde si usa l'ultimo valore
+  noto e, senza, le sole regole per materiale.
+- **Imballo** risultante: codice = collo + supporto, quantita' per collo, colli per supporto, tare. Una regola
+  senza supporto da' **colli sfusi**: zero pallet, lordo = netto + tara dei colli.
+- **Pagina "Imballi"** (`ImballiUI`, logica in `ImballiModello`): regole, colli e supporti con filtro e scheda,
+  "Prova la risoluzione" (dice quale regola vince e perche', con il gruppo merci letto dall'ERP) e l'elenco delle
+  regole attive che oggi non risolvono. La voce di menu compare solo se la webapp registra l'anagrafica
+  (`CaricoUi.installaImballi`, lo fa `AvvioCaricoWeb`): in Lamplast no, gli imballi restano ZIMBAL_3.
+- **Importazione da Excel**: non ancora; e' il passo successivo.
+
 ## Stati
 
 Gli stati di preparazione riprendono quelli di R/3, divisi tra BPM e Viaggio: ogni destinatario si prepara
@@ -375,9 +396,10 @@ un suo errore diventa un avviso, la spedizione resta. Motivo, oltre al controllo
 `PostGoodsIssue` subito dopo la creazione è fallito con `LE_SHP_ODATA_API_OD/026` (consegna 80000313),
 probabilmente perché la consegna era ancora in elaborazione (FU di TM).
 
-Schema 0.9 (26/12): `carico_schema_v0.9.sql` per i database nuovi; per quelli esistenti le migrazioni in ordine
-(`0.1_to_0.2`, `0.2_to_0.3`, `0.3_to_0.4`, `0.4_to_0.5`, `0.5_to_0.6`, `0.6_to_0.7`, `0.7_to_0.8`, `0.8_to_0.9`, da
-dove si e'), poi `carico_grants_app.sql`.
+Schema 0.10 (28/12): `carico_schema_v0.10.sql` per i database nuovi; per quelli esistenti le migrazioni in ordine
+(`0.1_to_0.2`, `0.2_to_0.3`, `0.3_to_0.4`, `0.4_to_0.5`, `0.5_to_0.6`, `0.6_to_0.7`, `0.7_to_0.8`, `0.8_to_0.9`,
+`0.9_to_0.10`, da dove si e'), poi `carico_grants_app.sql`. La 0.10 cambia solo il controllo sull'origine
+dell'imballo della riga (S, G, C, F).
 
 Da provare sul tenant: la sequenza completa da applicazione con più partite e con due ordini nello stesso BPM;
 la consegna non ancora provata con posizioni senza partita.
@@ -399,7 +421,8 @@ la consegna non ancora provata con posizioni senza partita.
   Se SAP rifiuta la consegna di una tappa, le consegne gia' create restano, il Viaggio resta a camion chiuso e,
   sbloccato l'ordine, si ripreme Spedisci: si creano solo le consegne mancanti, senza rileggere niente.
 - **Imballo:** codice e origine, S = specifico per cliente e materiale, G = generale per il materiale, nel
-  cruscotto e nelle righe del Viaggio.
+  cruscotto e nelle righe del Viaggio. Con l'anagrafica comune (28/12) anche C = cliente e gruppo merci,
+  F = solo gruppo merci.
 
 ## Consegna, TM e verifiche aperte
 

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="im_0" beanbinding="#{d.ImballiUI}" />
+<t:rowtitlebar id="im_1" text="Imballi" />
+<t:rowheader id="im_2" >
+<t:button id="im_2m" actionListener="#{d.ImballiUI.onMenu}" text="« Menu" width="80" />
+<t:coldistance id="im_2s" width="20" />
+<t:button id="im_2r" actionListener="#{d.ImballiUI.onRegole}" font="#{d.ImballiUI.fontRegole}" text="Regole" width="90" />
+<t:button id="im_2c" actionListener="#{d.ImballiUI.onColli}" font="#{d.ImballiUI.fontColli}" text="Colli" width="90" />
+<t:button id="im_2p" actionListener="#{d.ImballiUI.onSupporti}" font="#{d.ImballiUI.fontSupporti}" text="Supporti" width="90" />
+<t:coldistance id="im_2t" width="20" />
+<t:field id="im_2f" actionListener="#{d.ImballiUI.onFiltra}" flush="true" text="#{d.ImballiUI.scheda.filtro}" tooltip="Filtra per codice, cliente, materiale, gruppo merci, nota" width="200" />
+<t:button id="im_2b" actionListener="#{d.ImballiUI.onFiltra}" text="Filtra" width="70" />
+<t:coldistance id="im_2d" width="100%" />
+<t:button id="im_2n" actionListener="#{d.ImballiUI.onNuovo}" text="Nuovo" width="90" />
+</t:rowheader>
+<t:rowbodypane id="im_3" padding="14" rowdistance="8" >
+
+<t:row id="im_pr" rendered="#{d.ImballiUI.conProblemi}" >
+<t:label id="im_prl" foreground="#C62828" text="#{d.ImballiUI.problemi}" width="100%" />
+</t:row>
+
+<!-- regole -->
+<t:row id="im_4r" rendered="#{d.ImballiUI.vistaRegole}" >
+<t:fixgrid id="im_gr" avoidrowstretching="true" height="260" objectbinding="#{d.ImballiUI.regole}" sbvisibleamount="10" width="100%" >
+<t:gridcol id="im_r1" text="Livello" width="150" ><t:label id="im_r1l" foreground=".{colore}" text=".{livello}" /></t:gridcol>
+<t:gridcol id="im_r2" text="Cliente" width="90" ><t:label id="im_r2l" foreground=".{colore}" text=".{cliente}" /></t:gridcol>
+<t:gridcol id="im_r3" text="Materiale" width="120" ><t:label id="im_r3l" foreground=".{colore}" text=".{materiale}" /></t:gridcol>
+<t:gridcol id="im_r4" text="Gruppo merci" width="100" ><t:label id="im_r4l" foreground=".{colore}" text=".{gruppo}" /></t:gridcol>
+<t:gridcol id="im_r5" text="Collo" width="80" ><t:label id="im_r5l" foreground=".{colore}" text=".{collo}" /></t:gridcol>
+<t:gridcol id="im_r6" align="right" text="Q.tà/collo" width="80" ><t:label id="im_r6l" align="right" foreground=".{colore}" text=".{quantita}" /></t:gridcol>
+<t:gridcol id="im_r7" text="Supporto" width="80" ><t:label id="im_r7l" foreground=".{colore}" text=".{supporto}" /></t:gridcol>
+<t:gridcol id="im_r8" align="right" text="Colli/supp." width="80" ><t:label id="im_r8l" align="right" foreground=".{colore}" text=".{colliPerSupporto}" /></t:gridcol>
+<t:gridcol id="im_r9" text="Nota" width="100%" ><t:label id="im_r9l" foreground=".{colore}" text=".{nota}" /></t:gridcol>
+<t:gridcol id="im_r10" text="Attiva" width="50" ><t:label id="im_r10l" foreground=".{colore}" text=".{attiva}" /></t:gridcol>
+</t:fixgrid>
+</t:row>
+
+<!-- colli -->
+<t:row id="im_4c" rendered="#{d.ImballiUI.vistaColli}" >
+<t:fixgrid id="im_gc" avoidrowstretching="true" height="260" objectbinding="#{d.ImballiUI.colli}" sbvisibleamount="10" width="560" >
+<t:gridcol id="im_c1" text="Codice" width="110" ><t:label id="im_c1l" foreground=".{colore}" text=".{codice}" /></t:gridcol>
+<t:gridcol id="im_c2" text="Descrizione" width="260" ><t:label id="im_c2l" foreground=".{colore}" text=".{descrizione}" /></t:gridcol>
+<t:gridcol id="im_c3" align="right" text="Tara kg" width="90" ><t:label id="im_c3l" align="right" foreground=".{colore}" text=".{tara}" /></t:gridcol>
+<t:gridcol id="im_c4" text="Attivo" width="60" ><t:label id="im_c4l" foreground=".{colore}" text=".{attivo}" /></t:gridcol>
+</t:fixgrid>
+</t:row>
+
+<!-- supporti -->
+<t:row id="im_4p" rendered="#{d.ImballiUI.vistaSupporti}" >
+<t:fixgrid id="im_gp" avoidrowstretching="true" height="260" objectbinding="#{d.ImballiUI.supporti}" sbvisibleamount="10" width="720" >
+<t:gridcol id="im_p1" text="Codice" width="110" ><t:label id="im_p1l" foreground=".{colore}" text=".{codice}" /></t:gridcol>
+<t:gridcol id="im_p2" text="Descrizione" width="240" ><t:label id="im_p2l" foreground=".{colore}" text=".{descrizione}" /></t:gridcol>
+<t:gridcol id="im_p3" align="right" text="Tara kg" width="90" ><t:label id="im_p3l" align="right" foreground=".{colore}" text=".{tara}" /></t:gridcol>
+<t:gridcol id="im_p4" text="Misure cm" width="160" ><t:label id="im_p4l" foreground=".{colore}" text=".{misure}" /></t:gridcol>
+<t:gridcol id="im_p5" text="Attivo" width="60" ><t:label id="im_p5l" foreground=".{colore}" text=".{attivo}" /></t:gridcol>
+</t:fixgrid>
+</t:row>
+
+<t:row id="im_5" >
+<t:label id="im_5l" font="weight:bold" text="#{d.ImballiUI.titoloScheda}" />
+</t:row>
+
+<!-- scheda regola -->
+<t:row id="im_6r" coldistance="6" rendered="#{d.ImballiUI.vistaRegole}" >
+<t:field id="im_6r1" labeltext="Cliente" text="#{d.ImballiUI.scheda.cliente}" tooltip="Vuoto: la regola vale per tutti i clienti" width="90" />
+<t:field id="im_6r2" labeltext="Materiale" text="#{d.ImballiUI.scheda.materiale}" tooltip="Materiale oppure gruppo merci, non tutti e due" width="120" />
+<t:field id="im_6r3" labeltext="Gruppo merci" text="#{d.ImballiUI.scheda.gruppo}" width="100" />
+<t:combobox id="im_6r4" labeltext="Collo" validvaluesbinding="#{d.ImballiUI.colliVvb}" value="#{d.ImballiUI.scheda.collo}" width="110" />
+<t:field id="im_6r5" align="right" labeltext="Q.tà per collo" text="#{d.ImballiUI.scheda.quantitaPerCollo}" width="90" />
+<t:combobox id="im_6r6" labeltext="Supporto" validvaluesbinding="#{d.ImballiUI.supportiVvb}" value="#{d.ImballiUI.scheda.supporto}" width="170" />
+<t:field id="im_6r7" align="right" labeltext="Colli per supporto" text="#{d.ImballiUI.scheda.colliPerSupporto}" width="80" />
+</t:row>
+<t:row id="im_6rb" coldistance="6" rendered="#{d.ImballiUI.vistaRegole}" >
+<t:field id="im_6r8" labeltext="Nota" text="#{d.ImballiUI.scheda.nota}" width="420" />
+<t:checkbox id="im_6r9" selected="#{d.ImballiUI.scheda.attivo}" text="Attiva" />
+</t:row>
+
+<!-- scheda collo / supporto -->
+<t:row id="im_6a" coldistance="6" rendered="#{d.ImballiUI.vistaArticoli}" >
+<t:field id="im_6a1" enabled="#{d.ImballiUI.scheda.nuovo}" labeltext="Codice" text="#{d.ImballiUI.scheda.codice}" width="110" />
+<t:field id="im_6a2" labeltext="Descrizione" text="#{d.ImballiUI.scheda.descrizione}" width="240" />
+<t:field id="im_6a3" align="right" labeltext="Tara kg" text="#{d.ImballiUI.scheda.tara}" tooltip="Vuota: tara non nota, il lordo stimato non si calcola" width="80" />
+<t:field id="im_6a4" align="right" labeltext="Lunghezza cm" rendered="#{d.ImballiUI.vistaSupporti}" text="#{d.ImballiUI.scheda.lunghezza}" width="70" />
+<t:field id="im_6a5" align="right" labeltext="Larghezza cm" rendered="#{d.ImballiUI.vistaSupporti}" text="#{d.ImballiUI.scheda.larghezza}" width="70" />
+<t:field id="im_6a6" align="right" labeltext="Altezza max cm" rendered="#{d.ImballiUI.vistaSupporti}" text="#{d.ImballiUI.scheda.altezza}" width="70" />
+<t:checkbox id="im_6a7" selected="#{d.ImballiUI.scheda.attivo}" text="Attivo" />
+</t:row>
+
+<t:row id="im_7" coldistance="8" >
+<t:button id="im_7s" actionListener="#{d.ImballiUI.onSalva}" font="weight:bold" text="Salva" width="100" />
+<t:button id="im_7e" actionListener="#{d.ImballiUI.onElimina}" enabled="#{d.ImballiUI.eliminabile}" text="Elimina" width="100" />
+</t:row>
+
+<!-- prova -->
+<t:row id="im_8" >
+<t:label id="im_8l" font="weight:bold" text="Prova la risoluzione" />
+</t:row>
+<t:row id="im_9" coldistance="6" >
+<t:field id="im_9c" labeltext="Cliente" text="#{d.ImballiUI.scheda.provaCliente}" width="90" />
+<t:field id="im_9m" labeltext="Materiale" text="#{d.ImballiUI.scheda.provaMateriale}" width="120" />
+<t:field id="im_9g" labeltext="Gruppo merci" text="#{d.ImballiUI.scheda.provaGruppo}" tooltip="Vuoto: si legge dall'anagrafica del materiale nell'ERP" width="100" />
+<t:button id="im_9b" actionListener="#{d.ImballiUI.onProva}" text="Prova" width="80" />
+</t:row>
+<t:row id="im_10" >
+<t:label id="im_10l" text="#{d.ImballiUI.scheda.esitoProva}" width="100%" />
+</t:row>
+
+</t:rowbodypane>
+
+</t:layoutdefinition>

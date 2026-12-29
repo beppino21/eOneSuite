@@ -29,8 +29,9 @@ import java.util.function.Function;
  *
  * <ul>
  *   <li>regole di compatibilita': nessun vincolo oltre a quelli del nucleo (Lamplast aggiunge le sue);</li>
- *   <li>imballi: nessuno configurato, quindi pallet e lordo stimato restano vuoti con l'avviso
- *       "Imballo non definito". Il nucleo non ammette ripieghi (vedi {@link RisolutoreImballi}).</li>
+ *   <li>imballi: dall'anagrafica comune della suite ({@code eone_anagrafiche}, S20), con il gruppo merci letto da
+ *       SAP; senza regola la riga resta "Imballo non definito". Il nucleo non ammette ripieghi
+ *       (vedi {@link RisolutoreImballi}).</li>
  * </ul>
  */
 public final class ModuloCaricoStandard {
@@ -51,6 +52,9 @@ public final class ModuloCaricoStandard {
     static final RisolutoreImballi NESSUN_IMBALLO =
             (societa, cliente, materiale) -> new EsitoImballo.Mancante("imballi non configurati nella webapp standard");
 
+    private final it.eone.anagrafiche.imballi.ImballiService imballi;
+    private final it.eone.carico.core.imballi.RisolutoreImballiStandard risolutore;
+
     private final CruscottoService cruscotto;
     private final GestioneViaggiService viaggi;
     private final OperazioniCaricoService operazioni;
@@ -60,7 +64,11 @@ public final class ModuloCaricoStandard {
         S4System s4 = S4System.fromEnv(config.sapSistema(), env);
         ViaggioRepository repo = new JdbcViaggioRepository(dataSource);
         ConnettoreSap sap = new ConnettoreSapPe(s4, config.stabilimento(), config.tipiOrdine());
-        PreparazioneCaricoService preparazione = new PreparazioneCaricoService(repo, sap, NESSUN_IMBALLO,
+        this.imballi = new it.eone.anagrafiche.imballi.ImballiService(
+                new it.eone.anagrafiche.imballi.JdbcImballi(dataSource));
+        this.risolutore = new it.eone.carico.core.imballi.RisolutoreImballiStandard(imballi,
+                config.societa(), sap::gruppiMerci);
+        PreparazioneCaricoService preparazione = new PreparazioneCaricoService(repo, sap, risolutore,
                 SENZA_VINCOLI, new CalcoloStima());
         this.cruscotto = new CruscottoService(repo, sap, preparazione, SENZA_VINCOLI);
         this.viaggi = new GestioneViaggiService(repo, preparazione);
@@ -79,5 +87,15 @@ public final class ModuloCaricoStandard {
 
     public CruscottoService cruscotto() {
         return cruscotto;
+    }
+
+    /** Anagrafica imballi comune: per le pagine Colli, Supporti e Regole imballo (null dove il cliente ha i suoi). */
+    public it.eone.anagrafiche.imballi.ImballiService imballi() {
+        return imballi;
+    }
+
+    /** Gruppo merci di un materiale dall'ERP (con la memoria dell'adattatore), per "Prova la risoluzione". */
+    public String gruppoMerci(String materiale) {
+        return risolutore.gruppo(materiale);
     }
 }

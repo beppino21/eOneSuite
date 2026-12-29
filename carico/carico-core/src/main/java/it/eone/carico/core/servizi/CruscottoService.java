@@ -207,6 +207,8 @@ public class CruscottoService {
                 preparazione.eccezioni().tutte(filtro.societa());
         List<RigaCruscotto> righe = new ArrayList<>();
         int n = 0, totale = perPosizione.size();
+        preparazione.preparaImballi(perPosizione.values().stream().flatMap(List::stream)
+                .map(SchedulazioneAperta::materiale).filter(java.util.Objects::nonNull).distinct().toList());
         for (List<SchedulazioneAperta> gruppo : perPosizione.values()) {
             n++;
             if (n == 1 || n % 5 == 0 || n == totale) {
@@ -304,10 +306,11 @@ public class CruscottoService {
                                    Map<RiferimentoSchedulazione, it.eone.carico.core.persistenza.EccezioniImballo.Eccezione> eccezioni) {
         var e = eccezioni.get(s.riferimento());
         if (e != null) {
-            return preparazione.applicaEccezione(e, s.quantitaDaCaricare());
+            return preparazione.controllaUnita(preparazione.applicaEccezione(e, s.quantitaDaCaricare()), s.unitaMisura());
         }
-        return s.materiale() == null ? null : anagrafica.computeIfAbsent(s.destinatario() + "|" + s.materiale(),
-                k -> preparazione.imballo(societa, s.destinatario(), s.materiale()));
+        return s.materiale() == null ? null : preparazione.controllaUnita(anagrafica.computeIfAbsent(
+                s.destinatario() + "|" + s.materiale(),
+                k -> preparazione.imballo(societa, s.destinatario(), s.materiale())), s.unitaMisura());
     }
 
     private static long ms(long da, long a) {

@@ -259,7 +259,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
             ps.setString(10, esito == null ? null : esito instanceof EsitoImballo.Risolto ? "R"
                     : esito instanceof EsitoImballo.Eccezione ? "E" : "M");
             ps.setString(11, esito instanceof EsitoImballo.Risolto ris
-                    ? (ris.origine() == EsitoImballo.Origine.SPECIFICO ? "S" : "G") : null);
+                    ? ris.origine().sigla() : null);
             ps.setString(12, imb != null ? imb.codice() : esito instanceof EsitoImballo.Eccezione ecc ? ecc.codice() : null);
             ps.setBigDecimal(13, imb == null ? null : imb.quantitaPerImballo());
             ps.setObject(14, imb == null ? null : imb.imballiPerPallet(), Types.INTEGER);
@@ -622,8 +622,7 @@ public class JdbcViaggioRepository implements ViaggioRepository {
                             Imballo imb = new Imballo(rs.getString("imballo_codice"), rs.getBigDecimal("imballo_qta"),
                                     rs.getInt("imballo_per_pallet"), rs.getString("imballo_tipo_pallet"),
                                     rs.getBigDecimal("imballo_tara_kg"), rs.getBigDecimal("pallet_tara_kg"));
-                            e = new EsitoImballo.Risolto(imb, "S".equals(rs.getString("imballo_origine"))
-                                    ? EsitoImballo.Origine.SPECIFICO : EsitoImballo.Origine.GENERALE);
+                            e = new EsitoImballo.Risolto(imb, EsitoImballo.Origine.daSigla(rs.getString("imballo_origine")));
                         } else if ("E".equals(esito)) {
                             e = null;   // le parti si leggono dopo, da bpm_riga_imballo
                         } else {
