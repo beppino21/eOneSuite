@@ -10,8 +10,9 @@ import java.sql.Statement;
 
 /**
  * Schema eone_connect nel DB dell'applicazione. Le versioni sono script V1.sql, V2.sql ... nel classpath.
- *  - migrate(): crea/aggiorna lo schema; va eseguito con l'utente proprietario (es. ewf_owner) e concede
- *    i permessi al ruolo applicativo (es. ewf_app);
+ *  - migrate(): crea/aggiorna lo schema; va eseguito con il proprietario dello schema, eone_owner
+ *    (db/postgres/eone_connect_roles.sql), e concede i permessi al ruolo applicativo indicato (es. ewf_app).
+ *    I permessi di tutti i moduli insieme li assegna db/postgres/eone_connect_grants_app.sql;
  *  - verify(): all'avvio dell'applicazione, controlla che lo schema sia aggiornato (non modifica nulla).
  */
 public final class ConnectSchema {
@@ -48,8 +49,16 @@ public final class ConnectSchema {
     /** Applica le versioni mancanti; appRole (puo' essere null) riceve i permessi di lettura/scrittura. */
     public static int migrate(Db db, String appRole) {
         return db.tx(c -> {
+            boolean schemaMissing;
+            try (Statement st = c.createStatement();
+                 ResultSet rs = st.executeQuery("SELECT to_regnamespace('" + SCHEMA + "') IS NULL")) {
+                rs.next();
+                schemaMissing = rs.getBoolean(1);
+            }
             try (Statement st = c.createStatement()) {
-                st.execute("CREATE SCHEMA IF NOT EXISTS " + SCHEMA);
+                // CREATE SCHEMA IF NOT EXISTS pretende il permesso CREATE sul database anche a schema esistente:
+                // il proprietario dello schema (eone_owner) non ce l'ha, quindi lo si crea solo se manca
+                if (schemaMissing) st.execute("CREATE SCHEMA " + SCHEMA);
                 st.execute("CREATE TABLE IF NOT EXISTS " + SCHEMA + ".schema_version ("
                         + "version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
             }

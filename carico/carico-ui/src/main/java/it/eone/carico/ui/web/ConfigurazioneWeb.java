@@ -130,6 +130,15 @@ public record ConfigurazioneWeb(
     /** Chiave del file: giorni del programma spedizione proposto, da domani (18/12). 1 = solo domani; senza = 7. */
     public static final String GIORNI_PROGRAMMA = "carico.programma.giorni";
 
+    /** Unita' di misura gia' in kg, separate da virgola (28/12). Senza chiave: KG. */
+    public static final String UNITA_PESO = "carico.unita.peso";
+
+    public java.util.List<String> unitaPeso() {
+        String v = valore(UNITA_PESO);
+        if (v == null || v.isBlank()) return java.util.List.of("KG");
+        return java.util.Arrays.stream(v.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList();
+    }
+
     /** Giorni del programma proposto; vuoto o scritto male = quelli di base (con avviso nel log). */
     public Integer giorniProgramma() {
         String v = valore(GIORNI_PROGRAMMA);

@@ -32,6 +32,7 @@ public class CruscottoUI extends PageBean implements Serializable {
     /** Righe gia' in un Viaggio solo creato: sfondo della riga e, piu' carico, della copertura. */
     private static final String FUORI_FLUSSO = "#E1BEE7";
     private static final String IN_CODA = "#FFF3E0";
+    private static final String BLOCCATA = "#FFCDD2";
     private static final String IN_CODA_FORTE = "#FFCC80";
 
     /** La webapp decide cosa fare dopo: tornare al menu, aprire il Viaggio appena creato. */
@@ -334,12 +335,23 @@ public class CruscottoUI extends PageBean implements Serializable {
             return isSelezionata() ? "#E3F2FD" : null;
         }
         public String getCarattere() { return isGruppo() ? "weight:bold" : null; }
-        /** Cella Ordine/pos: viola chiaro se la posizione ha consegne fuori flusso (24/12). */
+        /**
+         * Cella Ordine/pos: viola chiaro se la posizione ha consegne fuori flusso (24/12), rosso chiaro se l'ordine
+         * e' bloccato in SAP (29/12).
+         */
         public String getColoreOrdine() {
-            return !isGruppo() && r().isFuoriFlusso() ? FUORI_FLUSSO : getSfondo();
+            if (isGruppo()) return getSfondo();
+            if (r().isFuoriFlusso()) return FUORI_FLUSSO;
+            if (r().isBloccata()) return BLOCCATA;
+            return getSfondo();
         }
         public String getAvvisoOrdine() {
-            if (isGruppo() || !r().isFuoriFlusso()) return null;
+            if (isGruppo()) return null;
+            if (!r().isFuoriFlusso() && r().isBloccata()) {
+                return "Ordine bloccato in SAP (" + r().schedulazione().blocco()
+                        + "): non si seleziona finche' non viene sbloccato, poi aggiornare";
+            }
+            if (!r().isFuoriFlusso()) return null;
             return (r().fuoriFlusso().size() == 1 ? "Consegna " : "Consegne ") + String.join(", ", r().fuoriFlusso())
                     + " aperta in SAP, creata fuori dal flusso: registrare l'uscita merci o cancellarla, poi aggiornare";
         }

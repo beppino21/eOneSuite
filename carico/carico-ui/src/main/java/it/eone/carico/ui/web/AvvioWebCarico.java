@@ -78,6 +78,9 @@ public abstract class AvvioWebCarico implements ServletContextListener {
             s.viaggi().usaCondizioniTrasporto(config.condizioniTrasporto());
             s.viaggi().usaFinestraCarico(config.oraCarico(), config.oreFinestra());
             s.viaggi().usaGiorniProgramma(config.giorniProgramma());
+            s.viaggi().preparazione().usaUnitaPeso(config.unitaPeso());
+            ctx.log("Unita' di misura in kg per la stima del carico: " + s.viaggi().preparazione().unitaPeso()
+                    + " (" + ConfigurazioneWeb.UNITA_PESO + "); le righe in altre unita' risultano senza imballo");
             if (config.valore(ConfigurazioneWeb.FINESTRA_CARICO_VECCHIA) != null) {
                 System.getLogger(AvvioWebCarico.class.getName()).log(System.Logger.Level.WARNING, ConfigurazioneWeb.FINESTRA_CARICO_VECCHIA + " non si usa piu' (17/12): "
                         + "indicare " + ConfigurazioneWeb.ORA_CARICO + " e " + ConfigurazioneWeb.ORE_FINESTRA);

@@ -76,3 +76,8 @@ cruscotto.giorniDopo=14
 
 #carico.tm.gruppoVeicoli=STR
 #carico.tm.paeseTarga=IT
+
+# Unita' di misura (28/12): la stima del carico (colli, pallet, peso lordo) usa la quantita' della riga come kg.
+# Le righe in un'unita' non elencata qui risultano "imballo mancante" invece di avere un peso sbagliato.
+# Separate da virgola. Senza chiave: KG.
+#carico.unita.peso=KG
