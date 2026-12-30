@@ -6,6 +6,8 @@ Un repository per tutta la suite: piattaforma comune e moduli.
 | --- | --- |
 | `docs/` | Documenti della suite: Regole, Coda eventi, Connettore Vendite, analisi trasversali |
 | `platform/` | Piattaforma comune: `eone-connect` (scheduler, coda mail, sincronizzazione, client OIDC); in seguito `eone-org`, connettori |
+| `carico/` | Modulo Preparazione carico; documentazione in `carico/docs` |
+| `vendite/` | Modulo Vendite standard: `vendite-core`, `vendite-connector-fake` (vedi `vendite/README.md`) |
 | `ewf/` | Modulo eWF (workflow approvativo): `ewf-engine`, `ewf-service`, `ewf-sap`, `ewf-s4cloud`, `ewfserver`; documentazione in `ewf/docs` |
 
 ## Regole del repository

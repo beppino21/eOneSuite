@@ -34,7 +34,10 @@
         <module>carico/carico-connector-s4public</module>
         <module>carico/carico-wms-rest</module>
         <module>carico/carico-ui</module>
-        <module>carico/carico-web</module>        
-        
+        <module>carico/carico-web</module>
+
+        <!-- Vendite (standard; verticale e clienti fuori dal repository, S13) -->
+        <module>vendite/vendite-core</module>
+        <module>vendite/vendite-connector-fake</module>
     </modules>
 </project>
