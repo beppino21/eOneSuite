@@ -1,0 +1,40 @@
+# Spike 4 sul tenant di TEST. Copiare in un file fuori dal repository (es. C:\cc_eone\spike\spike4.properties)
+# e passarne il percorso come argomento a ProvaSpike4. Nessun segreto qui: le credenziali sono in
+# EONE_S4_TEST_URL, EONE_S4_TEST_USER, EONE_S4_TEST_PASSWD; facoltativa EONE_S4_TEST_LANGUAGE=IT
+# (necessaria finche' le condizioni Z non hanno la descrizione EN: spike 4, 1/1/2027).
+
+# Sistema: legge EONE_S4_<sistema>_*. Solo il tenant di test.
+spike.sistema=TEST
+
+# Area vendite e campo di estensione (P2)
+vendite.s4.tipoOrdine=TA
+vendite.s4.organizzazione=1710
+vendite.s4.canale=10
+# settore merceologico (SPART, "Division" nell'API); 00 se non usato
+vendite.s4.settore=00
+vendite.s4.campoIdEsterno=YY1_IdCarrello_SDH
+
+# Prezzo a componenti (S18): codice del motore -> condizione SAP (P3)
+vendite.s4.strategia=COMPONENTI
+vendite.s4.condizione.BASE=PMP0
+vendite.s4.condizione.SCONTO1=ZS01
+vendite.s4.condizione.SCONTO2=ZS02
+vendite.s4.condizione.TRASPORTO=ZTRA
+
+# Ordine di prova (P4, P6)
+spike.cliente=CLIENTE_DI_PROVA
+spike.materiale=MATERIALE_DI_PROVA
+spike.unita=PC
+spike.quantita=10
+spike.valuta=EUR
+# codice:TIPO:valore, separati da virgola. Il primo e' il prezzo base.
+# PERCENTUALE in cascata, negativa = sconto; IMPORTO per unita' di base.
+spike.componenti=BASE:PREZZO:12.50,SCONTO1:PERCENTUALE:-10,SCONTO2:PERCENTUALE:-5,TRASPORTO:IMPORTO:0.30
+
+# Prove facoltative: 4.4 (stesso id due volte: lascia un ordine doppio sul tenant) e 4.5 (prezzo zero)
+spike.ripeti=false
+spike.prezzoZero=false
+
+# Solo rilettura: spike.ordine=<numero> rilegge le condizioni; spike.cerca=<id carrello> cerca l'ordine (dopo un esito incerto)
+#spike.ordine=
+#spike.cerca=

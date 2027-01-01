@@ -218,4 +218,28 @@ class S4SystemTest {
         assertTrue(S4System.odataError(v4).endsWith("dettagli: Y Motivo vero"));
         assertEquals("X Errore", S4System.odataError("{\"error\":{\"code\":\"X\",\"message\":\"Errore\"}}"));
     }
+
+    @Test
+    void linguaDiCollegamentoInTutteLeChiamate() {
+        RecordedTransport t = new RecordedTransport().csrf("tok")
+                .on("GET", "A_SalesOrder?", 200, "{\"d\":{\"results\":[]}}")
+                .on("POST", "A_SalesOrder", 201, "{\"d\":{\"SalesOrder\":\"1\"}}");
+        S4System s4 = new S4System("TEST", "https://x", t, "it");
+        s4.getCollection("/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder?$top=1");
+        s4.post("/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder", Map.of("a", 1));
+        assertEquals(3, t.received().size());   // lettura, token, scrittura
+        for (Transport.Request r : t.received()) {
+            assertTrue(r.url().contains("sap-language=IT"), r.url());
+            assertEquals(1, r.url().split("sap-language=", -1).length - 1, r.url());
+        }
+        assertTrue(t.received().get(1).url().endsWith("API_SALES_ORDER_SRV/?sap-language=IT"));
+    }
+
+    @Test
+    void senzaLinguaNessunParametro() {
+        RecordedTransport t = new RecordedTransport().on("GET", "/X", 200, "{}");
+        new S4System("TEST", "https://x", t).getJson("/X");
+        assertEquals("https://x/X", t.received().get(0).url());
+        assertThrows(IllegalArgumentException.class, () -> new S4System("TEST", "https://x", t, "ITA"));
+    }
 }

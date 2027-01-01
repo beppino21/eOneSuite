@@ -72,10 +72,10 @@ class JdbcArchivioVenditePostgresTest {
         assertTrue(dovute.stream().anyMatch(x -> x.id().equals(rich.id())));
 
         Instant t = Instant.now();
-        archivio.aggiorna(rich.con(StatoInvio.INVIATA, 1, t, "Ordine 1001 creato", "1001", t), "1001");
+        archivio.aggiorna(rich.con(StatoInvio.ALLINEATA, 0, t, "Ordine 1001: netto uguale", "1001", t), "1001");
         assertEquals("1001", s.carrello(c.id()).ordineErp());
         RichiestaInvio dopo = archivio.richieste(c.id()).get(0);
-        assertEquals(StatoInvio.INVIATA, dopo.stato());
+        assertEquals(StatoInvio.ALLINEATA, dopo.stato());
         assertEquals("1001", dopo.numeroErp());
         assertTrue(archivio.daElaborare(CarrelloServiceTest.OROLOGIO.instant().plusSeconds(60), 1000).stream()
                 .noneMatch(x -> x.id().equals(rich.id())));

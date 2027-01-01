@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="or_0" beanbinding="#{d.OrdiniUI}" />
+<t:rowtitlebar id="or_1" text="Ordini" />
+<t:rowheader id="or_2" coldistance="6" >
+<t:button id="or_2m" actionListener="#{d.OrdiniUI.onMenu}" text="« Menu" width="80" />
+<t:button id="or_2n" actionListener="#{d.OrdiniUI.onNuovo}" text="Nuovo ordine" width="110" />
+<t:coldistance id="or_2d" width="12" />
+<t:checkbox id="or_2g" selected="#{d.OrdiniUI.filtri.soloDaGuardare}" text="solo da guardare" />
+<t:button id="or_2a" actionListener="#{d.OrdiniUI.onAggiorna}" text="Aggiorna" width="90" />
+<t:coldistance id="or_2e" width="100%" />
+<t:button id="or_2i" actionListener="#{d.OrdiniUI.onInviaOra}" text="Invia ora" tooltip="Chiede al job di inviare subito gli ordini confermati, senza aspettare il suo giro" width="100" />
+</t:rowheader>
+<t:rowbodypane id="or_3" padding="14" rowdistance="8" >
+<t:row id="or_4" >
+<t:label id="or_4l" font="weight:bold" text="#{d.OrdiniUI.riepilogo}" />
+</t:row>
+<t:row id="or_5" >
+<t:fixgrid id="or_g" avoidrowstretching="true" height="420" objectbinding="#{d.OrdiniUI.griglia}" sbvisibleamount="16" width="100%" >
+<t:gridcol id="or_c1" text="Carrello" width="85" >
+<t:label id="or_c1l" background=".{colore}" text=".{id}" />
+</t:gridcol>
+<t:gridcol id="or_c2" text="Cliente" width="110" >
+<t:label id="or_c2l" background=".{colore}" text=".{cliente}" />
+</t:gridcol>
+<t:gridcol id="or_c3" text="Creato" width="130" >
+<t:label id="or_c3l" background=".{colore}" text=".{creato}" />
+</t:gridcol>
+<t:gridcol id="or_c4" text="Da" width="80" >
+<t:label id="or_c4l" background=".{colore}" text=".{creatoDa}" />
+</t:gridcol>
+<t:gridcol id="or_c5" align="right" text="Righe" width="55" >
+<t:label id="or_c5l" align="right" background=".{colore}" text=".{righe}" />
+</t:gridcol>
+<t:gridcol id="or_c6" align="right" text="Totale" width="130" >
+<t:label id="or_c6l" align="right" background=".{colore}" text=".{totale}" />
+</t:gridcol>
+<t:gridcol id="or_c7" text="Stato" width="200" >
+<t:label id="or_c7l" background=".{colore}" font="weight:bold" text=".{stato}" />
+</t:gridcol>
+<t:gridcol id="or_c8" text="Ordine ERP" width="100" >
+<t:label id="or_c8l" background=".{colore}" text=".{numeroErp}" />
+</t:gridcol>
+<t:gridcol id="or_c9" text="Esito" width="100%" >
+<t:label id="or_c9l" background=".{colore}" text=".{esitoBreve}" />
+</t:gridcol>
+</t:fixgrid>
+</t:row>
+<t:row id="or_6" >
+<t:label id="or_6l" text="#{d.OrdiniUI.esito}" width="100%" />
+</t:row>
+</t:rowbodypane>
+
+</t:layoutdefinition>

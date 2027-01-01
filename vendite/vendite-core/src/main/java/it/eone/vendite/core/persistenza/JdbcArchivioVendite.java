@@ -146,6 +146,25 @@ public class JdbcArchivioVendite implements ArchivioVendite {
         });
     }
 
+    @Override
+    public List<Carrello> recenti(String societa, int limite) {
+        List<String> id = tx(con -> {
+            List<String> out = new ArrayList<>();
+            try (PreparedStatement ps = con.prepareStatement("SELECT id FROM " + S + "carrello WHERE societa = ? "
+                    + "ORDER BY creato_il DESC, id LIMIT ?")) {
+                ps.setString(1, societa);
+                ps.setInt(2, limite);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) out.add(rs.getString(1));
+                }
+            }
+            return out;
+        });
+        List<Carrello> out = new ArrayList<>();
+        for (String i : id) carrello(i).ifPresent(out::add);
+        return out;
+    }
+
     private static List<RigaCarrello> righe(Connection con, String id, String valuta) throws SQLException {
         Map<Integer, List<ComponentePrezzo>> prezzi = new HashMap<>();
         try (PreparedStatement ps = con.prepareStatement("SELECT numero, codice, tipo, valore, effetto_unitario, descrizione "
@@ -223,7 +242,7 @@ public class JdbcArchivioVendite implements ArchivioVendite {
     @Override
     public List<RichiestaInvio> daElaborare(Instant adesso, int lotto) {
         return tx(con -> {
-            try (PreparedStatement ps = con.prepareStatement(RICHIESTA + "WHERE stato IN ('DA_INVIARE','INCERTA') "
+            try (PreparedStatement ps = con.prepareStatement(RICHIESTA + "WHERE stato IN ('DA_INVIARE','INCERTA','INVIATA') "
                     + "AND prossimo_tentativo <= ? ORDER BY prossimo_tentativo, id LIMIT ?")) {
                 ps.setTimestamp(1, Timestamp.from(adesso));
                 ps.setInt(2, lotto);

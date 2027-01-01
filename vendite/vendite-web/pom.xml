@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>it.eone.vendite</groupId>
+  <artifactId>vendite-web</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>war</packaging>
+  <name>Vendite - Webapp standard</name>
+  <description>Webapp STANDARD delle Vendite (R28): pagine CaptainCasa e loro classi (nuovo ordine da backoffice,
+    elenco ordini con lo stato dell'invio, menu, pagina principale). Con l'ERP finto o con S/4 Public, scelto in
+    configurazione. Verticale e clienti costruiscono la loro webapp sopra questa (overlay, R27).</description>
+
+  <repositories>
+    <repository>
+      <id>org.eclnt</id>
+      <url>https://www.captaincasa.com/mavenrepository</url>
+    </repository>
+  </repositories>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <junit.version>5.11.4</junit.version>
+    <!-- stessa versione di ewfserver e carico-web -->
+    <cc.version>20261019</cc.version>
+    <eone.version>0.1.0-SNAPSHOT</eone.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>${junit.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.eclnt</groupId>
+        <artifactId>eclntjsfserver_jakarta-bom</artifactId>
+        <version>${cc.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.eclnt</groupId>
+      <artifactId>eclntjsfserverRISC_jakarta</artifactId>
+      <version>${cc.version}</version>
+    </dependency>
+    <!-- modelli delle pagine e avvio comune; i due ERP tra cui sceglie la configurazione -->
+    <dependency>
+      <groupId>it.eone.vendite</groupId>
+      <artifactId>vendite-ui</artifactId>
+      <version>${eone.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>it.eone.vendite</groupId>
+      <artifactId>vendite-connector-fake</artifactId>
+      <version>${eone.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>it.eone.vendite</groupId>
+      <artifactId>vendite-connector-s4public</artifactId>
+      <version>${eone.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.1.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>vendite-web</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-war-plugin</artifactId>
+        <version>3.3.1</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.2</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -74,8 +74,10 @@ class InvioErpTest {
         InvioErpService.Riepilogo r = invio.elabora(10);
         assertEquals(1, r.inviate());
         RichiestaInvio x = richiesta(id);
-        assertEquals(StatoInvio.INVIATA, x.stato());
-        assertEquals(1, x.tentativi());
+        assertEquals(StatoInvio.ALLINEATA, x.stato());
+        assertEquals(0, x.tentativi(), "i tentativi ripartono da zero per la lettura");
+        assertTrue(x.ultimoEsito().contains("netto uguale"));
+        assertEquals(1, erp.chiamateLeggi());
         String numero = carrelli.carrello(id).ordineErp();
         assertEquals(x.numeroErp(), numero);
         // l'ERP ha ricevuto quantita' e derivazione del prezzo; nessuna ricerca al primo tentativo
@@ -113,8 +115,7 @@ class InvioErpTest {
         orologio.avanti(Duration.ofMinutes(1));
         assertEquals(1, invio.elabora(10).inviate());
         RichiestaInvio x = richiesta(id);
-        assertEquals(StatoInvio.INVIATA, x.stato());
-        assertEquals(2, x.tentativi());
+        assertEquals(StatoInvio.ALLINEATA, x.stato());
         assertEquals(1, erp.ordini().size(), "un solo ordine nell'ERP");
         assertEquals(1, erp.chiamateCrea(), "il secondo giro ha cercato, non creato");
         assertEquals(1, erp.chiamateCerca());
@@ -129,7 +130,7 @@ class InvioErpTest {
         assertEquals(1, invio.elabora(10).inviate());
         assertEquals(2, erp.chiamateCrea());
         assertEquals(1, erp.ordini().size());
-        assertEquals(StatoInvio.INVIATA, richiesta(id).stato());
+        assertEquals(StatoInvio.ALLINEATA, richiesta(id).stato());
     }
 
     @Test
@@ -143,7 +144,7 @@ class InvioErpTest {
         orologio.avanti(Duration.ofMinutes(2));
         assertEquals(1, invio.elabora(10).inviate());
         assertEquals(1, erp.ordini().size());
-        assertEquals(3, richiesta(id).tentativi());
+        assertEquals(StatoInvio.ALLINEATA, richiesta(id).stato());
     }
 
     @Test
@@ -188,5 +189,63 @@ class InvioErpTest {
         erp.poi(Comportamento.RESPINGI);
         confermato();
         assertEquals(JobResult.Status.WARNING, job.run(ctx).status());
+    }
+
+    @Test
+    void nettoDiversoNellErp() {
+        // come un ricalcolo B in Fiori: prezzo azzerato (spike 4, 1/1/2027)
+        erp.cambiaNetto(erp.prossimoNumero(), 10, new BigDecimal("0.00"));
+        String id = confermato();
+        InvioErpService.Riepilogo r = invio.elabora(10);
+        assertEquals(1, r.prezzoDiverso());
+        RichiestaInvio x = richiesta(id);
+        assertEquals(StatoInvio.PREZZO_DIVERSO, x.stato());
+        assertTrue(x.ultimoEsito().contains("pos 10: ERP 0.00, suite 3000.00"), x.ultimoEsito());
+        assertEquals(x.numeroErp(), carrelli.carrello(id).ordineErp(), "l'ordine c'e': il numero resta");
+        orologio.avanti(Duration.ofHours(2));
+        assertEquals(0, invio.elabora(10).elaborate(), "serve una persona: il job non lo riprende");
+    }
+
+    @Test
+    void letturaSenzaRispostaSiRiprovaSenzaRicreare() {
+        erp.letturaIncerta();
+        String id = confermato();
+        assertEquals(1, invio.elabora(10).inviate());
+        RichiestaInvio x = richiesta(id);
+        assertEquals(StatoInvio.INVIATA, x.stato());
+        assertEquals(1, x.tentativi());
+        assertTrue(x.ultimoEsito().contains("netto non confrontato"));
+        assertEquals(0, invio.elabora(10).elaborate(), "si aspetta prima di rileggere");
+        orologio.avanti(Duration.ofMinutes(1));
+        invio.elabora(10);
+        assertEquals(StatoInvio.ALLINEATA, richiesta(id).stato());
+        assertEquals(1, erp.chiamateCrea(), "rileggere non ricrea");
+        assertEquals(0, erp.chiamateCerca());
+    }
+
+    @Test
+    void letturaSenzaRispostaTroppeVolteDaVerificare() {
+        erp.letturaIncerta().letturaIncerta().letturaIncerta();
+        String id = confermato();
+        for (int i = 0; i < 3; i++) {
+            invio.elabora(10);
+            orologio.avanti(Duration.ofHours(1));
+        }
+        RichiestaInvio x = richiesta(id);
+        assertEquals(StatoInvio.DA_VERIFICARE, x.stato());
+        assertTrue(x.ultimoEsito().contains("da verificare"), x.ultimoEsito());
+        assertEquals(x.numeroErp(), carrelli.carrello(id).ordineErp());
+        assertEquals(1, erp.chiamateCrea());
+    }
+
+    @Test
+    void jobSegnalaIlPrezzoDiverso() {
+        InvioErpJob job = new InvioErpJob(invio);
+        JobContext ctx = new JobContext(InvioErpJob.CODE, 1, "test", Map.of("lotto", "5"), () -> false);
+        erp.cambiaNetto(erp.prossimoNumero(), 10, new BigDecimal("1.00"));
+        confermato();
+        JobResult r = job.run(ctx);
+        assertEquals(JobResult.Status.ERROR, r.status());
+        assertEquals(Long.valueOf(1), r.counts().get("prezzoDiverso"));
     }
 }

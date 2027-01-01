@@ -11,9 +11,9 @@ import java.util.Objects;
  * Motore prezzi a passi: il prezzo si calcola in un solo posto, la suite (D2). Esegue i passi in ordine e restituisce
  * il prezzo con la sua derivazione.
  *
- * <p>Arrotondamenti: ogni componente a {@value #SCALA_UNITARIO} decimali per unita' di base, l'importo della riga a
- * {@value PrezzoRiga#SCALA_IMPORTO}. Con la strategia "componenti" l'ERP puo' arrotondare diversamente: dopo la
- * creazione dell'ordine si confronta il netto (S18).</p>
+ * <p>Arrotondamenti: il netto unitario (informativo) ha {@value #SCALA_UNITARIO} decimali; l'importo della riga si
+ * calcola componente per componente sul valore della riga, a {@value PrezzoRiga#SCALA_IMPORTO} decimali, come l'ERP
+ * ({@link PrezzoRiga#importo}). Dopo la creazione dell'ordine si confronta comunque il netto (S18).</p>
  */
 public final class MotorePrezzi {
 

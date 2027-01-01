@@ -21,7 +21,23 @@ public record PrezzoRiga(List<ComponentePrezzo> componenti, BigDecimal nettoUnit
         Objects.requireNonNull(valuta, "valuta");
     }
 
+    /**
+     * Importo della riga calcolato come l'ERP (spike 4, ordine 726): ogni componente si applica al valore della
+     * riga e si arrotonda a {@value #SCALA_IMPORTO} decimali prima del successivo. Il prezzo base e gli importi per
+     * unita' si moltiplicano per la quantita'; le percentuali agiscono sul valore raggiunto fin li' (cascata).
+     * Moltiplicare il netto unitario per la quantita' darebbe differenze di un centesimo rispetto all'ERP
+     * (12,50 -10% -5% +0,30 per 1234 kg: 13.558,57 nell'ERP, 1234 x 10,9875 = 13.558,58).
+     */
     public BigDecimal importo(BigDecimal quantita) {
-        return nettoUnitario.multiply(quantita).setScale(SCALA_IMPORTO, RoundingMode.HALF_UP);
+        Objects.requireNonNull(quantita, "quantita");
+        BigDecimal valore = BigDecimal.ZERO.setScale(SCALA_IMPORTO);
+        for (ComponentePrezzo c : componenti) {
+            BigDecimal effetto = switch (c.tipo()) {
+                case PREZZO, IMPORTO -> c.valore().multiply(quantita);
+                case PERCENTUALE -> valore.multiply(c.valore()).movePointLeft(2);
+            };
+            valore = valore.add(effetto.setScale(SCALA_IMPORTO, RoundingMode.HALF_UP));
+        }
+        return valore;
     }
 }

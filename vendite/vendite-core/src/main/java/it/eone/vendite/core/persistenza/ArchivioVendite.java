@@ -39,6 +39,9 @@ public interface ArchivioVendite {
 
     List<RichiestaInvio> richieste(String carrelloId);
 
+    /** I carrelli piu' recenti della societa', dal piu' nuovo (pagina "Ordini"). */
+    List<Carrello> recenti(String societa, int limite);
+
     /** Archivio in memoria, per i test e per provare senza database. */
     static ArchivioVendite inMemoria() {
         return new InMemoria();
@@ -99,6 +102,13 @@ public interface ArchivioVendite {
                 carrelli.put(c.id(), c);
             }
             richieste.put(richiesta.id(), richiesta);
+        }
+
+        @Override
+        public List<Carrello> recenti(String societa, int limite) {
+            return carrelli.values().stream().filter(c -> c.societa().equals(societa))
+                    .sorted(Comparator.comparing(Carrello::creatoIl).reversed()).limit(limite)
+                    .map(InMemoria::copia).toList();
         }
 
         @Override

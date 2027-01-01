@@ -85,4 +85,17 @@ class MotorePrezziTest {
         MotorePrezzi m = new MotorePrezzi(List.of(c -> c.percentuale("SCONTO", bd("-10"), null)));
         assertThrows(VenditeException.class, () -> m.calcola(contesto("C1", OGGI)));
     }
+
+    @Test
+    void importoComeErpCondizionePerCondizione() {
+        // ordine 726 del tenant di test (spike 4): netto SAP 13.558,57
+        MotorePrezzi m = new MotorePrezzi(List.of(c -> c
+                .prezzo("BASE", bd("12.50"), null)
+                .percentuale("SCONTO1", bd("-10"), null)
+                .percentuale("SCONTO2", bd("-5"), null)
+                .importo("TRASPORTO", bd("0.30"), null)));
+        PrezzoRiga p = m.calcola(contesto("C1", OGGI));
+        uguale("10.9875", p.nettoUnitario());
+        uguale("13558.57", p.importo(bd("1234")));   // 1234 x 10,9875 = 13.558,575: sarebbe 13.558,58
+    }
 }

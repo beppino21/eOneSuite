@@ -41,11 +41,26 @@ public final class S4System {
     private final String baseUrl;
     private final Transport transport;
     private final Map<String, String> csrfPerService = new LinkedHashMap<>();
+    private final String language;
 
     public S4System(String name, String baseUrl, Transport transport) {
+        this(name, baseUrl, transport, null);
+    }
+
+    /**
+     * @param language lingua di collegamento ({@code sap-language}, es. {@code IT}); null = quella dell'utente di
+     *                 comunicazione. Serve quando la configurazione ha testi solo in una lingua: l'API ordini di
+     *                 vendita rifiuta una condizione senza descrizione nella lingua di collegamento (spike 4,
+     *                 T685T). Rende anche i messaggi di errore di SAP nella lingua degli utenti.
+     */
+    public S4System(String name, String baseUrl, Transport transport, String language) {
         this.name = Objects.requireNonNull(name, "name");
         this.baseUrl = stripSlash(Objects.requireNonNull(baseUrl, "baseUrl"));
         this.transport = Objects.requireNonNull(transport, "transport");
+        this.language = language == null || language.isBlank() ? null : language.trim().toUpperCase();
+        if (this.language != null && !this.language.matches("[A-Z0-9]{1,2}")) {
+            throw new IllegalArgumentException("Lingua SAP non valida per " + name + ": " + language);
+        }
     }
 
     /** Sistema configurato da variabili d'ambiente (lookup = System::getenv, o la configurazione dell'applicazione). */
@@ -53,7 +68,12 @@ public final class S4System {
         String url = env(lookup, name, "URL");
         String user = env(lookup, name, "USER");
         String pwd = env(lookup, name, "PASSWD");
-        return new S4System(name, url, new HttpTransport(user, pwd, TIMEOUT));
+        return new S4System(name, url, new HttpTransport(user, pwd, TIMEOUT), facoltativa(lookup, name, "LANGUAGE"));
+    }
+
+    private static String facoltativa(Function<String, String> lookup, String name, String what) {
+        String v = lookup.apply("EONE_S4_" + name.toUpperCase() + "_" + what);
+        return v == null || v.isBlank() ? null : v.trim();
     }
 
     private static String env(Function<String, String> lookup, String name, String what) {
@@ -74,6 +94,18 @@ public final class S4System {
 
     public String baseUrl() {
         return baseUrl;
+    }
+
+    /** Lingua di collegamento, o null se si usa quella dell'utente di comunicazione. */
+    public String language() {
+        return language;
+    }
+
+    /** URL completo, con {@code sap-language} se configurata e non gia' presente. */
+    String url(String path) {
+        String u = baseUrl + path;
+        if (language == null || u.contains("sap-language=")) return u;
+        return u + (u.contains("?") ? "&" : "?") + "sap-language=" + language;
     }
 
     // ================================================================== letture
@@ -146,7 +178,7 @@ public final class S4System {
     private Transport.Response sendRead(String path) {
         Transport.Response rs;
         try {
-            rs = transport.send(new Transport.Request("GET", baseUrl + path, Map.of("Accept", "application/json"), null));
+            rs = transport.send(new Transport.Request("GET", url(path), Map.of("Accept", "application/json"), null));
         } catch (IOException e) {
             throw new S4Exception(S4Exception.Kind.UNREACHABLE, 0,
                     "S/4 " + name + " non raggiungibile: " + e.getMessage(), e);
@@ -200,7 +232,7 @@ public final class S4System {
 
             Transport.Response rs;
             try {
-                rs = transport.send(new Transport.Request(method, baseUrl + path, h, json));
+                rs = transport.send(new Transport.Request(method, url(path), h, json));
             } catch (IOException e) {
                 return WriteResult.uncertain(0, "Nessuna risposta da " + name + " (" + e.getMessage()
                         + "): l'operazione potrebbe essere avvenuta, verificare prima di ripetere");
@@ -230,7 +262,7 @@ public final class S4System {
     private synchronized String csrfToken(String service, boolean renew) throws IOException {
         String t = csrfPerService.get(service);
         if (t != null && !renew) return t;
-        Transport.Response rs = transport.send(new Transport.Request("GET", baseUrl + service,
+        Transport.Response rs = transport.send(new Transport.Request("GET", url(service),
                 Map.of("x-csrf-token", "fetch", "Accept", "application/json"), null));
         t = rs.header("x-csrf-token").orElse(null);
         if (t == null || t.equalsIgnoreCase("required")) {

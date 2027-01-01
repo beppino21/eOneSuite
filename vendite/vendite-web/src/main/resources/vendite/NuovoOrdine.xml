@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<t:layoutdefinition xmlns:t="http://www.captaincasa.com/controllibrary/t" >
+
+<t:beanprocessing id="no_0" beanbinding="#{d.NuovoOrdineUI}" />
+<t:rowtitlebar id="no_1" text="Nuovo ordine" />
+<t:rowheader id="no_2" coldistance="6" >
+<t:button id="no_2m" actionListener="#{d.NuovoOrdineUI.onMenu}" text="« Menu" width="80" />
+<t:button id="no_2o" actionListener="#{d.NuovoOrdineUI.onOrdini}" text="Ordini" width="80" />
+<t:coldistance id="no_2d" width="100%" />
+<t:button id="no_2n" actionListener="#{d.NuovoOrdineUI.onNuovo}" text="Ricomincia" tooltip="Ordine vuoto; un carrello gia' iniziato resta in bozza" width="100" />
+</t:rowheader>
+<t:rowbodypane id="no_3" padding="14" rowdistance="8" >
+
+<t:row id="no_4" coldistance="8" >
+<t:field id="no_4c" enabled="#{d.NuovoOrdineUI.clienteModificabile}" labeltext="Cliente" text="#{d.NuovoOrdineUI.modello.cliente}" tooltip="Codice del cliente nell'ERP; non si cambia dopo la prima riga" width="140" />
+</t:row>
+
+<t:row id="no_5" coldistance="8" >
+<t:field id="no_5m" labeltext="Materiale" text="#{d.NuovoOrdineUI.modello.materiale}" width="160" />
+<t:field id="no_5q" align="right" labeltext="Quantita'" text="#{d.NuovoOrdineUI.modello.quantita}" width="100" />
+<t:label id="no_5ul" text="in" />
+<t:combobox id="no_5u" value="#{d.NuovoOrdineUI.modello.unita}" width="130" >
+<t:comboboxitem text="unita' di base" value="BASE" />
+<t:comboboxitem text="colli" value="COLLO" />
+<t:comboboxitem text="supporti" value="SUPPORTO" />
+</t:combobox>
+<t:label id="no_5vl" text="confezione" />
+<t:combobox id="no_5v" value="#{d.NuovoOrdineUI.modello.vincolo}" width="150" >
+<t:comboboxitem text="colli interi" value="COLLI_INTERI" />
+<t:comboboxitem text="supporti interi" value="SUPPORTI_INTERI" />
+<t:comboboxitem text="libera" value="LIBERO" />
+</t:combobox>
+<t:button id="no_5a" actionListener="#{d.NuovoOrdineUI.onAggiungi}" font="weight:bold" text="Aggiungi" width="100" />
+</t:row>
+
+<t:row id="no_6" >
+<t:fixgrid id="no_g" avoidrowstretching="true" height="240" objectbinding="#{d.NuovoOrdineUI.righe}" sbvisibleamount="8" width="100%" >
+<t:gridcol id="no_c1" text="Pos" width="45" >
+<t:label id="no_c1l" text=".{numero}" />
+</t:gridcol>
+<t:gridcol id="no_c2" text="Materiale" width="130" >
+<t:label id="no_c2l" text=".{materiale}" />
+</t:gridcol>
+<t:gridcol id="no_c3" text="Descrizione" width="200" >
+<t:label id="no_c3l" text=".{descrizione}" />
+</t:gridcol>
+<t:gridcol id="no_c4" align="right" text="Inserita" width="110" >
+<t:label id="no_c4l" align="right" text=".{inserita}" />
+</t:gridcol>
+<t:gridcol id="no_c5" text="Ordinata (confezione)" width="230" >
+<t:label id="no_c5l" text=".{confezionata}" />
+</t:gridcol>
+<t:gridcol id="no_c6" align="right" text="Netto unitario" width="100" >
+<t:label id="no_c6l" align="right" text=".{netto}" />
+</t:gridcol>
+<t:gridcol id="no_c7" align="right" text="Importo" width="110" >
+<t:label id="no_c7l" align="right" font="weight:bold" text=".{importo}" />
+</t:gridcol>
+<t:gridcol id="no_c8" align="right" text="Peso" width="90" >
+<t:label id="no_c8l" align="right" text=".{peso}" />
+</t:gridcol>
+<t:gridcol id="no_c9" text="" width="80" >
+<t:link id="no_c9l" actionListener=".{onRimuovi}" text="Rimuovi" />
+</t:gridcol>
+</t:fixgrid>
+</t:row>
+
+<t:row id="no_7" coldistance="8" >
+<t:label id="no_7t" font="weight:bold" text="#{d.NuovoOrdineUI.modello.titoloDerivazione}" width="300" />
+<t:coldistance id="no_7d" width="100%" />
+<t:label id="no_7l" font="size:14;weight:bold" text="Totale" />
+<t:label id="no_7v" align="right" font="size:14;weight:bold" text="#{d.NuovoOrdineUI.totale}" width="160" />
+</t:row>
+
+<t:row id="no_8" >
+<t:fixgrid id="no_p" avoidrowstretching="true" height="130" objectbinding="#{d.NuovoOrdineUI.prezzo}" sbvisibleamount="5" width="460" >
+<t:gridcol id="no_p1" text="Componente del prezzo" width="220" >
+<t:label id="no_p1l" text=".{descrizione}" />
+</t:gridcol>
+<t:gridcol id="no_p2" align="right" text="Valore" width="110" >
+<t:label id="no_p2l" align="right" text=".{valore}" />
+</t:gridcol>
+<t:gridcol id="no_p3" align="right" text="Effetto unitario" width="120" >
+<t:label id="no_p3l" align="right" text=".{effetto}" />
+</t:gridcol>
+</t:fixgrid>
+<t:coldistance id="no_8d" width="100%" />
+<t:button id="no_8c" actionListener="#{d.NuovoOrdineUI.onConferma}" enabled="#{d.NuovoOrdineUI.confermabile}" font="size:14;weight:bold" text="Conferma ordine" width="170" />
+</t:row>
+
+</t:rowbodypane>
+
+</t:layoutdefinition>

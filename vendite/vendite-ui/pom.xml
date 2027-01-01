@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>it.eone.vendite</groupId>
+  <artifactId>vendite-ui</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>jar</packaging>
+  <name>Vendite - Modelli delle pagine e avvio web</name>
+  <description>Logica delle pagine Vendite in Java puro (nuovo ordine, elenco ordini), provata senza server (S14), e
+    avvio comune delle webapp Vendite: configurazione, database, scheduler con il job di invio, login.</description>
+
+  <repositories>
+    <repository>
+      <id>org.eclnt</id>
+      <url>https://www.captaincasa.com/mavenrepository</url>
+    </repository>
+  </repositories>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <junit.version>5.11.4</junit.version>
+    <cc.version>20261019</cc.version>
+    <eone.version>0.1.0-SNAPSHOT</eone.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- prima di CaptainCasa, come in carico-ui: versioni di JUnit allineate -->
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>${junit.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.eclnt</groupId>
+        <artifactId>eclntjsfserver_jakarta-bom</artifactId>
+        <version>${cc.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>it.eone.vendite</groupId>
+      <artifactId>vendite-core</artifactId>
+      <version>${eone.version}</version>
+    </dependency>
+    <!-- cornice web comune: login OIDC, intestazioni di sicurezza -->
+    <dependency>
+      <groupId>it.eone</groupId>
+      <artifactId>eone-web</artifactId>
+      <version>${eone.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+      <version>6.2.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>42.7.4</version>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.1.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <!-- fornita dalla webapp che monta le schermate -->
+    <dependency>
+      <groupId>org.eclnt</groupId>
+      <artifactId>eclntjsfserverRISC_jakarta</artifactId>
+      <version>${cc.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- ERP finto per i test dei modelli -->
+    <dependency>
+      <groupId>it.eone.vendite</groupId>
+      <artifactId>vendite-connector-fake</artifactId>
+      <version>${eone.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.2</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

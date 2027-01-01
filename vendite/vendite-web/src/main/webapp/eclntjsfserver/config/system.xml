@@ -1,0 +1,11 @@
+<system>
+    <filterconfiguration active="true"
+                         classname="org.eclnt.jsfserver.util.ErrorAnonymizerFilter"/>
+    <fixgrid catchgridactionerrors="internal"/>
+    <httpheaderattributesforpages content-security-policy="default-src &#39;self&#39;; script-src &#39;self&#39;; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:; font-src &#39;self&#39; data:; connect-src &#39;self&#39;; object-src &#39;none&#39;; base-uri &#39;self&#39;; form-action &#39;self&#39;"
+                                  x-xss-protection="0"/>
+    <riscstarter>
+        <allowstart page="/Outest.xml"/>
+    </riscstarter>
+    <sessionmanagement type="COOKIE"/>
+</system>

@@ -7,14 +7,19 @@ import it.eone.vendite.core.modello.RigaCarrello;
 import it.eone.vendite.core.modello.StatoInvio;
 import it.eone.vendite.core.persistenza.ArchivioVendite;
 import it.eone.vendite.core.porte.EsitoScrittura;
+import it.eone.vendite.core.porte.LetturaOrdine;
 import it.eone.vendite.core.porte.OrdineDaCreare;
 import it.eone.vendite.core.porte.OrdiniVendita;
 import it.eone.vendite.core.porte.Ricerca;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.Objects;
 
 /**
@@ -26,6 +31,11 @@ import java.util.Objects;
  *
  * <p>Attesa tra i tentativi: 1, 2, 4... minuti, al massimo {@link #ATTESA_MASSIMA}. Oltre {@code maxTentativi}
  * tentativi incerti la richiesta passa DA_VERIFICARE e serve una persona.</p>
+ *
+ * <p>Creato l'ordine (o ritrovato per id), lo si rilegge e si confronta il netto di ogni posizione con l'importo
+ * della riga della suite (S17, S18): uguale = ALLINEATA, diverso = PREZZO_DIVERSO, da vedere da una persona. Se la
+ * lettura non risponde la richiesta resta INVIATA e il job riprova con la stessa attesa; i tentativi di lettura si
+ * contano da zero.</p>
  */
 public final class InvioErpService {
 
@@ -50,20 +60,25 @@ public final class InvioErpService {
     }
 
     /** Conteggi di un giro. */
-    public record Riepilogo(int elaborate, int inviate, int respinte, int incerte, int daVerificare) {
-        static final Riepilogo VUOTO = new Riepilogo(0, 0, 0, 0, 0);
+    /**
+     * Conteggi di un giro. {@code inviate}: ordini che esistono nell'ERP (allineati o con il netto ancora da
+     * confrontare); {@code prezzoDiverso}: ordini con il netto dell'ERP diverso da quello della suite.
+     */
+    public record Riepilogo(int elaborate, int inviate, int respinte, int incerte, int daVerificare, int prezzoDiverso) {
+        public static final Riepilogo VUOTO = new Riepilogo(0, 0, 0, 0, 0, 0);
 
         Riepilogo piu(StatoInvio esito) {
             return new Riepilogo(elaborate + 1,
-                    inviate + (esito == StatoInvio.INVIATA ? 1 : 0),
+                    inviate + (esito == StatoInvio.INVIATA || esito == StatoInvio.ALLINEATA ? 1 : 0),
                     respinte + (esito == StatoInvio.RESPINTA ? 1 : 0),
                     incerte + (esito == StatoInvio.INCERTA ? 1 : 0),
-                    daVerificare + (esito == StatoInvio.DA_VERIFICARE ? 1 : 0));
+                    daVerificare + (esito == StatoInvio.DA_VERIFICARE ? 1 : 0),
+                    prezzoDiverso + (esito == StatoInvio.PREZZO_DIVERSO ? 1 : 0));
         }
 
-        Riepilogo piu(Riepilogo o) {
+        public Riepilogo piu(Riepilogo o) {
             return new Riepilogo(elaborate + o.elaborate, inviate + o.inviate, respinte + o.respinte,
-                    incerte + o.incerte, daVerificare + o.daVerificare);
+                    incerte + o.incerte, daVerificare + o.daVerificare, prezzoDiverso + o.prezzoDiverso);
         }
     }
 
@@ -81,6 +96,9 @@ public final class InvioErpService {
         if (!richiesta.stato().daElaborare()) return richiesta.stato();
         Carrello carrello = archivio.carrello(richiesta.carrelloId())
                 .orElseThrow(() -> new VenditeException("Carrello " + richiesta.carrelloId() + " inesistente"));
+        if (richiesta.stato() == StatoInvio.INVIATA) {
+            return confronta(richiesta, carrello);
+        }
         int tentativo = richiesta.tentativi() + 1;
         boolean giaTentata = richiesta.tentativi() > 0;
 
@@ -95,8 +113,7 @@ public final class InvioErpService {
             Ricerca ricerca = ordini.cercaPerIdEsterno(carrello.societa(), carrello.id());
             switch (ricerca) {
                 case Ricerca.Trovato t -> {
-                    return chiudi(inCorso, StatoInvio.INVIATA, "Ordine " + t.numero() + " trovato per id carrello",
-                            t.numero());
+                    return inviata(inCorso, carrello, t.numero(), "Ordine " + t.numero() + " trovato per id carrello");
                 }
                 case Ricerca.Incerta i -> {
                     return incerta(inCorso, "Ricerca senza risposta: " + i.motivo());
@@ -110,10 +127,61 @@ public final class InvioErpService {
         // 3. creazione
         EsitoScrittura esito = ordini.crea(ordine(carrello));
         return switch (esito) {
-            case EsitoScrittura.Fatto f -> chiudi(inCorso, StatoInvio.INVIATA, "Ordine " + f.numero() + " creato", f.numero());
+            case EsitoScrittura.Fatto f -> inviata(inCorso, carrello, f.numero(), "Ordine " + f.numero() + " creato");
             case EsitoScrittura.Respinto rs -> chiudi(inCorso, StatoInvio.RESPINTA, rs.motivo(), null);
             case EsitoScrittura.Incerto in -> incerta(inCorso, in.motivo());
         };
+    }
+
+    /** L'ordine esiste: si registra subito (con il numero) e si confronta il netto. */
+    private StatoInvio inviata(RichiestaInvio r, Carrello carrello, String numero, String esito) {
+        Instant adesso = clock.instant();
+        RichiestaInvio inviata = r.con(StatoInvio.INVIATA, 0, adesso, esito + "; netto da confrontare", numero, adesso);
+        archivio.aggiorna(inviata, numero);
+        return confronta(inviata, carrello);
+    }
+
+    /** Rilegge l'ordine e confronta il netto di ogni posizione con l'importo della riga della suite. */
+    private StatoInvio confronta(RichiestaInvio r, Carrello carrello) {
+        String numero = r.numeroErp();
+        LetturaOrdine lettura = ordini.leggi(carrello.societa(), numero);
+        Instant adesso = clock.instant();
+        if (lettura instanceof LetturaOrdine.NonLetto nl) {
+            int tentativo = r.tentativi() + 1;
+            StatoInvio stato = tentativo >= maxTentativi ? StatoInvio.DA_VERIFICARE : StatoInvio.INVIATA;
+            String esito = "Ordine " + numero + " creato; netto non confrontato"
+                    + (stato == StatoInvio.DA_VERIFICARE ? " dopo " + tentativo + " letture, da verificare nell'ERP" : "")
+                    + ": " + nl.motivo();
+            archivio.aggiorna(r.con(stato, tentativo, adesso.plus(attesa(tentativo)), esito, numero, adesso), numero);
+            return stato;
+        }
+        List<String> differenze = differenze(carrello, ((LetturaOrdine.Letto) lettura).posizioni());
+        StatoInvio stato = differenze.isEmpty() ? StatoInvio.ALLINEATA : StatoInvio.PREZZO_DIVERSO;
+        String esito = differenze.isEmpty()
+                ? "Ordine " + numero + ": netto uguale a quello della suite"
+                : "Ordine " + numero + ": netto dell'ERP diverso da quello della suite - " + String.join("; ", differenze);
+        archivio.aggiorna(r.con(stato, r.tentativi(), adesso, esito, numero, adesso), numero);
+        return stato;
+    }
+
+    /** Differenze posizione per posizione, al centesimo; vuota se tutto torna. */
+    static List<String> differenze(Carrello carrello, List<LetturaOrdine.PosizioneLetta> lette) {
+        Map<Integer, LetturaOrdine.PosizioneLetta> erp = new TreeMap<>();
+        for (LetturaOrdine.PosizioneLetta p : lette) erp.put(p.numero(), p);
+        List<String> out = new ArrayList<>();
+        for (RigaCarrello riga : carrello.righe()) {
+            LetturaOrdine.PosizioneLetta p = erp.remove(riga.numero());
+            BigDecimal suite = riga.importo();
+            if (p == null) {
+                out.add("pos " + riga.numero() + " assente nell'ERP (suite " + suite.toPlainString() + ")");
+            } else if (p.netto().compareTo(suite) != 0) {
+                out.add("pos " + riga.numero() + ": ERP " + p.netto().toPlainString() + ", suite " + suite.toPlainString());
+            }
+        }
+        for (LetturaOrdine.PosizioneLetta p : erp.values()) {
+            out.add("pos " + p.numero() + " solo nell'ERP (" + p.netto().toPlainString() + ")");
+        }
+        return out;
     }
 
     private StatoInvio chiudi(RichiestaInvio r, StatoInvio stato, String esito, String numero) {

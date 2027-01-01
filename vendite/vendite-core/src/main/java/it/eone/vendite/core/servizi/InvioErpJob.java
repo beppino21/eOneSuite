@@ -25,18 +25,20 @@ public final class InvioErpJob implements Job {
     @Override
     public JobResult run(JobContext ctx) {
         int lotto = Integer.parseInt(ctx.param("lotto", "20"));
-        InvioErpService.Riepilogo tot = new InvioErpService.Riepilogo(0, 0, 0, 0, 0);
+        InvioErpService.Riepilogo tot = InvioErpService.Riepilogo.VUOTO;
         while (!ctx.stopRequested()) {
             InvioErpService.Riepilogo giro = servizio.elabora(lotto);
             tot = tot.piu(giro);
             if (giro.elaborate() < lotto) break;
         }
         if (tot.elaborate() == 0) return JobResult.idle();
-        JobResult r = tot.daVerificare() > 0 ? JobResult.error(tot.daVerificare() + " richieste da verificare nell'ERP")
+        JobResult r = tot.daVerificare() + tot.prezzoDiverso() > 0
+                ? JobResult.error(tot.daVerificare() + " richieste da verificare nell'ERP, " + tot.prezzoDiverso()
+                        + " ordini con netto diverso dalla suite")
                 : tot.respinte() + tot.incerte() > 0
                 ? JobResult.warning(tot.respinte() + " respinte, " + tot.incerte() + " incerte (si ritenta)")
                 : JobResult.ok(null);
         return r.with("inviate", tot.inviate()).with("respinte", tot.respinte()).with("incerte", tot.incerte())
-                .with("daVerificare", tot.daVerificare());
+                .with("daVerificare", tot.daVerificare()).with("prezzoDiverso", tot.prezzoDiverso());
     }
 }

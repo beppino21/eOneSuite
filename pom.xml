@@ -39,5 +39,8 @@
         <!-- Vendite (standard; verticale e clienti fuori dal repository, S13) -->
         <module>vendite/vendite-core</module>
         <module>vendite/vendite-connector-fake</module>
+        <module>vendite/vendite-connector-s4public</module>
+        <module>vendite/vendite-ui</module>
+        <module>vendite/vendite-web</module>
     </modules>
 </project>

@@ -15,12 +15,27 @@ Per ogni sistema, con il suo nome al posto di `NOME`, servono queste variabili d
 | `EONE_S4_NOME_URL` | `https://my434383-api.s4hana.cloud.sap` |
 | `EONE_S4_NOME_USER` | utente di comunicazione |
 | `EONE_S4_NOME_PASSWD` | password: solo qui, mai in file, WAR o Git |
+| `EONE_S4_NOME_LANGUAGE` | facoltativa: lingua di collegamento (`sap-language`), es. `IT` |
 
 Fino alla migrazione di eWF sono accettate anche le vecchie `EWF_S4_NOME_*`, quando le nuove mancano.
 
 ```java
 S4System s4 = S4System.fromEnv("LAMPLAST", System::getenv);
 ```
+
+**Lingua di collegamento.** Senza `EONE_S4_NOME_LANGUAGE` si usa quella dell'utente di comunicazione (di solito EN).
+Con la lingua impostata, ogni chiamata (letture, token, scritture) porta `sap-language=<lingua>`. Serve quando la
+configurazione ha testi solo in italiano: l'API degli ordini di vendita rifiuta una condizione senza descrizione nella
+lingua di collegamento (`CX_SD_SLS_INTEGRATION`, T685T; spike 4 di Vendite, 1/1/2027). I messaggi di errore di SAP
+arrivano nella stessa lingua. La soluzione di fondo resta completare le traduzioni EN nella configurazione.
+
+**Attenzione: la lingua cambia anche i codici.** Tipo documento di vendita, funzioni partner e altri codici con
+conversione dipendente dalla lingua si scrivono e si leggono **nella lingua di collegamento** (tipo ordine standard:
+`OR` in EN, `O` in IT; verificato il 1/1/2027). La variabile vale per il sistema, quindi per **tutti i moduli** che lo
+usano nello stesso Tomcat: impostarla cambia i codici che vedono anche il carico (filtri per tipo ordine, funzione
+partner dello spedizioniere). Va decisa una volta per installazione, prima dell'avvio, con la configurazione di tutti i
+moduli espressa nella stessa lingua; non si cambia dopo. Finché possibile, meglio non impostarla e completare le
+traduzioni EN.
 
 ## Letture
 
